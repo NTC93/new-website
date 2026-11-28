@@ -36,7 +36,7 @@ function editorial_html(string $raw):string {
    if($tag==='a'&&isset($attrs['href'])&&editorial_url($attrs['href']))$node->setAttribute('href',$attrs['href']);
    if($tag==='img'){
     if(!isset($attrs['src'])||!editorial_url($attrs['src'],true)){$parent->removeChild($node);continue;}
-    $node->setAttribute('src',$attrs['src']);$node->setAttribute('alt',mb_substr($attrs['alt']??'',0,240));
+    $node->setAttribute('src',$attrs['src']);$node->setAttribute('alt',(function_exists('mb_substr')?mb_substr($attrs['alt']??'',0,240):substr($attrs['alt']??'',0,240)));
     $node->setAttribute('loading','lazy');
    }
   }
