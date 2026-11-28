@@ -42,6 +42,13 @@
   tab.append(tbody);scroll.append(tab);section.append(scroll,el('p','tp-legend','B = Begegnungen · S = Siege · U = Unentschieden · N = Niederlagen. Goldener Pfeil: Aufstieg / Aufstiegsplatz. Roter Pfeil: Abstieg / Abstiegsplatz. Die ausgewählte NTC-Mannschaft ist hervorgehoben.'));
   return section;
  }
+ function reportButton(t,m,badge,league=t.group){
+  const button=el('button','tp-report-button');button.type='button';
+  button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-label','Spielbericht: '+t.name+' gegen '+m.opponent);
+  button.append(badge);
+  button.addEventListener('click',()=>window.ntcShowMatchReport({...m,team:t.name,league:[t.season,league].filter(Boolean).join(' · ')},button));
+  return button
+ }
  function fixtures(t,extra=false){
   const section=el('section','tp-section');section.append(el('h2','',extra||t.placement?'Platzierungsspiele / weitere Runde':'Spielplan & Ergebnisse'));
   if(extra||t.placement){
@@ -55,7 +62,7 @@
   const scroll=el('div','tp-scroll');scroll.tabIndex=0;const tab=el('table','tp-table tp-fixtures'),h=el('thead'),hr=el('tr');
   for(const x of [...(extra||t.placement?['Runde / Spiel']:[]),'Datum','Uhrzeit','Spielort','Gegner','Ergebnis']){const th=el('th','',x);th.scope='col';hr.append(th)}h.append(hr);tab.append(h);
   const tbody=el('tbody');
-  for(const m of allMatches){const tr=el('tr',(!m.score&&m.date>=today()?'tp-upcoming ':'')+(m.placement?'tp-placement-row':''));if(extra||t.placement)tr.append(el('td','',m.phase||m.round_label||'Platzierungsspiel'));tr.append(el('td','',fmt(m.date)),el('td','',m.time||'–'),el('td','',m.home?'Heim':'Auswärts'),el('td','',(m.home?'gg. ':'bei ')+m.opponent));const td=el('td');if(Array.isArray(m.score)){const style=m.score[0]>m.score[1]?'win':m.score[0]<m.score[1]?'loss':'draw';const badge=el('span','tp-score '+style,m.score.join(':'));if(m.report){const a=link('',m.report);a.setAttribute('aria-label','Spielbericht '+m.opponent);a.append(badge);td.append(a)}else td.append(badge)}else td.append(el('span','tp-muted','–'));tr.append(td);tbody.append(tr)}
+  for(const m of allMatches){const tr=el('tr',(!m.score&&m.date>=today()?'tp-upcoming ':'')+(m.placement?'tp-placement-row':''));if(extra||t.placement)tr.append(el('td','',m.phase||m.round_label||'Platzierungsspiel'));tr.append(el('td','',fmt(m.date)),el('td','',m.time||'–'),el('td','',m.home?'Heim':'Auswärts'),el('td','',(m.home?'gg. ':'bei ')+m.opponent));const td=el('td');if(Array.isArray(m.score)){const style=m.score[0]>m.score[1]?'win':m.score[0]<m.score[1]?'loss':'draw';const badge=el('span','tp-score '+style,m.score.join(':'));td.append(reportButton(t,m,badge))}else td.append(el('span','tp-muted','–'));tr.append(td);tbody.append(tr)}
   tab.append(tbody);scroll.append(tab);section.append(scroll);return section
  }
  function additional(t){
@@ -73,7 +80,7 @@
     if(Array.isArray(m.score)){
      const color=m.score[0]>m.score[1]?'win':m.score[0]<m.score[1]?'loss':'draw';
      const score=el('span','tp-score '+color,m.score.join(':'));
-     if(m.report){const a=link('',m.report);a.setAttribute('aria-label','Spielbericht '+m.opponent);a.append(score);row.append(a)}else row.append(score);
+     row.append(reportButton(t,m,score,r.group));
     }else row.append(el('span','tp-muted','Ergebnis offen'));
     group.append(row);
    }

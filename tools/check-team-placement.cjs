@@ -5,6 +5,7 @@ const {JSDOM}=require('jsdom');
 const data=JSON.parse(fs.readFileSync('site/teams.json','utf8'));
 const html=fs.readFileSync('site/mannschaften/team/index.html','utf8');
 const script=fs.readFileSync('site/teams.js','utf8');
+const reportScript=fs.readFileSync('site/matchcenter.js','utf8');
 const ids=new Set();
 for(const team of data.teams){
  assert(!ids.has(team.id),'Duplicate team detail ID: '+team.id+' '+team.name);
@@ -28,7 +29,7 @@ async function main(){
    w.fetch=async()=>({ok:true,json:async()=>data});
    w.AbortSignal=globalThis.AbortSignal;
    w.setInterval=()=>0;
-   w.eval(script);
+   w.eval(reportScript);w.eval(script);
    await new Promise(resolve=>setTimeout(resolve,30));
    const root=w.document.querySelector('[data-team-portal="detail"]');
    assert(root?.querySelector('h1')?.textContent===team.name,'Wrong detail selected: '+team.name);
@@ -40,6 +41,16 @@ async function main(){
    expected.forEach((m,i)=>{
     assert(rows[i].textContent.includes(m.opponent),'Missing placement opponent: '+team.name+' '+m.opponent);
     if(Array.isArray(m.score))assert.equal(rows[i].querySelector('.tp-score')?.textContent,m.score.join(':'),'Missing placement score: '+team.name);
+   });
+   w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};
+   w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'))};
+   rows.forEach((row,i)=>{
+    const m=expected[i];if(!Array.isArray(m.score))return;
+    const button=row.querySelector('button.tp-report-button');assert(button,'Additional round score must open a dialog');
+    button.click();const report=w.document.querySelector('.mc-report[open]');
+    assert(report,'Missing additional round report dialog');
+    assert.equal(report.querySelector('.mc-report-total').textContent,(m.home?m.score:[...m.score].reverse()).join(':'));
+    report.querySelector('.mc-report-close').click();
    });
    const regular=root.querySelector('.tp-fixtures');
    assert(regular,'Regular group fixtures missing: '+team.name);
@@ -58,6 +69,31 @@ async function main(){
    }finally{overview.window.close()}
    console.log('Placement DOM verified: separate detail section, clean group games and compact overview:',team.name,team.id,expected.length);
    tested+=expected.length;
+  }finally{w.close()}
+ }
+ // Check a scored team in every listed season, including older seasons.
+ for(const season of data.seasons){
+  const team=data.teams.find(t=>t.season===season&&t.matches.some(m=>Array.isArray(m.score)&&m.score.some(Boolean)));
+  if(!team){console.log('No finished group matches in season:',season);continue}
+  const page=fs.readFileSync('site/mannschaften/team/'+team.id+'/index.html','utf8');
+  const dom=new JSDOM(page,{url:'https://neu.ntc93.de/mannschaften/team/'+team.id+'/',runScripts:'outside-only'});
+  const w=dom.window;
+  try{
+   assert(w.document.querySelector('script[src^="/matchcenter.js"]'),'Shared renderer asset missing');
+   assert(w.document.querySelector('link[href^="/matchcenter.css"]'),'Shared report style missing');
+   w.fetch=async()=>({ok:true,json:async()=>data});w.AbortSignal=globalThis.AbortSignal;w.setInterval=()=>0;
+   w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};
+   w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'))};
+   w.eval(reportScript);w.eval(script);await new Promise(resolve=>setTimeout(resolve,30));
+   const buttons=[...w.document.querySelectorAll('.tp-fixtures .tp-report-button')],matches=team.matches.filter(m=>Array.isArray(m.score)&&!m.placement);
+   assert.equal(buttons.length,matches.length,'Every score must be clickable in '+season);
+   for(const [i,button] of buttons.entries()){
+    button.click();const m=matches[i],dialog=w.document.querySelector('.mc-report[open]');assert(dialog);
+    assert(dialog.querySelector('.mc-report-meta').textContent.includes(season),'Season missing from report');
+    if(m.details?.sections?.length)assert.equal(dialog.querySelectorAll('.mc-game').length,m.details.sections.reduce((n,s)=>n+s.games.length,0),'Incomplete report display');
+    dialog.querySelector('.mc-report-close').click();
+   }
+   console.log('Team report overlays verified:',season,buttons.length);
   }finally{w.close()}
  }
  console.log('Placement fixtures rendered and verified:',tested);

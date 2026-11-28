@@ -7,6 +7,7 @@ from urllib.parse import urljoin,urlsplit,parse_qs,urlencode
 from concurrent.futures import ThreadPoolExecutor
 from bs4 import BeautifulSoup
 import requests
+from match_reports import enrich,report_url
 
 BASE='https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/'
 CLUB=BASE+'clubTeams?club=36381'
@@ -143,7 +144,7 @@ def parse_group(soup,placement=False):
                 def after(offset):
                     pos=a+offset
                     return text(cs[pos]) if pos<len(cs) else ''
-                report=next((href(x) for x in cs[-1].select('a[href]') if href(x)), '')
+                report=next((report_url(href(x)) for x in tr.select('a[href]') if report_url(href(x))), '')
                 round_label=''
                 if placement:
                     round_label=next((text(c) for c in cs[:h] if re.search(r'platz|finale|runde',text(c),re.I)), '')
@@ -263,6 +264,15 @@ def main():
             print('Placement fixtures imported:',team['name'],team['group'],len(team['matches']),flush=True)
     if not ok:raise ValueError('No teams with matched standings; keep previous file')
     teams=merge_rounds(teams)
+    # All listed seasons, including separate placement rounds. Keep the
+    # historical reports cached across refreshes and validate score totals.
+    def meetings(records):
+        return [m for t in records for group in [t,*t.get('rounds',[])] for m in group.get('matches',[]) if isinstance(m.get('score'),list) and any(m['score'])]
+    all_results=meetings(teams)
+    enrich(all_results,previous=meetings(previous.get('teams',[])))
+    for season in sorted({t['season'] for t in teams}):
+        rows=meetings([t for t in teams if t['season']==season])
+        print('Team report coverage:',season,sum(bool(m.get('details',{}).get('sections')) for m in rows),'of',len(rows),'results',flush=True)
     # Audit the exact serialized placement data, not just the group import count.
     for team in teams:
         for extra in team.get('rounds',[]):

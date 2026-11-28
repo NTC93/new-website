@@ -1,6 +1,6 @@
 (() => {
-const root=document.querySelector('[data-matchcenter]');if(!root)return;
-const full=root.dataset.matchcenter==='full', source='https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/clubMeetings?club=36381';
+const root=document.querySelector('[data-matchcenter]');
+const full=root?.dataset.matchcenter==='full', source='https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/clubMeetings?club=36381';
 const q=s=>root.querySelector(s),el=(tag,cls,value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e};
 const localDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 let data=null,mode='all',pending=false,lastCheck=0,renderKey='',renderDay='',statusKey='';
@@ -46,13 +46,13 @@ function makeDialog(){
  const close=el('button','mc-report-close','×');close.type='button';close.setAttribute('aria-label','Spielbericht schließen');close.addEventListener('click',()=>dialog.close());
  bar.append(title,close);const content=el('div','mc-report-content');dialog.append(bar,content);document.body.append(dialog);
  dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()}});
- dialog.addEventListener('close',()=>{document.body.style.overflow=oldOverflow;if(reportTrigger?.isConnected)reportTrigger.focus();else root.querySelector('.match-result-button')?.focus();reportTrigger=null});
+ dialog.addEventListener('close',()=>{document.body.style.overflow=oldOverflow;if(reportTrigger?.isConnected)reportTrigger.focus();else root?.querySelector('.match-result-button')?.focus();reportTrigger=null});
  return dialog
 }
 function showReport(m,trigger){
  if(!reportDialog)reportDialog=makeDialog();
  const content=reportDialog.querySelector('.mc-report-content');content.replaceChildren();
- const meta=el('div','mc-report-meta',[m.date.split('-').reverse().join('.'),m.time?m.time+' Uhr':'',m.league,m.home?'Heimspiel':'Auswärtsspiel'].filter(Boolean).join(' · '));
+ const meta=el('div','mc-report-meta',[String(m.date||'').split('-').reverse().join('.'),m.time?m.time+' Uhr':'',m.league,m.home?'Heimspiel':'Auswärtsspiel'].filter(Boolean).join(' · '));
  const scoreboard=el('div','mc-report-scoreboard');
  const our=el('div','mc-report-team ntc');our.append(el('small','',m.home?'Heim · NTC 93':'Auswärts · NTC 93'),el('strong','',m.team));
  const other=el('div','mc-report-team opponent');other.append(el('small','',m.home?'Auswärts':'Heim'),el('strong','',m.opponent));
@@ -88,6 +88,9 @@ function showReport(m,trigger){
  reportTrigger=trigger;oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
  reportDialog.showModal();reportDialog.querySelector('.mc-report-close').focus();
 }
+// Shared by the Matchcenter and every team detail page.
+window.ntcShowMatchReport=showReport;
+if(!root)return;
 function row(m,status,now=Date.now()){
  const result=status==='scored'||status==='ended';
  const a=el(result?'button':'a','match-row'+(status==='running'?' match-running':status==='ended'?' match-ended':'')+(result?' match-result-button':''));

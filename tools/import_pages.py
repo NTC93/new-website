@@ -1063,6 +1063,13 @@ def team_asset(name):
     import hashlib
     return '/'+name+'?v='+hashlib.sha256((ROOT/name).read_bytes()).hexdigest()[:12]
 teamhead=copy.deepcopy(head)
+# The exact same report renderer and stylesheet serve all team result buttons.
+for name,tagname,attr in [('matchcenter.css','link','href'),('matchcenter.js','script','src')]:
+    if not any(t.get(attr,'').split('?')[0]=='/'+name for t in teamhead.find_all(tagname)):
+        attrs={attr:team_asset(name)}
+        if tagname=='link':attrs['rel']='stylesheet'
+        else:attrs['defer']=''
+        teamhead.append(source.new_tag(tagname,attrs=attrs))
 teamhead.append(source.new_tag('link',attrs={'rel':'stylesheet','href':team_asset('teams.css')}))
 teamhead.append(source.new_tag('script',attrs={'src':team_asset('teams.js'),'defer':''}))
 team_routes={'/mannschaften/':('Mannschaften',''),'/damen/':('Damen','Damen'),'/herren/':('Herren','Herren'),'/seniorinnen/':('Seniorinnen','Seniorinnen'),'/senioren/':('Senioren','Senioren'),'/jugendteams/':('Jugendteams','Jugend'),'/mixed-doppel/':('Mixed & Doppel','Mixed & Doppel'),'/mannschaften/team/':('Mannschaft','')}

@@ -148,19 +148,20 @@ def fetch_one(task):
             return task,{'sections':groups,'updated':datetime.now(ZONE).isoformat(timespec='seconds')},None
         except Exception as exc:error=type(exc).__name__+': '+str(exc)[:650]
     return task,None,error
-def enrich(rows):
-    try:previous=json.loads(Path('site/matches-previous.json').read_text(encoding='utf-8')).get('matches',[])
-    except (OSError,ValueError,AttributeError):previous=[]
-    old={(report_url(m.get('report','')),m.get('home')):m for m in previous if isinstance(m,dict) and isinstance(m.get('details'),dict) and m['details'].get('sections')}
+def enrich(rows,previous=None):
+    if previous is None:
+        try:previous=json.loads(Path('site/matches-previous.json').read_text(encoding='utf-8')).get('matches',[])
+        except (OSError,ValueError,AttributeError):previous=[]
+    old={(parse_qs(urlsplit(report_url(m.get('report',''))).query).get('meeting',[''])[0],m.get('home')):m for m in previous if isinstance(m,dict) and isinstance(m.get('details'),dict) and m['details'].get('sections')}
     tasks={}
     today=datetime.now(ZONE).date()
     for m in rows:
         url=report_url(m.get('report',''))
         if not url or not isinstance(m.get('score'),list):continue
         m['report']=url
-        key=(url,m['home']);prev=old.get(key)
+        key=(url,m['home']);prev=old.get((parse_qs(urlsplit(url).query).get('meeting',[''])[0],m['home']))
         try:recent=datetime.fromisoformat(m['date']).date()>=today-timedelta(days=14)
-        except ValueError:recent=True
+        except (ValueError,TypeError):recent=True
         if prev and prev.get('score')==m['score']:
             m['details']=prev['details']
             if not recent:continue

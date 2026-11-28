@@ -82,3 +82,9 @@
 .tp-placement-match>.tp-score,.tp-placement-match>a{flex-shrink:0}
 @media(max-width:600px){.tp-placement-summary{padding:14px}.tp-placement-info strong{font-size:14px}}
 
+
+/* All team scores open the same in-page report as the Matchcenter. */
+.tp-report-button{display:inline-flex;align-items:center;justify-content:center;appearance:none;background:none;border:0;padding:0;color:inherit;cursor:pointer;font:inherit;border-radius:4px}
+.tp-report-button:hover .tp-score{text-decoration:underline;text-underline-offset:3px}
+.tp-report-button:focus-visible{outline:2px solid #006668;outline-offset:3px}
+.tp-placement-match>.tp-report-button{flex-shrink:0}
