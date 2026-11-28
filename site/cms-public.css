@@ -11,3 +11,10 @@
 .club-event-detail-meta dd{font-size:16px;font-weight:700;margin:4px 0 0}
 .club-event-detail-body{margin:24px 0;font-size:16px;line-height:1.7}
 .club-event-detail-actions{margin-top:24px}
+
+.cms-managed-content{max-width:980px;margin:26px auto;line-height:1.65}
+.cms-managed-content .cms-article-image,.cms-inline-image{max-width:100%;height:auto;display:block;margin:16px auto;border-radius:4px}
+.cms-managed-content blockquote,.club-event-detail-body blockquote{margin:18px 0;padding:8px 18px;border-left:3px solid #006668;background:#edf5f0}
+.cms-gallery-section{margin:26px auto;max-width:980px}.cms-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}.cms-gallery img{width:100%;height:auto;max-height:300px;object-fit:contain;background:#f3f6f2;border-radius:4px}
+.cms-rich img,.cms-notice-image{max-width:100%;height:auto;display:block}
+.cms-managed-content table,.club-event-detail-body table{width:100%;border-collapse:collapse}.cms-managed-content th,.cms-managed-content td,.club-event-detail-body td,.club-event-detail-body th{padding:9px;border:1px solid #d6e4da}
