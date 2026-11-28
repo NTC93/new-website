@@ -64,6 +64,8 @@ jobs:
           if ! python3 tools/teams.py; then
             echo "::warning::nuLiga team import failed. Existing remote team data remains unchanged."
           fi
+      - name: Test result timestamp persistence
+        run: python3 tools/check-result-timestamps.py
       - name: Refresh public nuLiga matches
         shell: bash
         run: |
