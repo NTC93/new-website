@@ -81,3 +81,7 @@
 .tp-placement-meta{font-size:12px;font-weight:600;color:#526960}
 .tp-placement-match>.tp-score,.tp-placement-match>a{flex-shrink:0}
 @media(max-width:600px){.tp-placement-summary{padding:14px}.tp-placement-info strong{font-size:14px}}
+
+.tp-card-placement{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;line-height:1.4;padding:8px 0}
+.tp-card-placement>span{min-width:0;overflow-wrap:anywhere}
+.tp-card-placement>.tp-score{flex-shrink:0;font-size:14px}
