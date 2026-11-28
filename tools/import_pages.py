@@ -876,10 +876,10 @@ def membership_fee_content():
         annual+='<tr><th scope="row"><strong>'+E(code)+'</strong> – '+E(label)+'</th><td>0,00 €</td><td>'+E(fee)+'</td></tr>'
     annual+='</tbody></table>'
     investment='<table class="fee-table"><thead><tr><th scope="col">Status</th><th scope="col">Einmalig bei Eintritt</th><th scope="col">Jahresgebühr</th></tr></thead><tbody>'
-    for label,fee in [('V/E/R/RE – Umlage für Investitionen','300,00 €'),('B – Umlage für Investitionen','110,00 €'),('Jugend (J1/J2) – Umlage für Investitionen*','50,00 €')]:
+    for label,fee in [('V/E/R/RE – Umlage für Investitionen','300,00 €'),('B – Umlage für Investitionen','110,00 €'),('J1/J2 – Umlage für Investitionen','50,00 €')]:
         investment+='<tr><th scope="row">'+E(label)+'</th><td>'+E(fee)+'</td><td>0,00 €</td></tr>'
     investment+='</tbody></table>'
-    return '<div class="breadcrumbs"><a href="/">Startseite</a> <span aria-hidden="true">›</span> <a href="/mitglieder/">Mitglieder</a> <span aria-hidden="true">›</span> Beiträge</div>'+masthead('Mitgliedsbeiträge','Mitgliedschaft')+'<article class="content fee-content"><p>Mitgliedsbeiträge gemäß Beitragsübersicht ab 26.11.2024.</p><h2>Jährliche Mitgliedsbeiträge</h2><div class="fee-table-scroll">'+annual+'</div><h2>Einmalige Investitionsumlagen</h2><p>Die Investitionsumlagen werden einmalig bei Eintritt fällig.</p><div class="fee-table-scroll">'+investment+'</div><p class="fee-note">* Zuordnung der Investitionsumlage für Jugendliche vorbehaltlich der Bestätigung durch den Verein.</p></article>'
+    return '<div class="breadcrumbs"><a href="/">Startseite</a> <span aria-hidden="true">›</span> <a href="/mitglieder/">Mitglieder</a> <span aria-hidden="true">›</span> Beiträge</div>'+masthead('Mitgliedsbeiträge','Mitgliedschaft')+'<article class="content fee-content"><p>Mitgliedsbeiträge gemäß Beitragsübersicht ab 26.11.2024.</p><h2>Jährliche Mitgliedsbeiträge</h2><div class="fee-table-scroll">'+annual+'</div><h2>Einmalige Investitionsumlagen</h2><p>Die Investitionsumlagen werden einmalig bei Eintritt fällig.</p><div class="fee-table-scroll">'+investment+'</div></article>'
 h=copy.deepcopy(head);h.title.string='Mitgliedsbeiträge | NTC 93'
 out=ROOT/'beitraege'/'index.html';out.parent.mkdir(parents=True,exist_ok=True)
 out.write_text('<!doctype html><html lang="de">'+str(h)+'<body>'+header+'<main class="subpage detail-page">'+membership_fee_content()+'</main>'+footer+'<script>'+menu_js+'</script></body></html>',encoding='utf-8')
