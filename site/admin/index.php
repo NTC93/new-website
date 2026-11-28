@@ -138,9 +138,13 @@ if (isset($_GET['public'])) {
  if($kind==='events'&&!$firstAdmin)jsonout(['items'=>$eventSeed]);
  jsonout(['items'=>$out]);
 }
-session_name('NTC93_ADMIN');
-session_set_cookie_params(['lifetime'=>0,'path'=>'/admin/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
-ini_set('session.use_strict_mode','1');session_start();
+// A dedicated, alphanumeric cookie name avoids collisions with older sessions.
+// Lax permits opening the administration from external links; POST still requires CSRF.
+ini_set('session.use_only_cookies','1');
+ini_set('session.use_strict_mode','1');
+session_name('NTC93ADMIN');
+session_set_cookie_params(['lifetime'=>0,'path'=>'/admin/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+if(!session_start()){error_log('NTC CMS: session_start failed');stop(503,'Die Anmeldung ist vorübergehend nicht verfügbar. Bitte versuche es erneut.');}
 if(!isset($_SESSION['csrf']))$_SESSION['csrf']=bin2hex(random_bytes(32));
 function csrf(): string{return '<input type="hidden" name="csrf" value="'.e($_SESSION['csrf']).'">';}
 function redirect(string $to='/admin/'): never {header('Location: '.$to, true,303);exit;}
@@ -155,9 +159,13 @@ function shell(string $title,string $content,?array $u=null): never {global $typ
  else echo '<main class="auth"><h1>'.e($title).'</h1>';
  echo $content.'</main></body></html>';exit;
 }
-$err='';$action=(string)($_POST['action']??'');
+$err=isset($_GET['session_expired'])?'Die Sitzung ist abgelaufen. Bitte melde dich erneut an.':'';$action=is_string($_POST['action']??null)?$_POST['action']:'';
 $count=(int)run('SELECT COUNT(*) FROM cms_users')->fetchColumn();
-if($_SERVER['REQUEST_METHOD']==='POST' && !hash_equals($_SESSION['csrf'],(string)($_POST['csrf']??'')))stop(403,'Ungültige Anfrage.');
+if($_SERVER['REQUEST_METHOD']==='POST' && (!is_string($_POST['csrf']??null)||!hash_equals($_SESSION['csrf'],$_POST['csrf']))){
+ // Never process an invalid POST, including login. Recover with a fresh GET.
+ error_log('NTC CMS: CSRF rejected; action='.($action==='login'?'login':'other').'; cookie='.(isset($_COOKIE[session_name()])?'present':'absent'));
+ redirect('/admin/?session_expired=1');
+}
 if($count===0){
  if(empty($c['setup_token'])||strlen((string)$c['setup_token'])<32)stop(503,'Sicherer Einrichtungsschlüssel fehlt.');
  if($action==='setup'){
@@ -190,7 +198,7 @@ if($action==='login'){
 }
 if(isset($_SESSION['uid']) && time()-(int)($_SESSION['last']??0)>3600)unset($_SESSION['uid']);
 $u=isset($_SESSION['uid'])?run('SELECT * FROM cms_users WHERE id=? AND active=1',[(int)$_SESSION['uid']])->fetch():false;
-if(!$u)shell('Anmeldung',($err?'<p class="error">'.e($err).'</p>':'').'<form method="post">'.csrf().'<input type="hidden" name="action" value="login"><label>Benutzername<input name="login" required autocomplete="username"></label><label>Passwort<input type="password" name="password" required autocomplete="current-password"></label><button>Anmelden</button></form>');
+if(!$u)shell('Anmeldung',($err?'<p class="error">'.e($err).'</p>':'').'<form method="post" action="/admin/">'.csrf().'<input type="hidden" name="action" value="login"><label>Benutzername<input name="login" required autocomplete="username"></label><label>Passwort<input type="password" name="password" required autocomplete="current-password"></label><button>Anmelden</button></form>');
 $_SESSION['last']=time();$uid=(int)$u['id'];$admin=$u['role']==='admin';$publish=$u['role']!=='author';
 $importMessage='';
 if($admin && $_SERVER['REQUEST_METHOD']==='GET' && is_file(__DIR__.'/import-content.php')){require_once __DIR__.'/import-content.php';$importMessage=import_website_seed($uid);}
