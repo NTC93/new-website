@@ -5,11 +5,11 @@
  const $=(s,r=root)=>r.querySelector(s),el=(tag,cls,value)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(value!==undefined)a.textContent=String(value);return a};
  const link=(label,url,cls='')=>{const a=el('a',cls,label);a.href=url;if(/^https?:\/\//i.test(url)&&new URL(url,location.href).origin!==location.origin){a.target='_blank';a.rel='noopener noreferrer'}return a};
  const qs=new URLSearchParams(location.search);
- const teamURL=t=>'/mannschaften/team/?id='+encodeURIComponent(t.id);
+ const teamURL=t=>'/mannschaften/team/'+encodeURIComponent(t.id)+'/';
  const groups=['Damen','Herren','Seniorinnen','Senioren','Jugend','Mixed & Doppel','Weitere Teams'];
  const fmt=s=>{const d=String(s||'').split('-');return d.length===3?d[2]+'.'+d[1]+'.'+d[0]:'–'};
  const sort=(a,b)=>a.name.localeCompare(b.name,'de',{numeric:true});
- let data=null,last='',pending=false,season=qs.get('saison')||'',cat=category,selected=qs.get('id')||'';
+ let data=null,last='',pending=false,season=qs.get('saison')||'',cat=category,selected=root.dataset.teamId||qs.get('id')||'';
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  function sourceLine(t){const a=el('div','tp-source');a.append(el('span','',data?.updated?'Datenstand: '+new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(data.updated))+' Uhr · nuLiga / TVBB':'Quelle: nuLiga / TVBB'),link('Original bei nuLiga ↗',t?.group_url||source));return a}
  function select(label,values,value,change){const wrap=el('label','tp-select');wrap.append(el('span','',label));const s=el('select');for(const v of values){const option=el('option','',v.label??v.value);option.value=v.value;s.append(option)}s.value=value;s.addEventListener('change',()=>change(s.value));wrap.append(s);return wrap}
@@ -83,7 +83,7 @@
   }
   return section
  }
- function card(t){const a=link('',teamURL(t),'tp-card');const head=el('div','tp-card-top');head.append(el('strong','',t.name),el('span','tp-card-arrow','→'));a.append(head,el('div','tp-muted',t.group));if(t.rounds?.length){const count=t.rounds.reduce((n,r)=>n+(r.matches?.length||0),0);a.append(el('span','tp-round-label',count?count+' Platzierungsspiel'+(count===1?'':'e'):'Mit Platzierungsrunde'))}const mark=promotion(t.promotion_status),down=relegation(t.relegation_status);if(mark){a.classList.add('tp-card-promotion');a.append(mark)}if(down){a.classList.add('tp-card-relegation');a.append(down)}const numbers=el('div','tp-card-numbers');numbers.append(metric('Tabellenplatz',t.rank??'–'),metric('Punkte',t.points||'–'));a.append(numbers);return a}
+ function card(t){const a=link('',teamURL(t),'tp-card');const head=el('div','tp-card-top');head.append(el('strong','',t.name),el('span','tp-card-arrow','→'));a.append(head,el('div','tp-muted',t.group));if(t.rounds?.length){const games=t.rounds.flatMap(r=>r.matches||[]);a.append(el('span','tp-round-label',games.length?games.length+' Platzierungsspiel'+(games.length===1?'':'e'):'Mit Platzierungsrunde'));for(const m of games){const item=el('span','tp-card-placement');item.append(el('span','',fmt(m.date)+' · '+(m.home?'gg. ':'bei ')+m.opponent));if(Array.isArray(m.score)){const color=m.score[0]>m.score[1]?'win':m.score[0]<m.score[1]?'loss':'draw';item.append(el('strong','tp-score '+color,m.score.join(':')))}else item.append(el('small','','Ergebnis offen'));a.append(item)}}const mark=promotion(t.promotion_status),down=relegation(t.relegation_status);if(mark){a.classList.add('tp-card-promotion');a.append(mark)}if(down){a.classList.add('tp-card-relegation');a.append(down)}const numbers=el('div','tp-card-numbers');numbers.append(metric('Tabellenplatz',t.rank??'–'),metric('Punkte',t.points||'–'));a.append(numbers);return a}
  function render(){
   if(!data)return;
   const fragment=document.createDocumentFragment(),all=data.teams;
@@ -113,7 +113,7 @@
  async function refresh(){
   if(pending)return;pending=true;
   try{const response=await fetch('/teams.json?refresh='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error('not available');const next=await response.json();if(!Array.isArray(next.teams)||!next.teams.length||!Array.isArray(next.seasons))throw Error('invalid data');const key=JSON.stringify(next);if(key!==last){last=key;data=next;render()}}
-  catch{if(!data){root.replaceChildren(el('p','tp-empty','Mannschaftsdaten werden noch bereitgestellt oder sind vorübergehend nicht verfügbar.'),link('Mannschaften bei nuLiga ansehen ↗',source))}}
+  catch{if(!data&&root.dataset.staticFallback!=='true'){root.replaceChildren(el('p','tp-empty','Mannschaftsdaten werden noch bereitgestellt oder sind vorübergehend nicht verfügbar.'),link('Mannschaften bei nuLiga ansehen ↗',source))}}
   finally{pending=false}
  }
  refresh();setInterval(refresh,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
