@@ -1019,6 +1019,37 @@ for route_path,(title,category) in team_routes.items():
     content=crumb+intro+'<div class="team-portal" data-team-portal="'+('detail' if detail else 'overview')+'" data-category="'+E(category)+'"><p class="tp-empty">Mannschaftsdaten werden geladen …</p><noscript><a href="https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/clubTeams?club=36381" target="_blank" rel="noopener noreferrer">Mannschaften bei nuLiga ↗</a></noscript></div>'
     out=ROOT/route_path.strip('/')/'index.html';out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text('<!doctype html><html lang="de">'+str(h)+'<body>'+header+'<main class="subpage detail-page">'+content+'</main>'+footer+'<script>'+menu_js+'</script></body></html>',encoding='utf-8')
+# Give every imported team a real detail URL and visible server-built fallback.
+# This works even if a browser serves an old script or the JSON refresh fails.
+teams_file=ROOT/'teams.json'
+if teams_file.is_file():
+    team_snapshot=json.loads(teams_file.read_text(encoding='utf-8'))
+    for t in team_snapshot.get('teams',[]):
+        tid=t.get('id','')
+        if not re.fullmatch(r'[a-f0-9]{16}',tid):continue
+        h=copy.deepcopy(teamhead);h.title.string=t['name']+' · '+t['season']+' | NTC 93'
+        fallback='<div class="tp-detail-header"><a class="tp-back" href="/mannschaften/">← Alle Mannschaften</a><div class="tp-kicker">'+E(t['season'])+' · '+E(t['category'])+'</div><h1>'+E(t['name'])+'</h1><p class="tp-muted">'+E(t['group'])+'</p></div>'
+        if t.get('rounds'):
+            fallback+='<section class="tp-section tp-placement-summary" id="platzierungsspiele"><h2>Platzierungsspiele / weitere Runden</h2>'
+            for r in t['rounds']:
+                fallback+='<div class="tp-placement-group"><h3 class="tp-placement-group-title">'+E(r['group'])+'</h3>'
+                for m in r.get('matches',[]):
+                    d=(m.get('date') or '').split('-')
+                    date='.'.join(reversed(d)) if len(d)==3 else '–'
+                    score=m.get('score')
+                    label=':'.join(map(str,score)) if isinstance(score,list) and len(score)==2 else 'Ergebnis offen'
+                    style=('win' if score[0]>score[1] else 'loss' if score[0]<score[1] else 'draw') if isinstance(score,list) and len(score)==2 else ''
+                    fallback+='<div class="tp-placement-match"><div class="tp-placement-info"><span class="tp-placement-meta">'+E(date+' · '+('Heim' if m.get('home') else 'Auswärts'))+'</span><strong>'+E(('gg. ' if m.get('home') else 'bei ')+m['opponent'])+'</strong></div><span class="tp-score '+style+'">'+E(label)+'</span></div>'
+                if not r.get('matches'):fallback+='<p class="tp-muted">Begegnungen vorübergehend nicht abrufbar.</p>'
+                fallback+='</div>'
+            fallback+='</section>'
+        fallback+='<p class="tp-empty">Weitere Mannschaftsdaten werden geladen …</p>'
+        crumb='<div class="breadcrumbs"><a href="/">Startseite</a> › <a href="/mannschaften/">Mannschaften</a> › '+E(t['name'])+'</div>'
+        content=crumb+'<div class="team-portal" data-team-portal="detail" data-team-id="'+tid+'" data-static-fallback="true">'+fallback+'</div>'
+        out=ROOT/'mannschaften/team'/tid/'index.html';out.parent.mkdir(parents=True,exist_ok=True)
+        out.write_text('<!doctype html><html lang="de">'+str(h)+'<body>'+header+'<main class="subpage detail-page">'+content+'</main>'+footer+'<script>'+menu_js+'</script></body></html>',encoding='utf-8')
+    print('Generated fixed team detail pages:',len(team_snapshot.get('teams',[])),flush=True)
+
 # Third area in Matchcenter: all standings, independent from match filters.
 mc=ROOT/'matchcenter/index.html'
 if mc.is_file():
