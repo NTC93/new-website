@@ -98,7 +98,7 @@ function row(m,status){
  info.append(meta,el('strong','match-team',m.team),el('span','match-opponent',(m.home?'gg. ':'bei ')+(m.opponent||'')));a.append(info);
  if(status==='scored'){const score=m.score;const c=score[0]>score[1]?'win':score[0]===score[1]?'draw':'loss';const badge=el('div','match-score '+c,score.join(':'));badge.setAttribute('aria-label',(c==='win'?'Sieg':c==='loss'?'Niederlage':'Unentschieden')+' '+score.join(' zu '));a.append(badge)}
  else if(status==='running'){
-  const t=el('div','match-status live');const label=el('strong','match-live-label','Laufend');label.prepend(el('span','match-live-dot'));t.append(label,el('small','','seit '+m.time+' Uhr'));t.title='Status anhand der angesetzten Spielzeit (6 Stunden)';a.append(t);
+  const t=el('div','match-status live');const label=el('strong','match-live-label','Laufend');t.append(label);t.title='Seit '+(m.time||'angesetztem Beginn')+' Uhr · Status anhand der angesetzten Spielzeit (6 Stunden)';a.append(t);
  }
  else if(status==='ended'){
   const t=el('div','match-status awaiting');t.append(el('strong','','Beendet'),el('small','','Ergebnis offen'));t.title='Spielzeit abgelaufen; Ergebnis bei nuLiga noch nicht eingetragen';a.append(t);
@@ -116,16 +116,14 @@ function display(){
  const running=rows.filter(x=>x.status==='running').sort(order);
  const upcoming=rows.filter(x=>x.status==='upcoming').sort(order);
  const fixturesBox=q('[data-fixtures]');
- let live=q('[data-live-fixtures]');
- if(fixturesBox&&!live){live=el('div','match-live-list');live.dataset.liveFixtures='';fixturesBox.before(live)}
- if(live){live.replaceChildren();live.hidden=!running.length;if(running.length){const heading=el('h4','match-live-heading','● Laufende Punktspiele · '+running.length);live.append(heading);for(const x of running)live.append(row(x.match,x.status))}}
+ const oldLive=q('[data-live-fixtures]');if(oldLive)oldLive.remove();
  const fixturesHeading=fixturesBox?.parentElement?.querySelector('h3');if(fixturesHeading)fixturesHeading.textContent='Punktspiele';
- for(const [target,rows,isResult] of [['[data-results]',results,true],['[data-fixtures]',upcoming,false]]){
+ const limit=Math.max(5,running.length);
+ for(const [target,rows,isResult] of [['[data-results]',results,true],['[data-fixtures]',[...running,...upcoming],false]]){
   const box=q(target);if(!box)continue;
-  const visible=full?rows:rows.slice(0,3);
+  const visible=full?rows:rows.slice(0,limit);
   const fragment=document.createDocumentFragment();
   for(const x of visible)fragment.append(row(x.match,x.status));
-  if(!isResult&&running.length&&visible.length)fragment.append(el('h4','match-next-heading','Weitere Ansetzungen'));
   if(!visible.length)fragment.append(el('p','match-empty',isResult?'Keine Ergebnisse vorhanden.':'Keine weiteren kommenden Begegnungen im aktuellen Zeitraum.'));
   box.replaceChildren(fragment);
  }
