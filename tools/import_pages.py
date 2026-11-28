@@ -409,6 +409,8 @@ def sponsor_logos():
         items.append((u,label,target))
     return items
 SPONSORS=sponsor_logos()
+if (ROOT/'media/tennilo-logo.png').is_file():
+    SPONSORS.append(('/media/tennilo-logo.png','TENNILO','https://tennilo.de/'))
 def sponsor_tiles():
     result=[]
     for img,label,target in SPONSORS:
@@ -597,6 +599,13 @@ if footlinks and not footlinks.find('a',href='/admin/'):
     admin_link=source.new_tag('a',href='/admin/',attrs={'class':'foot-admin-link'})
     admin_link.string='Adminbereich'
     footlinks.append(admin_link)
+# Use the approved MW monogram, never a typeset substitute.
+if source.footer and not source.select_one('.ntc-mw-credit'):
+    credit=source.new_tag('div',attrs={'class':'ntc-mw-credit-row'})
+    a=source.new_tag('a',href='https://wiedeck.de/',attrs={'class':'ntc-mw-credit','target':'_blank','rel':'noopener noreferrer','aria-label':'Webdesign & Entwicklung · MW – wiedeck.de'})
+    label=source.new_tag('span');label.string='Webdesign & Entwicklung'
+    mark=source.new_tag('img',src='/media/mw-symbol-dark.png',alt='MW',width='80',height='30',attrs={'loading':'lazy','decoding':'async'})
+    a.append(label);a.append(mark);credit.append(a);source.footer.append(credit)
 foot_address=source.select_one('.foot p')
 if foot_address:
     for text_node in list(foot_address.find_all(string=True)):
