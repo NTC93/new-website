@@ -524,6 +524,26 @@ def integrate_drone_hero(source):
     DRONE_REPORT.update(status='prepared',header_bytes=output.stat().st_size,poster_bytes=poster.stat().st_size,full_video_bytes=fullvideo.stat().st_size)
     return True
 DRONE_AVAILABLE=integrate_drone_hero(source)
+# Store the real initial slide metadata for the visual CMS and its live controller.
+photo_topics=[
+ ('Tennis in Neuenhagen.','Sport, Gemeinschaft und Vereinsleben beim NTC 93.','Den Verein entdecken','/ueber-uns/','Unsere Anlage'),
+ ('Tennis das ganze Jahr.','Unsere Tennishalle – auch im Winter auf dem Platz.','Zur Tennishalle','/tennishalle/','Unsere Tennishalle'),
+ ('Gemeinsam auf dem Platz.','Von der Jugend bis zu den Seniorenteams.','Unsere Teams','/mannschaften/','Unser Vereinsleben'),
+ ('Mehr als ein Verein.','Begegnungen auf und neben dem Tennisplatz.','Aktuelles aus dem NTC','/news/','Gemeinschaft auf und neben dem Platz')]
+photo_index=0
+for i,slide in enumerate(source.select('.hero .slides .slide')):
+    if slide.name=='video':
+        topic=('Tennis in Neuenhagen.','Unser Verein aus einer ganz neuen Perspektive.','Drohnenflug ansehen','/der-ntc-aus-der-vogelperspektive/','Unser NTC aus der Vogelperspektive')
+    else:
+        topic=photo_topics[min(photo_index,len(photo_topics)-1)];photo_index+=1
+    slide['data-cms-slug']='slider-'+str(i+1)
+    for key,value in zip(('title','body','button','link','caption'),topic):slide['data-'+key]=value
+for script in list(source.find_all('script')):
+    if script.string and 'const slides=[...document.querySelectorAll' in script.string:
+        script.decompose()
+hero_asset=source.new_tag('script',attrs={'src':'/hero.js','defer':''})
+source.body.append(hero_asset)
+
 print('Drone video status:',json.dumps(DRONE_REPORT,ensure_ascii=False),flush=True)
 
 source.main.append(BeautifulSoup(sponsor_band(),'html.parser'))
@@ -1077,7 +1097,7 @@ for path in (ROOT/'index.html',ROOT/'matchcenter/index.html',ROOT/'termine/index
     for tag in page.select('script[src],link[href]'):
         key='src' if tag.name=='script' else 'href'
         value=tag.get(key,'')
-        for name in ('matchcenter.js','matchcenter.css','cms-public.js','cms-public.css'):
+        for name in ('matchcenter.js','matchcenter.css','cms-public.js','cms-public.css','hero.js','club-enhancements.js','club-enhancements.css'):
             if value.split('?')[0] in ('/'+name,name):
                 tag[key]=team_asset(name)
     path.write_text(str(page),encoding='utf-8')
