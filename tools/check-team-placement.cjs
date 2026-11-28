@@ -41,7 +41,22 @@ async function main(){
     assert(rows[i].textContent.includes(m.opponent),'Missing placement opponent: '+team.name+' '+m.opponent);
     if(Array.isArray(m.score))assert.equal(rows[i].querySelector('.tp-score')?.textContent,m.score.join(':'),'Missing placement score: '+team.name);
    });
-   console.log('Placement DOM verified:',team.name,team.id,expected.length);
+   const regular=root.querySelector('.tp-fixtures');
+   assert(regular,'Regular group fixtures missing: '+team.name);
+   assert.equal(regular.querySelectorAll('tbody tr').length,team.matches.filter(m=>!m.placement).length,'Group fixtures must exclude additional rounds');
+   assert(!regular.querySelector('.tp-placement-row'),'Placement row leaked into group fixtures');
+   assert(!regular.querySelector('thead').textContent.includes('Runde / Spiel'),'Extra phase column leaked into group fixtures');
+   assert(regular.compareDocumentPosition(summary)&w.Node.DOCUMENT_POSITION_FOLLOWING,'Additional games must follow regular group games');
+   const overview=new JSDOM('<div data-team-portal="overview"></div>',{url:'https://neu.ntc93.de/mannschaften/?saison='+encodeURIComponent(team.season),runScripts:'outside-only'});
+   try{
+    const ow=overview.window;ow.fetch=async()=>({ok:true,json:async()=>data});ow.AbortSignal=globalThis.AbortSignal;ow.setInterval=()=>0;ow.eval(script);
+    await new Promise(resolve=>setTimeout(resolve,30));
+    const card=[...ow.document.querySelectorAll('.tp-card')].find(a=>a.getAttribute('href')==='/mannschaften/team/'+team.id+'/');
+    assert(card,'Team card missing: '+team.name);
+    assert(!card.querySelector('.tp-card-placement,.tp-round-label'),'Additional rounds must not be shown in team cards');
+    for(const m of expected)assert(!card.textContent.includes(m.opponent),'Placement opponent leaked into card');
+   }finally{overview.window.close()}
+   console.log('Placement DOM verified: separate detail section, clean group games and compact overview:',team.name,team.id,expected.length);
    tested+=expected.length;
   }finally{w.close()}
  }

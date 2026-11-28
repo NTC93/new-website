@@ -1086,7 +1086,7 @@ if teams_file.is_file():
         h=copy.deepcopy(teamhead);h.title.string=t['name']+' · '+t['season']+' | NTC 93'
         fallback='<div class="tp-detail-header"><a class="tp-back" href="/mannschaften/">← Alle Mannschaften</a><div class="tp-kicker">'+E(t['season'])+' · '+E(t['category'])+'</div><h1>'+E(t['name'])+'</h1><p class="tp-muted">'+E(t['group'])+'</p></div>'
         if t.get('rounds'):
-            fallback+='<section class="tp-section tp-placement-summary" id="platzierungsspiele"><h2>Platzierungsspiele / weitere Runden</h2>'
+            fallback+='<section class="tp-section tp-placement-summary" id="platzierungsspiele"><h2>Weitere Spiele</h2>'
             for r in t['rounds']:
                 fallback+='<div class="tp-placement-group"><h3 class="tp-placement-group-title">'+E(r['group'])+'</h3>'
                 for m in r.get('matches',[]):
