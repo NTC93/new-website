@@ -15,7 +15,10 @@
     let ticking=false;
     const sync=()=>{
       ticking=false;
-      const visible=window.scrollY>Math.max(300,window.innerHeight*.65);
+      const scrollable=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+      // Short information pages must not require more scrolling than is possible.
+      const threshold=Math.min(120,Math.max(1,scrollable*.25));
+      const visible=scrollable>0&&window.scrollY>=threshold;
       button.classList.toggle('is-visible',visible);
       button.tabIndex=visible?0:-1;
       button.setAttribute('aria-hidden',String(!visible));

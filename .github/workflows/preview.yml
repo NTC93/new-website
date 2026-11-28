@@ -131,9 +131,26 @@ jobs:
             npm install --prefix "$RUNNER_TEMP/ntc-team-test" --no-audit --no-fund jsdom@26.1.0
             NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-team-placement.cjs
             NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-matchcenter.cjs
+            NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-back-top.cjs
           else
             echo "::warning::No fresh team data available for placement display test."
           fi
+      - name: Verify shared scroll control on all public pages
+        if: github.event_name != 'schedule'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+          count=0
+          for p in Path('site').rglob('*.html'):
+              if 'admin' in p.parts:continue
+              d=BeautifulSoup(p.read_text(encoding='utf-8'),'html.parser')
+              if not d.head or not d.body:continue
+              assert len([n for n in d.select('script[src]') if n['src'].startswith('/club-enhancements.js?')])==1,p
+              assert len([n for n in d.select('link[href]') if n['href'].startswith('/club-enhancements.css?')])==1,p
+              count+=1
+          print('Shared scroll button assets verified on',count,'public pages')
+          PY
       - name: Save downloaded media independently of deployment
         if: github.event_name != 'schedule'
         uses: actions/cache/save@v4
@@ -329,6 +346,13 @@ jobs:
           fi
           curl --fail --silent --show-error --max-time 60 'https://neu.ntc93.de/anfahrt/' -o "$RUNNER_TEMP/arrival.html"
           cmp -s site/anfahrt/index.html "$RUNNER_TEMP/arrival.html"
+          curl -fsSL --max-time 30 "https://neu.ntc93.de/beitraege/?run=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/fees-verified.html"
+          cmp -s site/beitraege/index.html "$RUNNER_TEMP/fees-verified.html"
+          for asset in club-enhancements.js club-enhancements.css; do
+            curl -fsSL --max-time 30 "https://neu.ntc93.de/$asset?run=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/$asset"
+            cmp -s "site/$asset" "$RUNNER_TEMP/$asset"
+          done
+          echo 'Published contributions page and scroll-control assets verified.'
           curl -fsSL --max-time 30 "https://neu.ntc93.de/teams.js?run=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/teams-js-verified"
           cmp -s site/teams.js "$RUNNER_TEMP/teams-js-verified"
           curl -fsSL --max-time 30 "https://neu.ntc93.de/mannschaften/team/?run=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/team-detail-verified"
