@@ -517,7 +517,7 @@ def integrate_drone_hero(source):
     if not slides or not script:
         DRONE_REPORT.update(status='unavailable',reason='hero template not found')
         return False
-    video=source.new_tag('video',attrs={'class':'slide drone-slide','muted':'','playsinline':'','preload':'none','poster':'/media/ntc-drohnenflug-poster.jpg','aria-hidden':'true','data-src':'/media/ntc-drohnenflug-hero.mp4','loop':''})
+    video=source.new_tag('video',attrs={'class':'slide drone-slide','muted':'','playsinline':'','preload':'metadata','poster':'/media/ntc-drohnenflug-poster.jpg','aria-hidden':'true','data-src':'/media/ntc-drohnenflug-hero.mp4','loop':''})
     # Video as first slide; keep all four original photos.
     slides.insert(0,video)
     for im in slides.select('img.slide'):im['class']=[c for c in im.get('class',[]) if c!='active']
