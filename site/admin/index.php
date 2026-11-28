@@ -131,10 +131,21 @@ if(isset($_GET['calendar'])){
 
 if (isset($_GET['public'])) {
  $kind=(string)$_GET['public'];
+ if($kind==='managed'){
+  $result=[];
+  foreach(run("SELECT kind,slug,published_title AS title,published_data AS data,publish_at,position,state FROM cms_entries WHERE published_data IS NOT NULL AND publish_at<=NOW() ORDER BY position ASC,publish_at DESC,id DESC") as $row){
+   if(!in_array($row['kind'],['pages','news','sponsors','slides','teams','people','documents','menus','settings'],true))continue;
+   $row['data']=json_decode($row['data'],true)??[];
+   // Imported content is preserved in the static layout until it is explicitly edited.
+   if($row['state']!=='archived'&&!empty($row['data']['imported_original']))continue;
+   $result[]=$row;
+  }
+  jsonout(['items'=>$result]);
+ }
  if(!in_array($kind,['news','events','sponsors','notices'],true))stop(404,'Unbekannter Bereich.');
  if(!isset($types[$kind]))stop(404,'Unbekannter Bereich.');
  $q=run("SELECT slug,published_title AS title,published_data AS data,publish_at,position FROM cms_entries WHERE kind=? AND state!='archived' AND published_data IS NOT NULL AND publish_at<=NOW() ORDER BY position ASC,publish_at DESC,id DESC",[$kind]);
- $out=[];foreach($q as $row){$row['data']=json_decode($row['data'],true)??[];if(in_array($kind,['news','sponsors'],true)&&!empty($row['data']['imported_original']))continue;$out[]=$row;}
+ $out=[];foreach($q as $row){$row['data']=json_decode($row['data'],true)??[];if(in_array($kind,['news','sponsors'],true)&&(!empty($row['data']['imported_original'])||!empty($row['data']['source_path'])))continue;$out[]=$row;}
  if($kind==='events'&&!$firstAdmin)jsonout(['items'=>$eventSeed]);
  jsonout(['items'=>$out]);
 }
@@ -335,16 +346,32 @@ if(isset($types[$area])){
  [$label,$fields]=$types[$area];$record=$id?run('SELECT * FROM cms_entries WHERE id=? AND kind=?',[$id,$area])->fetch():null;
  if($id&&!$record)stop(404,'Eintrag fehlt.');
  if($record&&!$publish&&(int)$record['owner_id']!==$uid)stop(403,'Keine Berechtigung.');
+ if($record&&isset($_GET['preview'])){
+  $d=json_decode($record['data'],true)??[];
+  $preview='<article class="panel rich-editor"><h1>'.e($record['title']).'</h1>';
+  if(!empty($d['teaser']))$preview.='<p>'.e($d['teaser']).'</p>';
+  if(!empty($d['image'])&&editorial_url($d['image'],true))$preview.='<img src="'.e($d['image']).'" alt="'.e($record['title']).'">';
+  $preview.=isset($d['body_html'])?editorial_html((string)$d['body_html']):nl2br(e($d['body']??''));
+  foreach(preg_split('/\R/',(string)($d['gallery']??'')) as $image)if(editorial_url(trim($image),true))$preview.='<img src="'.e(trim($image)).'" alt="">';
+  $preview.='</article><p class="muted">Vorschau des gespeicherten Entwurfs – nicht öffentlich.</p>';
+  shell('Vorschau',$preview,$u);
+ }
  if(isset($_GET['edit'])||$record||$err){
   $data=json_decode($record['data']??'{}',true)??[];
+  if($err&&$action==='save'){
+   foreach($fields as $k=>$label)if(isset($_POST['field'][$k])&&is_string($_POST['field'][$k]))$data[$k]=$_POST['field'][$k];
+   if(isset($_POST['body_html'])&&is_string($_POST['body_html']))$data['body_html']=$_POST['body_html'];
+   $record=$record?:[];$record['title']=(string)($_POST['title']??'');$record['slug']=(string)($_POST['slug']??'');$record['position']=(int)($_POST['position']??0);
+  }
   $form='<a class="back" href="?area='.e($area).'">← Zur Übersicht</a><form method="post" class="panel">'.csrf().'<input type="hidden" name="action" value="save"><input type="hidden" name="kind" value="'.e($area).'"><input type="hidden" name="id" value="'.(int)($record['id']??0).'"><label>Titel<input name="title" value="'.e($record['title']??'').'" required maxlength="240"></label><label>URL-Kürzel (klein, Bindestriche)<input name="slug" value="'.e($record['slug']??'').'" required pattern="[a-z0-9][a-z0-9-]*" maxlength="180"></label>';
   foreach($fields as $k=>$l)$form.=editorial_field($k,$l,(string)($data[$k]??''),$area,$data);
   if(!empty($data['source_path'])&&safe_url($data['source_path']))$form.='<p class="muted">Importierte Website: <a href="'.e($data['source_path']).'" target="_blank" rel="noopener">Bestehenden Inhalt ansehen ↗</a></p>';
   $form.='<label>Reihenfolge<input type="number" name="position" value="'.(int)($record['position']??0).'"></label>';
   if($publish)$form.='<label>Veröffentlichen ab (leer = sofort)<input type="datetime-local" name="publish_at" value="'.e(isset($record['publish_at'])?str_replace(' ','T',substr($record['publish_at'],0,16)):'').'"></label>';
   $form.='<div class="actions"><button name="intent" value="draft" class="secondary">Entwurf speichern</button>'.($publish?'<button name="intent" value="publish">Veröffentlichen</button>':'').'</div></form>';
-  if($record&&$publish){$form.='<form method="post" class="panel">'.csrf().'<input type="hidden" name="kind" value="'.e($area).'"><input type="hidden" name="id" value="'.$id.'"><button class="secondary" name="action" value="archive">Archivieren / Veröffentlichung zurückziehen</button></form>';}
-  if($record){$hist=run('SELECT r.id,r.created_at,u.name FROM cms_revisions r JOIN cms_users u ON u.id=r.actor_id WHERE entry_id=? ORDER BY r.id DESC LIMIT 15',[$id]);$form.='<div class="panel"><h2>Versionsverlauf</h2>';foreach($hist as $h)$form.='<form class="revision-row" method="post">'.csrf().'<input type="hidden" name="action" value="restore_revision"><input type="hidden" name="kind" value="'.e($area).'"><input type="hidden" name="id" value="'.$id.'"><input type="hidden" name="revision" value="'.(int)$h['id'].'"><span>'.e($h['created_at']).' · '.e($h['name']).'</span><button class="secondary">Als Entwurf wiederherstellen</button></form>';$form.='</div>';}
+  if(!empty($record['id'])){$preview='?area='.rawurlencode($area).'&id='.$id.'&preview=1';$form.='<p><a class="button secondary" href="'.e($preview).'" target="_blank" rel="noopener">Vorschau des gespeicherten Entwurfs ↗</a></p>';}
+  if(!empty($record['id'])&&$publish){$form.='<form method="post" class="panel">'.csrf().'<input type="hidden" name="kind" value="'.e($area).'"><input type="hidden" name="id" value="'.$id.'"><button class="secondary" name="action" value="archive">Archivieren / Veröffentlichung zurückziehen</button></form>';}
+  if(!empty($record['id'])){$hist=run('SELECT r.id,r.created_at,u.name FROM cms_revisions r JOIN cms_users u ON u.id=r.actor_id WHERE entry_id=? ORDER BY r.id DESC LIMIT 15',[$id]);$form.='<div class="panel"><h2>Versionsverlauf</h2>';foreach($hist as $h)$form.='<form class="revision-row" method="post">'.csrf().'<input type="hidden" name="action" value="restore_revision"><input type="hidden" name="kind" value="'.e($area).'"><input type="hidden" name="id" value="'.$id.'"><input type="hidden" name="revision" value="'.(int)$h['id'].'"><span>'.e($h['created_at']).' · '.e($h['name']).'</span><button class="secondary">Als Entwurf wiederherstellen</button></form>';$form.='</div>';}
   shell($label.' bearbeiten',$msg.$form,$u);
  }
 
