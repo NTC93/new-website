@@ -35,9 +35,9 @@ $types=[
  'events'=>['Termine',['image'=>'Titelbild','gallery'=>'Bildergalerie','date'=>'Beginn (JJJJ-MM-TT)','end_date'=>'Enddatum inkl. (JJJJ-MM-TT, optional)','time'=>'Beginn (HH:MM)','end_time'=>'Endzeit (HH:MM, optional)','venue'=>'Ort','body'=>'Beschreibung','link'=>'Weiterführender Link','status'=>'Terminstatus (Bestätigt / Voraussichtlich)']],
  'sponsors'=>['Sponsoren',['image'=>'Logo-URL','link'=>'Website','body'=>'Beschreibung','category'=>'Sponsorenkategorie']],
  'slides'=>['Startseiten-Slider',['image'=>'Bild-URL','body'=>'Untertitel','link'=>'Ziel-URL','button'=>'Buttontext']],
- 'teams'=>['Mannschaften',['category'=>'Altersklasse','body'=>'Beschreibung','image'=>'Mannschaftsfoto','link'=>'nuLiga-Link','gallery'=>'Bilder (eine URL pro Zeile)']],
- 'people'=>['Vorstand & Trainer',['category'=>'Bereich','role'=>'Funktion','body'=>'Profil','image'=>'Porträt','email'=>'E-Mail']],
- 'documents'=>['Dokumente',['category'=>'Bereich','link'=>'Dokument-URL','body'=>'Beschreibung']],
+ 'teams'=>['Mannschaften',['path'=>'Interne Mannschaftsdetailseite','category'=>'Altersklasse','body'=>'Beschreibung','image'=>'Mannschaftsfoto','link'=>'nuLiga-Link','gallery'=>'Bilder (eine URL pro Zeile)']],
+ 'people'=>['Vorstand & Trainer',['path'=>'Zielseite (z. B. /vorstand/ oder /trainer/)','category'=>'Bereich','role'=>'Funktion','body'=>'Profil','image'=>'Porträt','email'=>'E-Mail']],
+ 'documents'=>['Dokumente',['path'=>'Zielseite (z. B. /mitglieder/)','category'=>'Bereich','link'=>'Dokument-URL','body'=>'Beschreibung']],
  'notices'=>['Hinweise',['image'=>'Bild','body'=>'Hinweistext','link'=>'Weitere Informationen']],
  'menus'=>['Navigation',['category'=>'Hauptbereich','link'=>'Ziel-URL']],
  'settings'=>['Website-Einstellungen',['body'=>'Wert','link'=>'URL']]
@@ -303,7 +303,14 @@ if($action==='save' || $action==='archive'){
   }else{
    $title=trim((string)($_POST['title']??''));$slug=trim((string)($_POST['slug']??''));$position=(int)($_POST['position']??0);
    if($title===''||strlen($title)>240||!preg_match('/^[a-z0-9][a-z0-9-]{0,179}$/D',$slug))throw new RuntimeException('Titel oder URL-Kürzel ungültig.');
-   $data=$old?(json_decode($old['data'],true)??[]):[];foreach($types[$kind][1] as $k=>$label){$v=trim((string)($_POST['field'][$k]??''));if(strlen($v)>2000000)throw new RuntimeException('Inhalt zu lang.');if(in_array($k,['image','link'],true)&&!safe_url($v))throw new RuntimeException('Ungültige URL.');$data[$k]=$v;}
+   $data=$old?(json_decode($old['data'],true)??[]):[];
+   if($old&&!isset($data['original_title'])&&!empty($data['imported_original'])){
+    $data['original_title']=$old['title'];
+    $data['original_image']=$data['image']??'';
+    $data['original_link']=$data['link']??'';
+    $data['original_category']=$data['category']??'';
+   }
+   foreach($types[$kind][1] as $k=>$label){$v=trim((string)($_POST['field'][$k]??''));if(strlen($v)>2000000)throw new RuntimeException('Inhalt zu lang.');if(in_array($k,['image','link','path'],true)&&!safe_url($v))throw new RuntimeException('Ungültige URL.');$data[$k]=$v;}
    if(isset($types[$kind][1]['body'])&&$kind!=='settings'&&($_POST['rich_editor']??'')==='1'){
     $data['body_html']=editorial_html((string)($_POST['body_html']??''));
    }
