@@ -41,7 +41,9 @@ def players(cell):
             if parts:parts[-1]+=' (w.o.)'
             continue
         if re.search(r'[@]|https?://',v,re.I):continue
-        if ',' in v and re.search(r'[^\W\d_]',v,re.UNICODE):
+        # A player cell may contain "surname, given name" or a full name
+        # without comma. Standalone rank and LK columns are excluded above.
+        if (',' in v or len(v.split())>=2) and re.search(r'[^\W\d_]',v,re.UNICODE) and not re.search(r'\d|^(?:LK|Rang|Position|Summe|Matchpunkte|Heim|Gast)\b',v,re.I):
             parts.append(v)
         elif not parts and re.fullmatch(r'(?:nicht angetreten|n\.a\.|n\.n\.|N\. N\.|–|-)',v,re.I):parts.append(v)
     return ' / '.join(parts)[:300]
@@ -114,8 +116,21 @@ def report_diagnostic(soup):
             if any('satz' in x for x in labels) and any('matchpunkte' in x for x in labels):
                 tables.append({'header_columns':len(cs),'result_headers':[x for x in labels if x in ('1satz','2satz','3satz','satz1','satz2','satz3','matchpunkte','sätze','spiele')],'row_widths':[len(row_cells(t)) for t in trs[:12]]})
                 break
-    for t in tables:
-        t['format']='common-table'
+    for t in tables:t['format']='common-table'
+    # Report the shape of the first sports row, without emitting player names.
+    for table in soup.find_all('table'):
+        sample=[]
+        for tr in table_rows(table):
+            cs=row_cells(tr)
+            if len(cs) not in (10,12):continue
+            prefix=cs[:-6]
+            sample.append({'width':len(cs),'name_cells':[bool(players(c)) for c in prefix],
+                           'score_cells':[bool(score_text(norm(c))) for c in cs[-6:]],
+                           'point':pair(norm(cs[-3]))})
+            if len(sample)>=6:break
+        if sample:
+            tables.append({'sport_rows':sample})
+            break
     return json.dumps(tables,ensure_ascii=False)
 def fetch_one(task):
     url,home=task
