@@ -1,5 +1,37 @@
 /* Accessible sponsor carousel and consent-based map. */
 (() => {
+  // Back to top: tennis-ball control, shared by every public page.
+  if(!document.querySelector('.ntc-back-top')){
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='ntc-back-top';
+    button.setAttribute('aria-label','Nach oben');
+    button.title='Nach oben';
+    button.tabIndex=-1;
+    button.setAttribute('aria-hidden','true');
+    button.innerHTML='<svg class="ntc-top-ball" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="22.5" fill="#e5d94b"/><path d="M8 8c14 8 14 24 0 32M40 8c-14 8-14 24 0 32" fill="none" stroke="#fffde8" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="24" r="22.5" fill="none" stroke="#fffde8" stroke-opacity=".5" stroke-width="1"/></svg><svg class="ntc-top-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    document.body.append(button);
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let ticking=false;
+    const sync=()=>{
+      ticking=false;
+      const visible=window.scrollY>Math.max(300,window.innerHeight*.65);
+      button.classList.toggle('is-visible',visible);
+      button.tabIndex=visible?0:-1;
+      button.setAttribute('aria-hidden',String(!visible));
+      if(!visible){button.classList.remove('is-launching');if(document.activeElement===button){const target=document.querySelector('header .brand')||document.querySelector('header a')||document.querySelector('main');if(target){if(!target.matches('a,button,[tabindex]'))target.tabIndex=-1;target.focus({preventScroll:true})}}}
+    };
+    const onScroll=()=>{if(!ticking){ticking=true;requestAnimationFrame(sync)}};
+    window.addEventListener('scroll',onScroll,{passive:true});
+    window.addEventListener('resize',onScroll,{passive:true});
+    window.addEventListener('pageshow',onScroll);
+    button.addEventListener('click',()=>{
+      if(!motion.matches){button.classList.remove('is-launching');void button.offsetWidth;button.classList.add('is-launching')}
+      window.scrollTo({top:0,behavior:motion.matches?'instant':'smooth'});
+    });
+    button.addEventListener('animationend',e=>{if(e.animationName==='ntc-ball-launch')button.classList.remove('is-launching')});
+    sync();
+  }
   const track=document.querySelector('.sponsor-band .sponsor-track');
   if(track){
     const pause=document.querySelector('[data-sponsor-pause]');
