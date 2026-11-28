@@ -327,6 +327,29 @@ if($action==='save' || $action==='archive'){
   $db->commit();redirect('?area='.rawurlencode($kind));
  }catch(Throwable $ex){$db->rollBack();$err=$ex instanceof RuntimeException&&!($ex instanceof PDOException)?$ex->getMessage():'Speichern fehlgeschlagen (z. B. doppeltes URL-Kürzel).';$area=$kind;$id=$eid;}
 }
+if($action==='media_edit'&&$publish){
+ $mid=(int)($_POST['id']??0);$name=trim((string)($_POST['name']??''));$alt=trim((string)($_POST['alt']??''));
+ if($mid<1||$name===''||strlen($name)>240||strlen($alt)>240)stop(400,'Dateiname oder Alternativtext ungültig.');
+ run('UPDATE cms_media SET name=?,alt=? WHERE id=?',[$name,$alt,$mid]);audit($uid,'Medium bearbeitet',$name);redirect('?area=media');
+}
+if($action==='media_delete'&&$admin){
+ $mid=(int)($_POST['id']??0);
+ if($mid<1)stop(400,'Medium ungültig.');
+ // Retain images referenced by existing drafts, published content or revision history.
+ $pattern='%media='.$mid.'%';
+ $uses=(int)run('SELECT COUNT(*) FROM cms_entries WHERE data LIKE ? OR published_data LIKE ?',[$pattern,$pattern])->fetchColumn()
+      +(int)run('SELECT COUNT(*) FROM cms_revisions WHERE snapshot LIKE ?',[$pattern])->fetchColumn();
+ if($uses)stop(409,'Dieses Medium wird noch in Inhalten oder früheren Versionen verwendet.');
+ run('DELETE FROM cms_media WHERE id=?',[$mid]);audit($uid,'Medium gelöscht',(string)$mid);redirect('?area=media');
+}
+if($action==='user_edit'&&$admin){
+ $target=(int)($_POST['id']??0);$name=trim((string)($_POST['name']??''));$role=(string)($_POST['role']??'');$pw=(string)($_POST['password']??'');
+ if($target<1||$name===''||strlen($name)>150||!in_array($role,['author','editor','admin'],true)||($pw!==''&&!strong_password($pw)))stop(400,'Benutzerdaten ungültig.');
+ if($target===$uid&&$role!=='admin')stop(403,'Eigene Administratorrechte können nicht entfernt werden.');
+ if($pw!=='')run('UPDATE cms_users SET name=?,role=?,password_hash=? WHERE id=?',[$name,$role,password_hash($pw,PASSWORD_DEFAULT),$target]);
+ else run('UPDATE cms_users SET name=?,role=? WHERE id=?',[$name,$role,$target]);
+ audit($uid,'Benutzer bearbeitet',(string)$target);redirect('?area=users');
+}
 if($action==='user_create'&&$admin){
  $login=trim((string)($_POST['login']??''));$name=trim((string)($_POST['name']??''));$pw=(string)($_POST['password']??'');$role=(string)($_POST['role']??'');
  if(!valid_login($login)||!strong_password($pw)||$name===''||!in_array($role,['admin','editor','author'],true))$err='Benutzerdaten ungültig.';
@@ -385,21 +408,26 @@ if(isset($types[$area])){
  $search=trim((string)($_GET['q']??''));
  $page=max(1,(int)($_GET['p']??1));
  $where='kind=?'.($publish?'':' AND owner_id=?');$params=$publish?[$area]:[$area,$uid];
+ $status=(string)($_GET['status']??'');if(in_array($status,['draft','published','archived'],true)){$where.=' AND state=?';$params[]=$status;}
  if($search!==''){$where.=' AND title LIKE ?';$params[]='%'.$search.'%';}
  $total=(int)run('SELECT COUNT(*) FROM cms_entries WHERE '.$where,$params)->fetchColumn();
  $pages=max(1,(int)ceil($total/50));$page=min($page,$pages);$offset=($page-1)*50;
  $list=run('SELECT id,title,state,published_data IS NOT NULL AS live,publish_at,updated_at FROM cms_entries WHERE '.$where.' ORDER BY '.($area==='news'?'publish_at DESC,':'').'updated_at DESC,id DESC LIMIT 50 OFFSET '.$offset,$params);
- $body=$msg.'<a class="button" href="?area='.e($area).'&edit=1">+ Neu anlegen</a><div class="panel"><form method="get"><input type="hidden" name="area" value="'.e($area).'"><label>Einträge durchsuchen<input name="q" value="'.e($search).'" placeholder="Titel"></label><button class="secondary">Suchen</button></form><p>'.$total.' Einträge · Seite '.$page.' von '.$pages.'</p><table><thead><tr><th>Titel</th><th>Status</th><th>Veröffentlicht</th></tr></thead><tbody>';
+ $body=$msg.'<a class="button" href="?area='.e($area).'&edit=1">+ Neu anlegen</a><div class="panel"><form method="get"><input type="hidden" name="area" value="'.e($area).'"><label>Einträge durchsuchen<input name="q" value="'.e($search).'" placeholder="Titel"></label><label>Status<select name="status"><option value="">Alle</option>'.($status==='draft'?'<option value="draft" selected>Entwürfe</option>':'<option value="draft">Entwürfe</option>').($status==='published'?'<option value="published" selected>Veröffentlicht / geplant</option>':'<option value="published">Veröffentlicht / geplant</option>').($status==='archived'?'<option value="archived" selected>Archiviert</option>':'<option value="archived">Archiviert</option>').'</select></label><button class="secondary">Suchen</button></form><p>'.$total.' Einträge · Seite '.$page.' von '.$pages.'</p><table><thead><tr><th>Titel</th><th>Status</th><th>Veröffentlicht</th></tr></thead><tbody>';
  foreach($list as $row)$body.='<tr><td><a href="?area='.e($area).'&id='.$row['id'].'">'.e($row['title']).'</a></td><td>'.e($row['state']==='archived'?'Archiviert':($row['state']==='draft'?($row['live']?'Entwurf · frühere Version online':'Entwurf'):'Veröffentlicht / geplant')).'</td><td>'.e($row['publish_at']&&$row['publish_at']!=='2000-01-01 00:00:00'?substr($row['publish_at'],0,10):'–').'</td></tr>';
  $body.='</tbody></table><div class="actions">';
- foreach([['← Zurück',$page-1],['Weiter →',$page+1]] as [$navLabel,$n])if($n>=1&&$n<=$pages)$body.='<a class="button secondary" href="?area='.e($area).'&q='.rawurlencode($search).'&p='.$n.'">'.e($navLabel).'</a>';
+ foreach([['← Zurück',$page-1],['Weiter →',$page+1]] as [$navLabel,$n])if($n>=1&&$n<=$pages)$body.='<a class="button secondary" href="?area='.e($area).'&q='.rawurlencode($search).'&status='.rawurlencode($status).'&p='.$n.'">'.e($navLabel).'</a>';
  $body.='</div><p class="muted">Importierte Inhalte und eigene redaktionelle Einträge. Keine vertraulichen Mitgliederdaten oder Zugangsdaten eintragen.</p></div>';
  shell($label,$body,$u);
 
 }
 if($area==='media'){
  $body=$msg.'<form class="panel" method="post" enctype="multipart/form-data">'.csrf().'<input type="hidden" name="action" value="upload"><p>Öffentliche Website-Medien, max. 5 MB. Keine vertraulichen Dokumente hochladen.</p><label>Datei (JPG, PNG, WebP, GIF, PDF)<input type="file" name="file" required></label><label>Alternativtext<input name="alt"></label><button>Hochladen</button></form><div class="media-grid">';
- foreach(run('SELECT id,name,mime,alt FROM cms_media ORDER BY id DESC LIMIT 200') as $m){$url='/admin/?media='.$m['id'];$body.='<div class="panel">'.(str_starts_with($m['mime'],'image/')?'<img src="'.e($url).'" alt="'.e($m['alt']).'">':'<a href="'.e($url).'">PDF öffnen</a>').'<strong>'.e($m['name']).'</strong><label>Medien-URL<input readonly value="'.e($url).'"></label></div>';}
+ foreach(run('SELECT id,name,mime,alt FROM cms_media ORDER BY id DESC LIMIT 200') as $m){
+  $url='/admin/?media='.$m['id'];$body.='<div class="panel">'.(str_starts_with($m['mime'],'image/')?'<img src="'.e($url).'" alt="'.e($m['alt']).'">':'<a href="'.e($url).'">PDF öffnen</a>').'<strong>'.e($m['name']).'</strong><label>Medien-URL<input readonly value="'.e($url).'"></label>';
+  if($publish)$body.='<form method="post">'.csrf().'<input type="hidden" name="id" value="'.(int)$m['id'].'"><label>Dateiname<input name="name" required value="'.e($m['name']).'"></label><label>Alternativtext<input name="alt" value="'.e($m['alt']).'"></label><button name="action" value="media_edit" class="secondary">Speichern</button>'.($admin?'<button name="action" value="media_delete" class="secondary">Löschen (wenn unbenutzt)</button>':'').'</form>';
+  $body.='</div>';
+ }
  $body.='</div><div class="panel"><h2>Importierte Website-Medien</h2>';
  $q=trim((string)($_GET['q']??''));$page=max(1,(int)($_GET['p']??1));
  $where=$q!==''?' WHERE name LIKE ? OR alt LIKE ?':'';$params=$q!==''?['%'.$q.'%','%'.$q.'%']:[];
@@ -412,7 +440,10 @@ if($area==='media'){
 }
 if($area==='users'){
  $body=$msg.'<div class="panel"><h2>Benutzer anlegen</h2><form method="post">'.csrf().'<input type="hidden" name="action" value="user_create"><label>Name<input name="name" required></label><label>Benutzername<input name="login" required></label><label>Rolle<select name="role"><option value="author">Autor – Entwürfe</option><option value="editor">Redaktion – Veröffentlichung</option><option value="admin">Administrator</option></select></label><label>Passwort (mind. 14 Zeichen)<input name="password" type="password" required minlength="14" autocomplete="new-password"></label><button>Benutzer anlegen</button></form></div><div class="panel"><table>';
- foreach(run('SELECT id,login,name,role,active FROM cms_users ORDER BY id') as $m){$body.='<tr><td>'.e($m['name']).'<br><small>'.e($m['login']).'</small></td><td>'.e($m['role']).'</td><td>'.($m['active']?'Aktiv':'Gesperrt').'</td><td>'.($m['id']!=$uid?'<form method="post">'.csrf().'<input type="hidden" name="id" value="'.$m['id'].'"><button class="secondary" name="action" value="user_toggle">Status ändern</button></form>':'').'</td></tr>';}
+ foreach(run('SELECT id,login,name,role,active FROM cms_users ORDER BY id') as $m){
+  $options='';foreach(['author'=>'Autor','editor'=>'Redaktion','admin'=>'Administrator'] as $value=>$label)$options.='<option value="'.$value.'"'.($m['role']===$value?' selected':'').'>'.$label.'</option>';
+  $body.='<tr><td>'.e($m['login']).'<br>'.($m['active']?'Aktiv':'Gesperrt').'</td><td><form method="post">'.csrf().'<input type="hidden" name="id" value="'.(int)$m['id'].'"><label>Name<input name="name" value="'.e($m['name']).'" required></label><label>Rolle<select name="role">'.$options.'</select></label><label>Neues Passwort (optional)<input name="password" type="password" minlength="14" autocomplete="new-password"></label><button name="action" value="user_edit" class="secondary">Speichern</button></form></td><td>'.($m['id']!=$uid?'<form method="post">'.csrf().'<input type="hidden" name="id" value="'.(int)$m['id'].'"><button class="secondary" name="action" value="user_toggle">Status ändern</button></form>':'').'</td></tr>';
+ }
  shell('Benutzer & Rechte',$body.'</table></div>',$u);
 }
 if($area==='log'){
@@ -420,7 +451,7 @@ if($area==='log'){
 }
 if($area==='matchcenter'){
  $data=json_decode(@file_get_contents(dirname(__DIR__).'/matches.json')?:'{}',true);
- shell('Matchcenter','<div class="panel"><h2>nuLiga-Datenimport</h2><p>Datenstand: '.e($data['updated']??'Noch nicht verfügbar').'</p><p>Begegnungen: '.count($data['matches']??[]).'</p><p>Aktualisierung über den bestehenden GitHub-Workflow alle vier Stunden vorgesehen. Ergebnisse werden nicht manuell überschrieben.</p><a class="button" href="/matchcenter/">Matchcenter öffnen ↗</a></div>',$u);
+ shell('Matchcenter','<div class="panel"><h2>nuLiga-Datenimport</h2><p>Datenstand: '.e($data['updated']??'Noch nicht verfügbar').'</p><p>Begegnungen: '.count($data['matches']??[]).'</p><p>Aktualisierung über den GitHub-Workflow tagsüber alle 30 Minuten vorgesehen. Ergebnisse werden nicht manuell überschrieben.</p><a class="button" href="/matchcenter/">Matchcenter öffnen ↗</a></div>',$u);
 }
 $body=$msg.'<div class="stats">';
 foreach($types as $k=>$t){if(!$admin&&in_array($k,['settings','menus'],true))continue;$n=(int)run('SELECT COUNT(*) FROM cms_entries WHERE kind=?',[$k])->fetchColumn();$drafts=(int)run('SELECT COUNT(*) FROM cms_entries WHERE kind=? AND state=?',[$k,'draft'])->fetchColumn();$body.='<a class="panel stat" href="?area='.e($k).'"><small>'.e($t[0]).'</small><strong>'.$n.'</strong><span>Einträge · '.$drafts.' Entwürfe</span></a>';}
