@@ -100,7 +100,7 @@ function row(m,status,now=Date.now()){
  info.append(meta,el('strong','match-team',m.team),el('span','match-opponent',(m.home?'gg. ':'bei ')+(m.opponent||'')));a.append(info);
  if(status==='scored'){const score=m.score;const c=score[0]>score[1]?'win':score[0]===score[1]?'draw':'loss';const badge=el('div','match-score '+c,score.join(':'));badge.setAttribute('aria-label',(c==='win'?'Sieg':c==='loss'?'Niederlage':'Unentschieden')+' '+score.join(' zu '));a.append(badge)}
  else if(status==='running'){
-  const t=el('div','match-status live');const label=el('strong','match-live-label','Laufend');t.append(label);t.title='Seit '+(m.time||'angesetztem Beginn')+' Uhr · Status anhand der angesetzten Spielzeit (6 Stunden)';a.append(t);
+  const t=el('div','match-status live');const label=el('strong','match-live-label','Laufend');label.prepend(el('span','match-live-dot'));t.append(label);if(m.time)t.append(el('small','','seit '+m.time+' Uhr'));t.title='Seit '+(m.time||'angesetztem Beginn')+' Uhr · Status anhand der angesetzten Spielzeit (6 Stunden)';a.append(t);
  }
  else if(status==='ended'){
   const t=el('div','match-status awaiting');t.append(el('strong','','Beendet'),el('small','','Ergebnis offen'));t.title='Spielzeit abgelaufen; Ergebnis bei nuLiga noch nicht eingetragen';a.append(t);
