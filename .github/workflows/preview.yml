@@ -48,6 +48,12 @@ jobs:
           PY
       - name: Install public data import dependencies
         run: python3 -m pip install --disable-pip-version-check beautifulsoup4 requests
+      - name: Test match report parser
+        run: |
+          python3 tools/check-match-reports.py
+          if [[ "$GITHUB_EVENT_NAME" != schedule ]]; then
+            python3 tools/check-match-reports.py --live || echo "::warning::Known live match report not yet verified; inspect report structure diagnostics."
+          fi
       - name: Refresh public nuLiga teams and group standings
         shell: bash
         run: |
