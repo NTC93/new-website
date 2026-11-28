@@ -13,7 +13,16 @@ for(const team of data.teams){
 async function main(){
  let tested=0;
  for(const team of data.teams.filter(t=>t.rounds?.some(r=>r.matches?.length))){
-  const dom=new JSDOM(html,{url:'https://neu.ntc93.de/mannschaften/team/?id='+encodeURIComponent(team.id),runScripts:'outside-only'});
+  const fixed=fs.readFileSync('site/mannschaften/team/'+team.id+'/index.html','utf8');
+  const staticDOM=new JSDOM(fixed);
+  const staticSummary=staticDOM.window.document.querySelector('#platzierungsspiele');
+  assert(staticSummary,'Static placement summary missing: '+team.name);
+  for(const m of team.rounds.flatMap(r=>r.matches||[])){
+   assert(staticSummary.textContent.includes(m.opponent),'Static opponent missing: '+m.opponent);
+   if(Array.isArray(m.score))assert(staticSummary.textContent.includes(m.score.join(':')),'Static score missing: '+team.name);
+  }
+  staticDOM.window.close();
+  const dom=new JSDOM(fixed,{url:'https://neu.ntc93.de/mannschaften/team/'+team.id+'/',runScripts:'outside-only'});
   const w=dom.window;
   try{
    w.fetch=async()=>({ok:true,json:async()=>data});
