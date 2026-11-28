@@ -30,7 +30,10 @@ async function main(){
   assert.equal(fixtures.querySelectorAll('.match-row').length,7,'Left column expands to seven');
   assert.equal(results.querySelectorAll('.match-row').length,7,'Right column expands to seven when results exist');
   assert.equal(w.document.querySelector('[data-live-fixtures]'),null,'No separate live section');
-  assert(fixtures.querySelector('.match-running .match-status').textContent==='Laufend','Compact live label');
+  const liveStatus=fixtures.querySelector('.match-running .match-status');
+  assert.equal(liveStatus.querySelector('.match-live-label').textContent,'Laufend');
+  assert(liveStatus.querySelector('.match-live-dot'),'Green live indicator');
+  assert.equal(liveStatus.querySelector('small').textContent,'seit 10:00 Uhr');
   assert.equal(results.querySelectorAll('.match-new-tag').length,1,'New score marked even before six-hour match duration ends');
   assert(results.querySelector('.match-new-tag').closest('.match-row').textContent.includes('Mit Ergebnis'));
   // jsdom does not implement native modal methods; exercise the real renderer.
