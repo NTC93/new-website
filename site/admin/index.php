@@ -32,13 +32,13 @@ function jsonout($v): never {header('Content-Type: application/json; charset=utf
 $types=[
  'pages'=>['Unterseiten',['path'=>'URL-Pfad','intro'=>'Einleitung','body'=>'Inhalt (Text, Absätze)','image'=>'Bild-URL','seo'=>'Meta-Beschreibung','gallery'=>'Bilder (eine URL pro Zeile)']],
  'news'=>['Nachrichten',['teaser'=>'Kurztext','body'=>'Artikeltext','image'=>'Bild-URL','category'=>'Kategorie','gallery'=>'Weitere Bilder (eine URL pro Zeile)']],
- 'events'=>['Termine',['date'=>'Beginn (JJJJ-MM-TT)','end_date'=>'Enddatum inkl. (JJJJ-MM-TT, optional)','time'=>'Beginn (HH:MM)','end_time'=>'Endzeit (HH:MM, optional)','venue'=>'Ort','body'=>'Beschreibung','link'=>'Weiterführender Link','status'=>'Terminstatus (Bestätigt / Voraussichtlich)']],
+ 'events'=>['Termine',['image'=>'Titelbild','gallery'=>'Bildergalerie','date'=>'Beginn (JJJJ-MM-TT)','end_date'=>'Enddatum inkl. (JJJJ-MM-TT, optional)','time'=>'Beginn (HH:MM)','end_time'=>'Endzeit (HH:MM, optional)','venue'=>'Ort','body'=>'Beschreibung','link'=>'Weiterführender Link','status'=>'Terminstatus (Bestätigt / Voraussichtlich)']],
  'sponsors'=>['Sponsoren',['image'=>'Logo-URL','link'=>'Website','body'=>'Beschreibung','category'=>'Sponsorenkategorie']],
  'slides'=>['Startseiten-Slider',['image'=>'Bild-URL','body'=>'Untertitel','link'=>'Ziel-URL','button'=>'Buttontext']],
  'teams'=>['Mannschaften',['category'=>'Altersklasse','body'=>'Beschreibung','image'=>'Mannschaftsfoto','link'=>'nuLiga-Link','gallery'=>'Bilder (eine URL pro Zeile)']],
  'people'=>['Vorstand & Trainer',['category'=>'Bereich','role'=>'Funktion','body'=>'Profil','image'=>'Porträt','email'=>'E-Mail']],
  'documents'=>['Dokumente',['category'=>'Bereich','link'=>'Dokument-URL','body'=>'Beschreibung']],
- 'notices'=>['Hinweise',['body'=>'Hinweistext','link'=>'Weitere Informationen']],
+ 'notices'=>['Hinweise',['image'=>'Bild','body'=>'Hinweistext','link'=>'Weitere Informationen']],
  'menus'=>['Navigation',['category'=>'Hauptbereich','link'=>'Ziel-URL']],
  'settings'=>['Website-Einstellungen',['body'=>'Wert','link'=>'URL']]
 ];
@@ -152,9 +152,10 @@ function audit(int $uid,string $action,string $detail): void {run('INSERT INTO c
 function strong_password(string $s):bool{return strlen($s)>=14 && strlen($s)<=200;}
 function valid_login(string $s):bool{return preg_match('/^[a-zA-Z0-9._@+-]{3,100}$/D',$s)===1;}
 function safe_url(string $s):bool{return $s==='' || (str_starts_with($s,'/')&&!str_starts_with($s,'//')&&!str_contains($s,'\\')&&!preg_match('/[\x00-\x20]/',$s)) || (filter_var($s,FILTER_VALIDATE_URL)!==false && in_array(parse_url($s,PHP_URL_SCHEME),['http','https'],true));}
+require_once __DIR__.'/editor.php';
 function shell(string $title,string $content,?array $u=null): never {global $types;
  header('Content-Type: text/html; charset=utf-8');
- echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.e($title).' | NTC Redaktion</title><link rel="stylesheet" href="/admin/admin.css"></head><body>';
+ echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.e($title).' | NTC Redaktion</title><link rel="stylesheet" href="/admin/admin.css"><script src="/admin/editor.js" defer></script></head><body>';
  if($u){echo '<aside class="side"><a class="brand" href="/admin/"><strong>NTC 93</strong><small>Redaktion & Verwaltung</small></a><nav><a href="/admin/">Übersicht</a>';foreach($types as $key=>$t)echo '<a href="?area='.e($key).'">'.e($t[0]).'</a>';echo '<a href="?area=media">Medienbibliothek</a><a href="?area=matchcenter">Matchcenter</a>';if($u['role']==='admin')echo '<a href="?area=contact">Kontaktformular</a><a href="?area=users">Benutzer & Rechte</a><a href="?area=log">Änderungsprotokoll</a>';echo '</nav><a class="public" href="/">Website ansehen ↗</a></aside><main><header><div><span class="overline">NTC 93 · REDAKTION</span><h1>'.e($title).'</h1></div><form method="post">'.csrf().'<input type="hidden" name="action" value="logout"><span>'.e($u['name']).' · '.e($u['role']).'</span> <button class="secondary">Abmelden</button></form></header>';}
  else echo '<main class="auth"><h1>'.e($title).'</h1>';
  echo $content.'</main></body></html>';exit;
@@ -162,6 +163,7 @@ function shell(string $title,string $content,?array $u=null): never {global $typ
 $err=isset($_GET['session_expired'])?'Die Sitzung ist abgelaufen. Bitte melde dich erneut an.':'';$action=is_string($_POST['action']??null)?$_POST['action']:'';
 $count=(int)run('SELECT COUNT(*) FROM cms_users')->fetchColumn();
 if($_SERVER['REQUEST_METHOD']==='POST' && (!is_string($_POST['csrf']??null)||!hash_equals($_SESSION['csrf'],$_POST['csrf']))){
+ if($action==='editor_upload'){http_response_code(403);jsonout(['ok'=>false,'error'=>'Sitzung abgelaufen. Bitte erneut anmelden.']);}
  // Never process an invalid POST, including login. Recover with a fresh GET.
  error_log('NTC CMS: CSRF rejected; action='.($action==='login'?'login':'other').'; cookie='.(isset($_COOKIE[session_name()])?'present':'absent'));
  redirect('/admin/?session_expired=1');
@@ -198,6 +200,7 @@ if($action==='login'){
 }
 if(isset($_SESSION['uid']) && time()-(int)($_SESSION['last']??0)>3600)unset($_SESSION['uid']);
 $u=isset($_SESSION['uid'])?run('SELECT * FROM cms_users WHERE id=? AND active=1',[(int)$_SESSION['uid']])->fetch():false;
+if(!$u&&(isset($_GET['editor_media'])||$action==='editor_upload')){http_response_code(401);jsonout(['ok'=>false,'error'=>'Bitte erneut anmelden.']);}
 if(!$u)shell('Anmeldung',($err?'<p class="error">'.e($err).'</p>':'').'<form method="post" action="/admin/">'.csrf().'<input type="hidden" name="action" value="login"><label>Benutzername<input name="login" required autocomplete="username"></label><label>Passwort<input type="password" name="password" required autocomplete="current-password"></label><button>Anmelden</button></form>');
 $_SESSION['last']=time();$uid=(int)$u['id'];$admin=$u['role']==='admin';$publish=$u['role']!=='author';
 $importMessage='';
@@ -233,6 +236,47 @@ if($area==='contact'||$action==='contact_save'){
  $body.='<button>Empfänger speichern</button></form></div><div class="panel"><h2>Versand</h2><p>Absender: info@ntc93.de. Antworten gehen direkt an die angegebene E-Mail-Adresse des Besuchers. Anfragen werden nicht zusätzlich im CMS gespeichert.</p><a href="/anfahrt/#kontaktformular" target="_blank" rel="noopener">Kontaktformular öffnen ↗</a></div>';
  shell('Kontaktformular',$body,$u);
 }
+if(isset($_GET['editor_media'])){
+ $page=max(1,(int)($_GET['p']??1));$search=substr(trim((string)($_GET['q']??'')),0,150);$image=($_GET['type']??'')==='image';
+ $filter=$image?" AND mime LIKE 'image/%'":"";
+ $params=['%'.$search.'%','%'.$search.'%','%'.$search.'%','%'.$search.'%'];
+ $sql="SELECT CONCAT('/admin/?media=',id) AS url,name,mime,alt,0 AS origin,id FROM cms_media WHERE (name LIKE ? OR alt LIKE ?)".$filter." UNION ALL SELECT url,name,mime,alt,1 AS origin,id FROM cms_import_media WHERE (name LIKE ? OR alt LIKE ?)".$filter;
+ $total=(int)run('SELECT COUNT(*) FROM ('.$sql.') AS allmedia',$params)->fetchColumn();
+ $pages=max(1,(int)ceil($total/36));$page=min($page,$pages);
+ $items=run('SELECT url,name,mime,alt FROM ('.$sql.') AS allmedia ORDER BY origin ASC,id DESC LIMIT 36 OFFSET '.(($page-1)*36),$params)->fetchAll();
+ jsonout(['ok'=>true,'items'=>$items,'total'=>$total,'pages'=>$pages]);
+}
+if($action==='editor_upload'){
+ $f=$_FILES['file']??null;$allowed=['image/jpeg','image/png','image/webp','image/gif','application/pdf'];
+ $error='';
+ if(!$f||!is_int($f['error'])||$f['error']!==UPLOAD_ERR_OK||$f['size']>5*1024*1024||!is_uploaded_file($f['tmp_name']))$error='Datei fehlt oder größer als 5 MB.';
+ else{
+  $mime=(new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+  $size=$mime!=='application/pdf'?@getimagesize($f['tmp_name']):false;
+  if(!in_array($mime,$allowed,true)||($mime!=='application/pdf'&&(!$size||$size[0]*$size[1]>40000000))||($mime==='application/pdf'&&file_get_contents($f['tmp_name'],false,null,0,5)!=='%PDF-'))$error='Dateityp oder Bildgröße nicht zulässig.';
+  else try{
+   $name=substr(basename($f['name']),0,240);$alt=substr(trim((string)($_POST['alt']??'')),0,240);
+   run('INSERT INTO cms_media(name,mime,bytes,alt,owner_id) VALUES(?,?,?,?,?)',[$name,$mime,file_get_contents($f['tmp_name']),$alt,$uid]);$mid=(int)$db->lastInsertId();
+   audit($uid,'Medium hochgeladen',$name);jsonout(['ok'=>true,'item'=>['url'=>'/admin/?media='.$mid,'name'=>$name,'mime'=>$mime,'alt'=>$alt]]);
+  }catch(Throwable $ex){error_log('NTC editor upload failed');$error='Upload konnte nicht gespeichert werden.';}
+ }
+ http_response_code(400);jsonout(['ok'=>false,'error'=>$error]);
+}
+if($action==='restore_revision'){
+ $eid=(int)($_POST['id']??0);$rid=(int)($_POST['revision']??0);$kind=(string)($_POST['kind']??'');
+ if(!isset($types[$kind])||(!$admin&&in_array($kind,['settings','menus'],true)))stop(403,'Keine Berechtigung.');
+ $db->beginTransaction();
+ try{
+  $old=run('SELECT * FROM cms_entries WHERE id=? AND kind=? FOR UPDATE',[$eid,$kind])->fetch();
+  if(!$old||(!$publish&&(int)$old['owner_id']!==$uid))throw new RuntimeException('Keine Berechtigung.');
+  $rev=run('SELECT snapshot FROM cms_revisions WHERE id=? AND entry_id=?',[$rid,$eid])->fetch();
+  if(!$rev)throw new RuntimeException('Version fehlt.');
+  $snap=json_decode($rev['snapshot'],true,512,JSON_THROW_ON_ERROR);
+  run('INSERT INTO cms_revisions(entry_id,actor_id,snapshot) VALUES(?,?,?)',[$eid,$uid,json_encode($old,JSON_UNESCAPED_UNICODE)]);
+  run("UPDATE cms_entries SET title=?,data=?,state=IF(state='archived','archived','draft'),updated_by=? WHERE id=?",[$snap['title'],$snap['data'],$uid,$eid]);
+  audit($uid,'Version als Entwurf wiederhergestellt',$snap['title']);$db->commit();redirect('?area='.rawurlencode($kind).'&id='.$eid);
+ }catch(Throwable $ex){$db->rollBack();stop(400,'Version konnte nicht wiederhergestellt werden.');}
+}
 if($action==='save' || $action==='archive'){
  $kind=(string)($_POST['kind']??'');$eid=(int)($_POST['id']??0);
  if(!isset($types[$kind])||(!$admin&&in_array($kind,['settings','menus'],true)))stop(403,'Keine Berechtigung.');
@@ -248,7 +292,11 @@ if($action==='save' || $action==='archive'){
   }else{
    $title=trim((string)($_POST['title']??''));$slug=trim((string)($_POST['slug']??''));$position=(int)($_POST['position']??0);
    if($title===''||strlen($title)>240||!preg_match('/^[a-z0-9][a-z0-9-]{0,179}$/D',$slug))throw new RuntimeException('Titel oder URL-Kürzel ungültig.');
-   $data=$old?(json_decode($old['data'],true)??[]):[];unset($data['imported_original']);foreach($types[$kind][1] as $k=>$label){$v=trim((string)($_POST['field'][$k]??''));if(strlen($v)>2000000)throw new RuntimeException('Inhalt zu lang.');if(in_array($k,['image','link'],true)&&!safe_url($v))throw new RuntimeException('Ungültige URL.');$data[$k]=$v;}
+   $data=$old?(json_decode($old['data'],true)??[]):[];foreach($types[$kind][1] as $k=>$label){$v=trim((string)($_POST['field'][$k]??''));if(strlen($v)>2000000)throw new RuntimeException('Inhalt zu lang.');if(in_array($k,['image','link'],true)&&!safe_url($v))throw new RuntimeException('Ungültige URL.');$data[$k]=$v;}
+   if(isset($types[$kind][1]['body'])&&$kind!=='settings'&&($_POST['rich_editor']??'')==='1'){
+    $data['body_html']=editorial_html((string)($_POST['body_html']??''));
+   }
+   unset($data['imported_original']);
    $payload=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
    $doPublish=$publish&&($_POST['intent']??'')==='publish';
    if($old&&$old['published_data']!==null&&$slug!==$old['slug'])throw new RuntimeException('URL-Kürzel bereits veröffentlichter Inhalte nicht ändern.');
@@ -290,13 +338,13 @@ if(isset($types[$area])){
  if(isset($_GET['edit'])||$record||$err){
   $data=json_decode($record['data']??'{}',true)??[];
   $form='<a class="back" href="?area='.e($area).'">← Zur Übersicht</a><form method="post" class="panel">'.csrf().'<input type="hidden" name="action" value="save"><input type="hidden" name="kind" value="'.e($area).'"><input type="hidden" name="id" value="'.(int)($record['id']??0).'"><label>Titel<input name="title" value="'.e($record['title']??'').'" required maxlength="240"></label><label>URL-Kürzel (klein, Bindestriche)<input name="slug" value="'.e($record['slug']??'').'" required pattern="[a-z0-9][a-z0-9-]*" maxlength="180"></label>';
-  foreach($fields as $k=>$l){$v=e($data[$k]??'');$form.='<label>'.e($l).(in_array($k,$long,true)?'<textarea name="field['.e($k).']" rows="'.($k==='body'?10:3).'">'.$v.'</textarea>':'<input name="field['.e($k).']" value="'.$v.'">').'</label>';}
+  foreach($fields as $k=>$l)$form.=editorial_field($k,$l,(string)($data[$k]??''),$area,$data);
   if(!empty($data['source_path'])&&safe_url($data['source_path']))$form.='<p class="muted">Importierte Website: <a href="'.e($data['source_path']).'" target="_blank" rel="noopener">Bestehenden Inhalt ansehen ↗</a></p>';
   $form.='<label>Reihenfolge<input type="number" name="position" value="'.(int)($record['position']??0).'"></label>';
   if($publish)$form.='<label>Veröffentlichen ab (leer = sofort)<input type="datetime-local" name="publish_at" value="'.e(isset($record['publish_at'])?str_replace(' ','T',substr($record['publish_at'],0,16)):'').'"></label>';
   $form.='<div class="actions"><button name="intent" value="draft" class="secondary">Entwurf speichern</button>'.($publish?'<button name="intent" value="publish">Veröffentlichen</button>':'').'</div></form>';
   if($record&&$publish){$form.='<form method="post" class="panel">'.csrf().'<input type="hidden" name="kind" value="'.e($area).'"><input type="hidden" name="id" value="'.$id.'"><button class="secondary" name="action" value="archive">Archivieren / Veröffentlichung zurückziehen</button></form>';}
-  if($record){$hist=run('SELECT r.created_at,u.name FROM cms_revisions r JOIN cms_users u ON u.id=r.actor_id WHERE entry_id=? ORDER BY r.id DESC LIMIT 15',[$id]);$form.='<div class="panel"><h2>Versionsverlauf</h2>';foreach($hist as $h)$form.='<p>'.e($h['created_at']).' · '.e($h['name']).'</p>';$form.='</div>';}
+  if($record){$hist=run('SELECT r.id,r.created_at,u.name FROM cms_revisions r JOIN cms_users u ON u.id=r.actor_id WHERE entry_id=? ORDER BY r.id DESC LIMIT 15',[$id]);$form.='<div class="panel"><h2>Versionsverlauf</h2>';foreach($hist as $h)$form.='<form class="revision-row" method="post">'.csrf().'<input type="hidden" name="action" value="restore_revision"><input type="hidden" name="kind" value="'.e($area).'"><input type="hidden" name="id" value="'.$id.'"><input type="hidden" name="revision" value="'.(int)$h['id'].'"><span>'.e($h['created_at']).' · '.e($h['name']).'</span><button class="secondary">Als Entwurf wiederherstellen</button></form>';$form.='</div>';}
   shell($label.' bearbeiten',$msg.$form,$u);
  }
 
