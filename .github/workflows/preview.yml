@@ -290,6 +290,16 @@ jobs:
           cmp -s site/teams.js "$RUNNER_TEMP/teams-js-verified"
           curl -fsSL --max-time 30 "https://neu.ntc93.de/mannschaften/team/?run=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/team-detail-verified"
           cmp -s site/mannschaften/team/index.html "$RUNNER_TEMP/team-detail-verified"
+          # Verify the actual public fixed page for every team with placement fixtures.
+          if [[ -f site/teams.json ]]; then
+            python3 -c 'import json; d=json.load(open("site/teams.json")); print("\n".join(t["id"] for t in d["teams"] if any(r.get("matches") for r in t.get("rounds",[]))))' > "$RUNNER_TEMP/placement-team-ids"
+            while IFS= read -r team_id; do
+              [[ -n "$team_id" ]] || continue
+              curl -fsSL --max-time 30 "https://neu.ntc93.de/mannschaften/team/$team_id/?run=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/placement-verified.html"
+              cmp -s "site/mannschaften/team/$team_id/index.html" "$RUNNER_TEMP/placement-verified.html"
+              echo "Published placement page verified: $team_id"
+            done < "$RUNNER_TEMP/placement-team-ids"
+          fi
           status=$(curl --silent --show-error --max-time 30 --output "$RUNNER_TEMP/index.txt" --write-out '%{http_code}' 'https://neu.ntc93.de/index.html')
           [[ "$status" == 200 ]] && cmp -s site/index.html "$RUNNER_TEMP/index.txt" || { echo "Homepage verification failed"; exit 1; }
           # Deliver the private import only after all referenced public files are present.
