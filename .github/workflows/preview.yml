@@ -199,6 +199,30 @@ jobs:
           else
             echo 'CMS database secrets not yet configured; leaving any existing local configuration untouched.'
           fi
+          # Verify session cookies and CSRF round trip without login attempts or credentials.
+          if [[ -n "$CMS_DB_NAME" && -n "$CMS_DB_USER" && -n "$CMS_DB_PASSWORD" ]]; then
+            python3 - <<'PY'
+          import requests
+          from bs4 import BeautifulSoup
+          from urllib.parse import urljoin
+          base='https://neu.ntc93.de/admin/'
+          with requests.Session() as session:
+              first=session.get(base,timeout=25)
+              first.raise_for_status()
+              token=lambda r: BeautifulSoup(r.text,'html.parser').select_one('input[name="csrf"]')['value']
+              a=token(first)
+              assert len(a)==64 and session.cookies.get('NTC93ADMIN'), 'Admin session cookie missing'
+              second=session.get(base,timeout=25)
+              second.raise_for_status()
+              assert token(second)==a, 'Admin CSRF token changed across requests with same cookie'
+              rejected=session.post(base,data={'action':'login','csrf':'invalid'},allow_redirects=False,timeout=25)
+              assert rejected.status_code==303 and 'session_expired=1' in rejected.headers.get('Location',''), 'Invalid POST must redirect safely'
+              fresh=session.get(urljoin(base,rejected.headers['Location']),timeout=25)
+              fresh.raise_for_status()
+              assert token(fresh)==a, 'Session not retained after rejected POST'
+              print('Public admin session and CSRF recovery verified; no credentials submitted.')
+          PY
+          fi
           # Resume verified transfers using a checkpoint saved after each batch.
           curl --fail --silent --show-error --max-time 25 \
             "https://neu.ntc93.de/ntc-deploy-manifest.json?run=$GITHUB_RUN_ID&attempt=$GITHUB_RUN_ATTEMPT" \
