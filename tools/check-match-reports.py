@@ -22,7 +22,19 @@ assert h[1]['games'][0]['ntc']=='Beispiel, Anna / Beispiel, Bea'
 assert a[0]['games'][0]['point']==[0,1]
 assert a[0]['games'][0]['sets']==['4:6','7:6','8:10']
 assert a[1]['games'][0]['ntc']=='Test, Eva / Test, Fiona'
-print('Match report parser regression tests passed.')
+# Reproduce the actual common-table row widths reported by the production
+# importer: 1, 8, 10, 10, 10, 10, 4, 1, 8, 12, 12, 4.
+single='<tr><td>1</td><td>Beispiel, Anna</td><td>1</td><td>Test, Eva</td><td>6:4</td><td>6:2</td><td></td><td>1:0</td><td>2:0</td><td>12:6</td></tr>'
+double='<tr><td>1</td><td>Beispiel, Anna</td><td>Beispiel, Bea</td><td>1</td><td>Test, Eva</td><td>Test, Fiona</td><td>6:4</td><td>4:6</td><td>10:8</td><td>1:0</td><td>2:1</td><td>11:10</td></tr>'
+header='<tr><th>Heim</th><th>Gast</th><th>1.Satz</th><th>2.Satz</th><th>3.Satz</th><th>Matchpunkte</th><th>Sätze</th><th>Spiele</th></tr>'
+combined='<table><tr><th colspan="10">Einzel</th></tr>'+header+single*4+'<tr><td colspan="7">Einzel</td><td>4:0</td><td>8:0</td><td>48:24</td></tr><tr><th colspan="12">Doppel</th></tr>'+header+double*2+'<tr><td colspan="9">Doppel</td><td>2:0</td><td>4:2</td><td>22:20</td></tr></table>'
+groups=parse_report(BeautifulSoup(combined,'html.parser'),True)
+assert [(g['kind'],len(g['games'])) for g in groups]==[('Einzel',4),('Doppel',2)]
+assert groups[1]['games'][0]['ntc']=='Beispiel, Anna / Beispiel, Bea'
+assert groups[1]['games'][0]['opponent']=='Test, Eva / Test, Fiona'
+assert groups[1]['games'][0]['sets']==['6:4','4:6','10:8']
+assert sum(g['point'][0] for sec in groups for g in sec['games'])==6
+print('Match report parser regression tests passed, including common-table layout.')
 if '--live' in sys.argv:
     # Known public NTC report, 17 October 2026: 4 singles + 2 doubles, 4:2.
     url=report_url('https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/meetingReport?championship=TVBB+Winter+2026%2F2027&federation=TVBB&meeting=13006055')
