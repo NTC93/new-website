@@ -120,6 +120,38 @@ def merge_team_fixtures(rows):
                 rows.append(m);existing.setdefault(key(m),[]).append(m);added+=1
     print('Additional matchcenter fixtures from team groups:',added,flush=True)
     return rows
+def recorded_result(m):
+    score=m.get('score')
+    return isinstance(score,list) and len(score)==2 and all(isinstance(v,int) and v>=0 for v in score) and any(score)
+def meeting_id(m):
+    from urllib.parse import parse_qs
+    return parse_qs(urlsplit(m.get('report') or '').query).get('meeting',[''])[0]
+def result_key(m):
+    return (m.get('date'),compact(m.get('team')),compact(m.get('opponent')),bool(m.get('home')))
+def stamp_results(rows,now,previous=None):
+    if previous is None:
+        try:previous=json.loads(Path('site/matches-previous.json').read_text(encoding='utf-8')).get('matches',[])
+        except (OSError,ValueError,AttributeError):previous=[]
+    by_id={meeting_id(m):m for m in previous if meeting_id(m)}
+    by_key={result_key(m):m for m in previous}
+    marked=0
+    for m in rows:
+        if not recorded_result(m):continue
+        old=by_id.get(meeting_id(m)) or by_key.get(result_key(m))
+        if old is not None and recorded_result(old):
+            # Preserve the first observation, even if a score is corrected.
+            m['result_first_seen']=old.get('result_first_seen')
+        elif old is not None:
+            m['result_first_seen']=now.isoformat(timespec='seconds')
+        else:
+            # Bootstrap conservatively: unknown historical results are not all new.
+            try:started=datetime.fromisoformat(m['start_at'])
+            except (ValueError,TypeError,KeyError):
+                try:started=datetime.fromisoformat(m['date']).replace(tzinfo=ZoneInfo('Europe/Berlin'))
+                except (ValueError,TypeError,KeyError):started=None
+            m['result_first_seen']=now.isoformat(timespec='seconds') if started and timedelta(0)<=now-started<=timedelta(hours=48) else None
+        if m['result_first_seen']:marked+=1
+    print('Result timestamps retained or assigned:',marked,flush=True)
 def main():
     response=requests.get(URL,timeout=(12,40),headers={'User-Agent':'NTC93 club website / public match schedule'})
     response.raise_for_status()
@@ -129,6 +161,7 @@ def main():
     for row in rows:
         try:row['start_at']=datetime.fromisoformat(row['date']+'T'+row['time']).replace(tzinfo=ZoneInfo('Europe/Berlin')).isoformat()
         except (ValueError,TypeError):row['start_at']=None
+    stamp_results(rows,now)
     today=now.date().isoformat()
     print('Matchcenter today:',json.dumps([{'team':m['team'],'time':m['time'],'opponent':m['opponent'],'score':m['score']} for m in rows if m['date']==today],ensure_ascii=False),flush=True)
     rows.sort(key=lambda m:(m['date'],m.get('time') or '',m['team']))
