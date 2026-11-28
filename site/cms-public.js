@@ -10,14 +10,34 @@
  function eventLink(item){return '/termine/detail/?slug='+encodeURIComponent(item.slug)}
  function articleLink(item){return '/redaktion/?slug='+encodeURIComponent(item.slug)}
  function paragraphs(parent,body){for(const p of String(body||'').split(/\n\s*\n/).filter(Boolean)){const el=make('p','',p);el.style.whiteSpace='pre-line';parent.append(el)}}
+ function rich(parent,d){
+  if(typeof d.body_html!=='string'){paragraphs(parent,d.body);return}
+  const parsed=new DOMParser().parseFromString(d.body_html,'text/html');
+  const allow=new Set(['P','DIV','BR','STRONG','B','EM','I','U','S','H2','H3','H4','UL','OL','LI','BLOCKQUOTE','A','IMG','FIGURE','FIGCAPTION','HR','TABLE','THEAD','TBODY','TR','TH','TD','SPAN']);
+  function visit(source,target){for(const c of source.childNodes){
+   if(c.nodeType===3){target.append(document.createTextNode(c.textContent));continue}
+   if(c.nodeType!==1||['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','FORM','SVG','MATH','TEMPLATE'].includes(c.tagName))continue;
+   if(!allow.has(c.tagName)){visit(c,target);continue}
+   const x=make(c.tagName.toLowerCase());
+   if(c.tagName==='IMG'){const src=safe(c.getAttribute('src'));if(!src)continue;x.src=src;x.alt=c.getAttribute('alt')||'';x.loading='lazy';x.className='cms-inline-image'}
+   if(c.tagName==='A'){const href=safe(c.getAttribute('href'));if(href)x.href=href}
+   visit(c,x);target.append(x)
+  }}
+  visit(parsed.body,parent)
+ }
+ function gallery(parent,d){
+  const urls=[...new Set(String(d.gallery||'').split(/\n/).map(x=>x.trim()).filter(x=>x&&x!==d.image))].filter(x=>!String(d.body_html||'').includes(x));
+  const grid=make('div','cms-gallery article-gallery');for(const u of urls){const im=img(u,'cms-gallery-image','');if(im)grid.append(im)}
+  if(grid.children.length){const section=make('section','cms-gallery-section');section.append(make('h2','','Bildergalerie'),grid);parent.append(section)}
+ }
  async function news(){const list=await items('news');if(!list.length)return;
  if(path==='/'){const box=$('.news');if(!box)return;const rows=[...box.querySelectorAll('.newsrow')];for(const item of list.slice(0,3).reverse()){const a=make('a','newsrow');a.href=articleLink(item);const photo=img(item.data.image,'home-thumb')||make('span','home-thumb fallback','NTC');const d=make('div');d.append(make('time','',date(item.publish_at)),make('strong','',item.title));a.append(photo,d,make('span','arrow','↗'));box.insertBefore(a,box.querySelector('.newsrow'))}const all=[...box.querySelectorAll('.newsrow')];all.slice(3).forEach(n=>n.remove())}
  if(path==='/news/'){const grid=$('.archive-grid');if(!grid)return;for(const item of list.slice().reverse()){const a=make('a','archive-item');a.href=articleLink(item);const photo=img(item.data.image,'archive-img')||make('span','archive-img archive-placeholder','NTC');const copy=make('div');copy.append(make('time','',date(item.publish_at)),make('h2','',item.title),make('p','',item.data.teaser||''),make('span','archive-read','Weiterlesen →'));a.append(photo,copy);grid.prepend(a)}document.dispatchEvent(new Event('ntc-news-updated'))}
  }
  async function article(){const root=$('#cms-article');if(!root)return;const slug=new URLSearchParams(location.search).get('slug');const row=(await items('news')).find(x=>x.slug===slug);root.replaceChildren();if(!row){root.append(make('h1','','Nachricht nicht verfügbar'),make('p','','Die Meldung wurde nicht veröffentlicht oder ist nicht mehr verfügbar.'));return}
- document.title=row.title+' | NTC 93';const dateEl=make('p','article-date',date(row.publish_at));const title=make('h1','pagetitle',row.title);root.append(dateEl,title);const lead=make('p','cms-lead',row.data.teaser||'');if(row.data.teaser)root.append(lead);const photo=img(row.data.image,'cms-article-image',row.title);if(photo)root.append(photo);const body=make('div','content');paragraphs(body,row.data.body);root.append(body)}
+ document.title=row.title+' | NTC 93';const dateEl=make('p','article-date',date(row.publish_at));const title=make('h1','pagetitle',row.title);root.append(dateEl,title);const lead=make('p','cms-lead',row.data.teaser||'');if(row.data.teaser)root.append(lead);const photo=img(row.data.image,'cms-article-image',row.title);if(photo)root.append(photo);const body=make('div','content');rich(body,row.data);root.append(body);gallery(root,row.data)}
  async function sponsors(){const box=$('.sponsor-grid')||$('.sponsor-track');if(!box)return;const list=await items('sponsors');for(const item of list){const image=img(item.data.image,'',item.title);if(!image)continue;if([...box.querySelectorAll('img')].some(x=>x.src===image.src))continue;const link=safe(item.data.link);const el=make(link?'a':'div','sponsor-logo');if(link)el.href=link;el.append(image);box.append(el)}}
- async function notices(){const list=await items('notices');if(!list.length)return;const main=$('main');if(!main)return;const box=make('section','cms-notices');box.setAttribute('aria-label','Aktuelle Hinweise');for(const item of list){const el=make('div','cms-notice');el.append(make('strong','',item.title),make('p','',item.data.body||''));const link=safe(item.data.link);if(link){const a=make('a','','Weitere Informationen ↗');a.href=link;el.append(a)}box.append(el)}main.prepend(box)}
+ async function notices(){const list=await items('notices');if(!list.length)return;const main=$('main');if(!main)return;const box=make('section','cms-notices');box.setAttribute('aria-label','Aktuelle Hinweise');for(const item of list){const el=make('div','cms-notice');el.append(make('strong','',item.title));const photo=img(item.data.image,'cms-notice-image',item.title);if(photo)el.append(photo);const copy=make('div','cms-rich');rich(copy,item.data);el.append(copy);const link=safe(item.data.link);if(link){const a=make('a','','Weitere Informationen ↗');a.href=link;el.append(a)}box.append(el)}main.prepend(box)}
 
  async function events(){
   const target=$('[data-club-events]');if(!target)return;
@@ -43,7 +63,7 @@
     const time=item.data.time?(item.data.time+(item.data.end_time?'–'+item.data.end_time:'')+(item.data.time.includes('Uhr')?'':' Uhr')):'';
     const meta=[time,item.data.venue].filter(Boolean).join(' · ');
     if(meta)copy.append(make('p','club-event-meta',meta));
-    if(!compact)paragraphs(copy,item.data.body);
+    if(!compact){const intro=String(item.data.body||'').trim();if(intro)copy.append(make('p','',intro.length>220?intro.slice(0,217)+'…':intro));}
     const linkEl=make('a','club-event-more','Details →');linkEl.href=eventLink(item);copy.append(linkEl);
     row.append(dt,copy);target.append(row)
    }
@@ -75,7 +95,8 @@
   field('Datum',date(d.date)+(d.end_date&&d.end_date!==d.date?' – '+date(d.end_date):''));
   field('Uhrzeit',d.time?d.time+(d.end_time?' – '+d.end_time:'')+(d.time.includes('Uhr')?'':' Uhr'):'');
   field('Ort',d.venue);root.append(meta);
-  if(d.body){const body=make('div','content club-event-detail-body');paragraphs(body,d.body);root.append(body)}
+  const cover=img(d.image,'cms-article-image',item.title);if(cover)root.append(cover);
+  if(d.body||d.body_html){const body=make('div','content club-event-detail-body');rich(body,d);root.append(body)}gallery(root,d);
   if(fallback)root.append(make('p','club-event-foot','Aktuell wird der zuletzt mit der Website veröffentlichte Terminstand angezeigt.'));
   const url=safe(d.link);
   if(url){
