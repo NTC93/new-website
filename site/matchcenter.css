@@ -83,3 +83,5 @@
 .match-row.match-running:hover{background:#d6eadd}
 .match-running .match-status.live{background:transparent;min-width:76px;padding:2px 7px}
 .match-running .match-live-label{font-size:13px;font-weight:800;justify-content:flex-end}
+
+.match-new-tag{display:inline-flex;align-items:center;justify-content:center;padding:1px 5px;border-radius:3px;background:#f6dd3b;color:#493b0c;font-size:10px;font-weight:850;line-height:1.35;letter-spacing:.045em;white-space:nowrap;vertical-align:middle}
