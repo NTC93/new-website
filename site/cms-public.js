@@ -111,7 +111,7 @@
  }
  // Managed changes update the corresponding original content rather than
  // creating duplicate articles. Unedited imports keep their native layout.
- const pathOf=value=>{try{const u=new URL(value,location.origin);return u.origin===location.origin?u.pathname.replace(/\/?$/,'/'):''}catch{return ''}};
+ const pathOf=value=>{if(typeof value!=='string'||!value.trim())return '';try{const u=new URL(value,location.origin);return u.origin===location.origin?u.pathname.replace(/\/?$/,'/'):''}catch{return ''}};
  const matchesLink=(a,value)=>value&&safe(a.getAttribute('href'))===safe(value);
  function managedBody(item,heading=true){
   const block=make('section','cms-managed-content content');
@@ -143,7 +143,7 @@
      if(d.image){const photo=img(d.image,a.classList.contains('newsrow')?'home-thumb':'archive-img',item.title);const old=a.querySelector('img,.home-thumb,.archive-img');if(photo&&old)old.replaceWith(photo)}
     }
    }
-   if(item.kind==='pages'&&sourcePath===path&&main){
+   if(item.kind==='pages'&&d.source_path&&sourcePath===path&&main){
     const special=path==='/'||['/news/','/termine/','/matchcenter/','/anfahrt/','/sponsoren/','/vorstand/','/trainer/','/mannschaften/','/damen/','/herren/','/seniorinnen/','/senioren/','/jugendteams/','/mixed-doppel/','/termine/detail/','/redaktion/'].includes(path)||path.startsWith('/mannschaften/team/');
     if(special){if(!archived)main.append(managedBody(item));continue}
     const crumbs=main.querySelector('.breadcrumbs');
