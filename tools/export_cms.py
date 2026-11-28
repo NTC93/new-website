@@ -23,6 +23,22 @@ def clean_text(node):
     for el in copy.select('script,style,button,input,select,iframe,nav,svg,.breadcrumbs,.post-back,.post-date,.article-date,.article-heading,.article-gallery-section,.detail-actions'):
         el.decompose()
     return re.sub(r'\n{3,}','\n\n','\n'.join(x.strip() for x in copy.get_text('\n',strip=True).splitlines() if x.strip())).strip()
+def clean_html(node):
+    if not node:return ''
+    copy=BeautifulSoup(str(node),'html.parser')
+    for el in copy.select('script,style,button,input,select,iframe,nav,svg,.breadcrumbs,.post-back,.post-date,.article-date,.article-heading,.article-gallery-section,.detail-actions'):
+        el.decompose()
+    allowed={'p','div','br','strong','b','em','i','u','s','h2','h3','h4','ul','ol','li','blockquote','a','img','figure','figcaption','hr','table','thead','tbody','tr','th','td','span'}
+    for el in list(copy.find_all(True)):
+        if el.name not in allowed:el.unwrap();continue
+        attrs={}
+        if el.name=='a' and (u:=safe_href(el.get('href'))):attrs['href']=u
+        if el.name=='img':
+            u=safe_href(el.get('src'))
+            if not u:el.decompose();continue
+            attrs={'src':u,'alt':el.get('alt','')}
+        el.attrs=attrs
+    return str(copy)
 def safe_href(value):
     value=str(value or '').strip()
     if not value:return ''
@@ -90,12 +106,14 @@ for file in sorted(ROOT.rglob('index.html')):
         lead=reading.select_one('.article-featured img') or reading.select_one('img')
         para=article.select_one('p')
         teaser=para.get_text(' ',strip=True) if para else body[:160]
-        add('news',rel,title,{'body':body,'teaser':teaser[:250],'image':img(lead),'gallery':gallery(reading),'source_path':path,'category':'','imported_original':'1'},date_of(soup))
+        add('news',rel,title,{'body':body,'body_html':clean_html(article),'teaser':teaser[:250],'image':img(lead),'gallery':gallery(reading),'source_path':path,'category':'','imported_original':'1'},date_of(soup))
         continue
-    if path=='/redaktion/':continue
-    body=clean_text(main)
+    if path in ('/redaktion/','/termine/detail/','/mannschaften/team/') or path.startswith('/mannschaften/team/'):continue
+    special=path in ('/','/news/','/termine/','/matchcenter/','/anfahrt/','/sponsoren/','/vorstand/','/trainer/','/mannschaften/','/damen/','/herren/','/seniorinnen/','/senioren/','/jugendteams/','/mixed-doppel/')
+    body_node=None if special else (main.select_one('.content') or main)
+    body=clean_text(body_node)
     im=main.select_one('.detail-photo,.gastro-hero img,.slide.active,article img')
-    add('pages','startseite' if path=='/' else rel,title,{'path':path,'body':body,'image':img(im),'gallery':gallery(main),'source_path':path,'imported_original':'1'})
+    add('pages','startseite' if path=='/' else rel,title,{'path':path,'body':body,'body_html':clean_html(body_node),'image':img(im) if not special else '','gallery':gallery(main) if not special else '','source_path':path,'imported_original':'1'})
     # Extract the actual already-rendered profiles; do not infer people from names elsewhere.
     if path in ('/vorstand/','/trainer/'):
         for card in main.select('.person'):
@@ -119,16 +137,18 @@ for file in sorted(ROOT.rglob('index.html')):
             if not src:continue
             name=image.get('alt','').strip() or Path(unquote(urlsplit(src).path)).stem
             add('sponsors','sponsor-'+key(src),name,{'image':src,'link':safe_href(logo.get('href')),'body':'','category':'','imported_original':'1'},position=i)
-# Existing homepage slide copy and images, from the actual checked-in generated page.
-slides=[
- ('Tennis in Neuenhagen.','Sport, Gemeinschaft und Vereinsleben beim NTC 93.','Den Verein entdecken','/ueber-uns/'),
- ('Tennis das ganze Jahr.','Unsere Tennishalle – auch im Winter auf dem Platz.','Zur Tennishalle','/tennishalle/'),
- ('Gemeinsam auf dem Platz.','Von der Jugend bis zu den Seniorenteams.','Unsere Teams','/mannschaften/'),
- ('Mehr als ein Verein.','Begegnungen auf und neben dem Tennisplatz.','Aktuelles aus dem NTC','/news/')]
+# Read the exact native fallback slide metadata, including the drone video.
 for i,im in enumerate(home.select('.slides .slide')):
-    if i>=len(slides):break
-    title,body,button,link=slides[i]
-    add('slides','slider-'+str(i+1),title,{'image':img(im),'body':body,'link':link,'button':button,'imported_original':'1'},position=i)
+    title=im.get('data-title','NTC 93')
+    add('slides',im.get('data-cms-slug','slider-'+str(i+1)),title,{'image':safe_href(im.get('poster')) if im.name=='video' else img(im),'video':safe_href(im.get('data-src') or im.get('src')) if im.name=='video' else '', 'body':im.get('data-body',''),'link':im.get('data-link',''),'button':im.get('data-button',''),'caption':im.get('data-caption',''),'imported_original':'1'},position=i)
+# Team records are editorial supplements; nuLiga schedules stay authoritative.
+teamfile=ROOT/'teams.json'
+if teamfile.is_file():
+    for t in json.loads(teamfile.read_text(encoding='utf-8')).get('teams',[]):
+        ident=t.get('id','')
+        if not re.fullmatch(r'[a-f0-9]{16}',ident):continue
+        path='/mannschaften/team/'+ident+'/'
+        add('teams','team-'+ident,t['name'],{'path':path,'source_path':path,'team_id':ident,'category':t['category'],'season':t['season'],'body':'','image':'','gallery':'','link':t.get('group_url',''),'imported_original':'1'})
 for i,a in enumerate(home.select('#nav a[href]')):
     href=safe_href(a.get('href'))
     if not href:continue
