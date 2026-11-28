@@ -56,7 +56,7 @@ function showReport(m,trigger){
  const scoreboard=el('div','mc-report-scoreboard');
  const our=el('div','mc-report-team ntc');our.append(el('small','',m.home?'Heim · NTC 93':'Auswärts · NTC 93'),el('strong','',m.team));
  const other=el('div','mc-report-team opponent');other.append(el('small','',m.home?'Auswärts':'Heim'),el('strong','',m.opponent));
- const scored=Array.isArray(m.score),orient=values=>m.home?values:[...values].reverse(),result=scored?orient(m.score).join(':'):'–';
+ const scored=Array.isArray(m.score)&&m.score.some(n=>n>0),orient=values=>m.home?values:[...values].reverse(),result=scored?orient(m.score).join(':'):'–';
  const score=el('div','mc-report-total'+(scored?(m.score[0]>m.score[1]?' win':m.score[0]<m.score[1]?' loss':' draw'):''),result);
  scoreboard.append(m.home?our:other,score,m.home?other:our);content.append(meta,scoreboard);
  if(!scored)content.append(el('p','mc-report-empty','Das Ergebnis wurde bei nuLiga noch nicht eingetragen.'));
@@ -70,14 +70,14 @@ function showReport(m,trigger){
    const labels=el('div','mc-game-labels');labels.append(el('span','',m.home?'NTC 93':'Heim'),el('span','','Satzstände'),el('span','',m.home?'Gast':'NTC 93'));group.append(labels);
    section.games.forEach((g,i)=>{
     const line=el('div','mc-game'),left=el('div','mc-game-side left '+(m.home?'ntc':'opponent')),right=el('div','mc-game-side right '+(m.home?'opponent':'ntc')),middle=el('div','mc-game-middle');
-    const names=(node,value)=>String(value||'–').split(' / ').forEach(n=>node.append(el('span','',n)));
+    const names=(node,value)=>{const list=Array.isArray(value)?value:String(value||'–').split(' / ');for(const n of list)node.append(el('span','mc-player-name',String(n||'–')))};
     names(left,m.home?g.ntc:g.opponent);names(right,m.home?g.opponent:g.ntc);
     if(Array.isArray(g.point)){const p=orient(g.point),outcome=reportOutcome(g.point);if(p[0]>p[1])left.classList.add('winner');else if(p[0]<p[1])right.classList.add('winner');(m.home?left:right).classList.add('ntc-'+outcome)}
     middle.append(el('small','',String(i+1)+'. '+section.kind));
     const setline=el('div','mc-game-sets');
     for(const set of Array.isArray(g.sets)?g.sets:[]){setline.append(el('span','mc-set '+setOutcome(set),m.home?set:String(set).split(':').reverse().join(':')))}
     if(!setline.children.length)setline.append(el('span','','–'));
-    middle.append(setline);line.append(left,middle,right);group.append(line);
+    middle.append(setline);if(Array.isArray(g.point)){const p=orient(g.point),point=el('span','mc-game-point '+reportOutcome(g.point),p.join(':'));point.setAttribute('aria-label','Matchpunkte '+p.join(' zu '));middle.append(point)}line.append(left,middle,right);group.append(line);
    });content.append(group);
   }
   content.append(el('p','mc-report-note','Spielbericht in Heim-Gast-Reihenfolge: Heim links, Gast rechts.'));
