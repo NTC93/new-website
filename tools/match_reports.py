@@ -15,8 +15,8 @@ def report_url(raw):
     u=urlsplit(raw or '')
     q=parse_qs(u.query)
     meeting=q.get('meeting',[''])[0];championship=q.get('championship',[''])[0]
-    if u.scheme!='https' or u.hostname!='tvbb.liga.nu' or not u.path.endswith('/meetingReport') or not re.fullmatch(r'\d{1,12}',meeting) or not championship or len(championship)>150:return ''
-    return BASE+'?'+urlencode({'championship':championship,'federation':'TVBB','meeting':meeting})
+    if u.scheme!='https' or u.hostname!='tvbb.liga.nu' or not u.path.endswith('/meetingReport') or not re.fullmatch(r'\d{1,12}',meeting) or len(championship)>150:return ''
+    return BASE+'?'+urlencode({**({'championship':championship} if championship else {}),'federation':'TVBB','meeting':meeting})
 def norm(node):
     return ' '.join(node.get_text(' ',strip=True).split()) if node else ''
 def pair(value):
@@ -129,14 +129,20 @@ def report_diagnostic(soup):
     return json.dumps(tables,ensure_ascii=False)
 def fetch_one(task):
     url,home=task
-    try:
-        r=requests.get(url,timeout=(8,20),headers={'User-Agent':'NTC93 club website / public match results'},allow_redirects=False)
-        r.raise_for_status()
-        if r.status_code!=200:raise ValueError('unexpected redirect')
-        groups=parse_report(BeautifulSoup(r.content,'html.parser'),home)
-        if not groups:raise ValueError('no recognizable sporting rows; structure='+report_diagnostic(BeautifulSoup(r.content,'html.parser')))
-        return task,{'sections':groups,'updated':datetime.now(ZONE).isoformat(timespec='seconds')},None
-    except Exception as exc:return task,None,type(exc).__name__+': '+str(exc)[:120]
+    meeting=parse_qs(urlsplit(url).query).get('meeting',[''])[0]
+    simple=BASE+'?'+urlencode({'federation':'TVBB','meeting':meeting})
+    error=None
+    for candidate in dict.fromkeys((url,simple)):
+        try:
+            r=requests.get(candidate,timeout=(8,20),headers={'User-Agent':'NTC93 club website / public match results'},allow_redirects=False)
+            r.raise_for_status()
+            if r.status_code!=200:raise ValueError('unexpected redirect')
+            soup=BeautifulSoup(r.content,'html.parser')
+            groups=parse_report(soup,home)
+            if not groups:raise ValueError('no recognizable sporting rows; structure='+report_diagnostic(soup))
+            return task,{'sections':groups,'updated':datetime.now(ZONE).isoformat(timespec='seconds')},None
+        except Exception as exc:error=type(exc).__name__+': '+str(exc)[:650]
+    return task,None,error
 def enrich(rows):
     try:previous=json.loads(Path('site/matches-previous.json').read_text(encoding='utf-8')).get('matches',[])
     except (OSError,ValueError,AttributeError):previous=[]
