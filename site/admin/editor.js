@@ -1,7 +1,7 @@
 /* Local, dependency-free WYSIWYG editor and media library. */
 (()=>{
  const mount=document.querySelector('#editor-mount'),body=document.querySelector('#editor-body'),html=document.querySelector('#editor-html');
- const form=mount?.closest('form')||document.querySelector('form:has([data-media-target])');
+ const form=mount?.closest('form')||document.querySelector('[data-media-target]')?.closest('form')||document.querySelector('form input[name=slug]')?.closest('form');
  if(!form)return;
  const token=form.querySelector('input[name=csrf]')?.value;
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
@@ -25,8 +25,8 @@
  }
  function selection(){const sel=getSelection();if(area&&sel.rangeCount&&area.contains(sel.anchorNode)&&area.contains(sel.focusNode))savedRange=sel.getRangeAt(0).cloneRange()}
  function restore(){area.focus();if(savedRange&&area.contains(savedRange.commonAncestorContainer)){const sel=getSelection();sel.removeAllRanges();sel.addRange(savedRange)}}
- function sync(){if(area){body.value=area.innerText;html.value=area.innerHTML;document.querySelector('#rich-editor-active').value='1'}}
- function insert(n){restore();const sel=getSelection();if(sel.rangeCount&&area.contains(sel.anchorNode)){const range=sel.getRangeAt(0);range.deleteContents();range.insertNode(n);range.setStartAfter(n);range.collapse(true);sel.removeAllRanges();sel.addRange(range)}else area.append(n);selection();sync()}
+ function sync(){if(area){body.value=area.innerText||area.textContent||'';html.value=area.innerHTML;document.querySelector('#rich-editor-active').value='1'}}
+ function insert(n){restore();const sel=getSelection();if(sel.rangeCount&&area.contains(sel.anchorNode)){const range=sel.getRangeAt(0);range.deleteContents();const last=n.nodeType===11?n.lastChild:n;if(!last)return;range.insertNode(n);range.setStartAfter(last);range.collapse(true);sel.removeAllRanges();sel.addRange(range)}else area.append(n);selection();sync()}
  const dialog=node('dialog','media-dialog');document.body.append(dialog);
  let filter='image',page=1,request=0;
  const close=()=>dialog.close();
@@ -75,7 +75,7 @@
   toolbar.append(btn('Link',()=>{selection();const input=prompt('Linkadresse (https:// oder interner Pfad)');if(!input||!url(input))return;restore();const sel=getSelection();if(sel.isCollapsed){const a=node('a','',input);a.href=input;insert(a)}else cmd('createLink',input)}));
   toolbar.append(btn('Bild einfügen',()=>open('image',m=>{const im=node('img');im.src=m.url;im.alt=m.alt||'';insert(im)})));
   toolbar.append(btn('Bild hochladen',()=>open('image',m=>{const im=node('img');im.src=m.url;im.alt=m.alt||'';insert(im)},true)));
-  const count=node('div','editor-wordcount muted');function recount(){sync();count.textContent=area.innerText.trim().split(/\s+/).filter(Boolean).length+' Wörter'}
+  const count=node('div','editor-wordcount muted');function recount(){sync();count.textContent=(area.innerText||area.textContent||'').trim().split(/\s+/).filter(Boolean).length+' Wörter'}
   const source=btn('HTML-Ansicht',()=>{if(area.hidden){area.replaceChildren(clean(html.value));area.hidden=false;html.hidden=true;source.textContent='HTML-Ansicht';recount()}else{sync();area.hidden=true;html.hidden=false;html.rows=12;source.textContent='Visueller Editor'}});toolbar.append(source);
   area.addEventListener('input',recount);area.addEventListener('keyup',selection);area.addEventListener('mouseup',selection);document.addEventListener('selectionchange',selection);
   area.addEventListener('paste',e=>{e.preventDefault();const p=e.clipboardData;const h=p?.getData('text/html');if(h)insert(clean(h));else insert(document.createTextNode(p?.getData('text/plain')||''))});
