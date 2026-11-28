@@ -14,13 +14,13 @@ function import_website_seed(int $actor): string {
   $seed=json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);
   if(($seed['version']??0)!==1||!is_array($seed['entries']??null)||!is_array($seed['media']??null))throw new RuntimeException('Ungültige Importdatei.');
   $db->beginTransaction();$entries=0;$media=0;
-  $insert=$db->prepare("INSERT INTO cms_entries(kind,slug,title,data,state,published_data,published_title,publish_at,position,owner_id,updated_by) VALUES(?,?,?,?,'published',?,?,?,?,?,?) ON DUPLICATE KEY UPDATE id=id");
+  $insert=$db->prepare("INSERT INTO cms_entries(kind,slug,title,data,state,published_data,published_title,publish_at,position,owner_id,updated_by) VALUES(?,?,?,?,'published',?,?,?,?,?,?) ON DUPLICATE KEY UPDATE title=IF(state='published' AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.imported_original'))='1' AND JSON_UNQUOTE(JSON_EXTRACT(published_data,'$.imported_original'))='1',VALUES(title),title),published_title=IF(state='published' AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.imported_original'))='1' AND JSON_UNQUOTE(JSON_EXTRACT(published_data,'$.imported_original'))='1',VALUES(published_title),published_title),position=IF(state='published' AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.imported_original'))='1' AND JSON_UNQUOTE(JSON_EXTRACT(published_data,'$.imported_original'))='1',VALUES(position),position),data=IF(state='published' AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.imported_original'))='1' AND JSON_UNQUOTE(JSON_EXTRACT(published_data,'$.imported_original'))='1',VALUES(data),data),published_data=IF(state='published' AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.imported_original'))='1' AND JSON_UNQUOTE(JSON_EXTRACT(published_data,'$.imported_original'))='1',VALUES(published_data),published_data)");
   foreach($seed['entries'] as $row){
    $kind=$row['kind']??'';$slug=$row['slug']??'';$title=$row['title']??'';
    if(!isset($types[$kind])||!preg_match('/^[a-z0-9][a-z0-9-]{0,179}$/D',$slug)||!is_string($title)||$title==='')continue;
    $payload=json_encode($row['data'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
    $insert->execute([$kind,$slug,$title,$payload,$payload,$title,$row['publish_at'],(int)$row['position'],$actor,$actor]);
-   $entries+=$insert->rowCount()>0?1:0;
+   $entries+=$insert->rowCount()===1?1:0;
   }
   $insertMedia=$db->prepare("INSERT INTO cms_import_media(url,name,mime,alt,size) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE id=id");
   $root=realpath(dirname(__DIR__).'/media');
