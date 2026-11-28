@@ -78,3 +78,16 @@ footer .footlinks a:hover,footer .footlinks a:focus-visible{color:#ffe87a}
 .contact-status.error{color:#a03939}
 .contact-status:empty{display:none}
 @media(max-width:620px){.contact-fields{grid-template-columns:1fr;gap:12px}.ntc-contact{padding:18px;margin-top:25px}}
+
+/* Floating tennis-ball scroll control: compact, tactile and accessible. */
+.ntc-back-top{position:fixed;right:max(22px,env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:54px;height:54px;display:grid;place-items:center;padding:0;border:2px solid #fffde8;border-radius:50%;background:#e5d94b;color:#194b40;box-shadow:0 4px 15px #15392f38;z-index:90;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(16px) scale(.85);transition:opacity .24s ease,transform .28s cubic-bezier(.2,.8,.2,1.2),visibility .24s,box-shadow .2s}
+.ntc-back-top.is-visible{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0) scale(1)}
+.ntc-top-ball{width:100%;height:100%;position:absolute;inset:0;transition:transform .45s cubic-bezier(.2,.75,.2,1)}
+.ntc-top-arrow{width:25px;height:25px;position:relative;z-index:1;filter:drop-shadow(0 1px 0 #fffde8)}
+@media(hover:hover){.ntc-back-top:hover{box-shadow:0 7px 20px #15392f48;transform:translateY(-4px) scale(1.05)}.ntc-back-top:hover .ntc-top-ball{transform:rotate(55deg)}}
+.ntc-back-top:focus-visible{outline:3px solid #006668;outline-offset:4px}
+.ntc-back-top.is-launching{animation:ntc-ball-launch .65s ease both}
+.ntc-back-top.is-launching .ntc-top-ball{transform:rotate(180deg)}
+@keyframes ntc-ball-launch{0%{transform:translateY(0) scale(1)}18%{transform:translateY(3px) scale(1.1,.88)}55%{transform:translateY(-18px) scale(.93,1.1)}100%{transform:translateY(0) scale(1)}}
+@media(max-width:600px){.ntc-back-top{width:46px;height:46px;right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom))}.ntc-top-arrow{width:22px;height:22px}}
+@media(prefers-reduced-motion:reduce){.ntc-back-top,.ntc-top-ball{transition:none!important;animation:none!important;transform:none!important}}
