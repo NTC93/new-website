@@ -6,7 +6,7 @@
  const token=form.querySelector('input[name=csrf]')?.value;
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
  const btn=(text,action)=>{const b=node('button','secondary',text);b.type='button';b.addEventListener('click',action);return b};
- const url=value=>{try{const u=new URL(value,location.origin);return value&&['http:','https:'].includes(u.protocol)&&!/^https?:\/\/(?:www\.)?ntc93\.com(?:\/|$)/i.test(u.href)?u.href:''}catch{return ''}};
+ const url=value=>{try{const u=new URL(value,location.origin);return value&&['http:','https:'].includes(u.protocol)&&!/^https?:\/\/(?:www\.)?ntc93\.com(?:\/|$)/i.test(u.href)?(u.origin===location.origin?u.pathname+u.search+u.hash:u.href):''}catch{return ''}};
  let area=null,savedRange=null,receiver=null;
  const allowed=new Set(['P','DIV','BR','STRONG','B','EM','I','U','S','H2','H3','H4','UL','OL','LI','BLOCKQUOTE','A','IMG','FIGURE','FIGCAPTION','HR','TABLE','THEAD','TBODY','TR','TH','TD','SPAN']);
  function clean(source){
@@ -17,8 +17,8 @@
     if(c.nodeType!==1||['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','FORM','SVG','MATH','TEMPLATE'].includes(c.tagName))continue;
     if(!allowed.has(c.tagName)){visit(c,into);continue}
     const e=node(c.tagName.toLowerCase());
-    if(c.tagName==='IMG'){const src=url(c.getAttribute('src'));if(!src)continue;e.src=src;e.alt=c.getAttribute('alt')||'';}
-    if(c.tagName==='A'){const href=url(c.getAttribute('href'));if(href)e.href=href}
+    if(c.tagName==='IMG'){const src=url(c.getAttribute('src'));if(!src)continue;e.setAttribute('src',src);e.alt=c.getAttribute('alt')||'';}
+    if(c.tagName==='A'){const href=url(c.getAttribute('href'));if(href)e.setAttribute('href',href)}
     visit(c,e);into.append(e)
    }
   }visit(parsed.body,out);return out
@@ -68,7 +68,7 @@
   const toolbar=node('div','editor-toolbar');toolbar.setAttribute('role','toolbar');toolbar.setAttribute('aria-label','Textformatierung');
   area=node('div','rich-editor');area.contentEditable='true';area.setAttribute('role','textbox');area.setAttribute('aria-multiline','true');area.setAttribute('aria-label','Formatierter Inhalt');
   if(html.value)area.append(clean(html.value));else for(const p of body.value.split(/\n\s*\n/)){const e=node('p');e.textContent=p;area.append(e)}
-  const cmd=(name,value)=>{restore();document.execCommand(name,false,value);selection();sync()};
+  const cmd=(name,value)=>{restore();document.execCommand('styleWithCSS',false,false);document.execCommand(name,false,value);selection();sync()};
   for(const [label,command,value] of [['Absatz','formatBlock','p'],['Überschrift','formatBlock','h2'],['Zwischentitel','formatBlock','h3'],['Fett','bold'],['Kursiv','italic'],['Unterstreichen','underline'],['Aufzählung','insertUnorderedList'],['Nummerierung','insertOrderedList'],['Zitat','formatBlock','blockquote'],['Rückgängig','undo'],['Wiederholen','redo'],['Format löschen','removeFormat']]){
    const b=btn(label,()=>cmd(command,value));b.addEventListener('mousedown',e=>e.preventDefault());toolbar.append(b)
   }
