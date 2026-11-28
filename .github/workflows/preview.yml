@@ -78,6 +78,10 @@ jobs:
         if: github.event_name != 'schedule'
         run: |
           php -l site/admin/index.php
+          php -l site/admin/editor.php
+          php tools/check-editor.php
+          node --check site/admin/editor.js
+          node --check site/hero.js
           php -l site/admin/import-content.php
           php -l site/admin/private/contact-routing.php
           php -l site/contact-api.php
@@ -184,6 +188,8 @@ jobs:
           upload site/admin/private/.htaccess admin/private/.htaccess
           # Provision the administration application before the large public-site upload.
           upload site/admin/admin.css admin/admin.css
+          upload site/admin/editor.php admin/editor.php
+          upload site/admin/editor.js admin/editor.js
           upload site/admin/import-content.php admin/import-content.php
           upload site/admin/index.php admin/index.php
           if [[ -n "$CMS_DB_NAME" && -n "$CMS_DB_USER" && -n "$CMS_DB_PASSWORD" && ${#CMS_SETUP_TOKEN} -ge 32 ]]; then
