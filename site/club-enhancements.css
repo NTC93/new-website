@@ -101,3 +101,19 @@ footer .footlinks a:hover,footer .footlinks a:focus-visible{color:#ffe87a}
 .ntc-mw-credit:focus-visible{outline:2px solid #f6dd3b;outline-offset:4px}
 @media(max-width:600px){.ntc-mw-credit-row{justify-content:flex-start;padding:12px 20px 19px}.ntc-mw-credit{gap:9px}.ntc-mw-credit img{width:72px;height:27px}}
 @media(prefers-reduced-motion:reduce){.ntc-mw-credit,.ntc-mw-credit img{transition:none}.ntc-mw-credit:hover img{transform:none}}
+
+/* Readable membership fee tables, without embedding a raster table. */
+.fee-content{max-width:980px;margin:0 auto 30px}
+.fee-content h2{margin:28px 0 12px}
+.fee-table-scroll{overflow-x:auto;border:1px solid #d5e0d9;border-radius:6px;margin:0 0 24px}
+.fee-table{width:100%;border-collapse:collapse;line-height:1.45;font-size:15px}
+.fee-table thead th{background:#073e40;color:#fff;text-align:left;font-weight:650;font-size:13px;padding:13px 15px}
+.fee-table tbody th,.fee-table tbody td{padding:12px 15px;border-bottom:1px solid #dce7e0;text-align:left}
+.fee-table tbody th{font-weight:550;min-width:0}
+.fee-table tbody tr:nth-child(even){background:#f0f7f3}
+.fee-table tbody tr:last-child>*{border-bottom:0}
+.fee-table td,.fee-table thead th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.fee-table td{white-space:nowrap}
+.fee-table tbody td:last-child{font-weight:750;color:#146143}
+.fee-note{font-size:13px;color:#586762}
+@media(max-width:600px){.fee-table{font-size:12px}.fee-table thead th{font-size:11px;overflow-wrap:anywhere}.fee-table thead th,.fee-table tbody th,.fee-table tbody td{padding:9px 7px}.fee-table thead th:first-child{width:51%}}

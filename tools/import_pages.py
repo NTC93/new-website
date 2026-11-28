@@ -52,7 +52,7 @@ for nav in home.select('header nav, nav, [role=navigation]'):
     for a in nav.select('a[href]'): add(a)
 for a in home.select('footer a[href], .site-footer a[href]'):
     if ' '.join(a.stripped_strings).lower() in ('impressum','datenschutz'): add(a)
-for path,title in {'/news/':'Aktuelles','/termine/':'Termine','/verein/':'Verein','/ueber-uns/':'Über uns','/vorstand/':'Vorstand','/mannschaften/':'Teams','/mitglieder/':'Mitglied werden','/jugend/':'Jugend','/impressum/':'Impressum','/datenschutz/':'Datenschutz'}.items(): pages.setdefault(path,title)
+for path,title in {'/news/':'Aktuelles','/termine/':'Termine','/verein/':'Verein','/ueber-uns/':'Über uns','/vorstand/':'Vorstand','/mannschaften/':'Teams','/mitglieder/':'Mitglied werden','/beitraege/':'Beiträge','/jugend/':'Jugend','/impressum/':'Impressum','/datenschutz/':'Datenschutz'}.items(): pages.setdefault(path,title)
 # Current news linked from front page (archive pagination is a later migration task).
 menu_paths=set(pages)
 front_news = []
@@ -243,6 +243,7 @@ with ThreadPoolExecutor(max_workers=4) as pool:
 hall = BeautifulSoup('<div><img src="https://ntc93.com/wp-content/uploads/2024/02/1000062201-1024x461.jpg" alt="Tennishalle des NTC"><h2>Ganzjährig Tennis spielen</h2><p>Unsere im Dezember 2023 eröffnete Zweifeld-Tennishalle bietet mit dem Advantage RedCourt Belag ein sandplatzähnliches Spielgefühl – auch im Winter.</p><p><a href="https://ntc93v8.ebusy.de/court-module/3076">Hallenplatz buchen →</a></p><h2>Informationen zur Halle</h2><p><a href="https://ntc93app.de/halle">Halleninformationen, Förderer und Sponsoring</a></p></div>','html.parser').div
 loaded['/tennishalle/']=('Tennishalle',hall,'https://ntc93app.de/halle',None)
 local={p for p,(_,node,_,err) in loaded.items() if node is not None}
+local.add('/beitraege/')
 local.update(('/news/','/termine/','/sponsoren/','/matchcenter/','/redaktion/','/anfahrt/','/gastronomie/','/mannschaften/','/damen/','/herren/','/seniorinnen/','/senioren/','/jugendteams/','/mixed-doppel/','/mannschaften/team/','/'))
 if len(local)<12: raise RuntimeError('Too few pages imported; leaving existing preview untouched')
 source=BeautifulSoup((ROOT/'index.html').read_text(),'html.parser')
@@ -256,7 +257,7 @@ def rewrite(soup):
 rewrite(source)
 # Shared navigation: retain the original destinations, prefer migrated pages.
 def nav_target(label, fallback=''):
-    if fallback in ('/matchcenter/','/sponsoren/','/tennishalle/','/anfahrt/','/gastronomie/','/termine/','/mannschaften/','/damen/','/herren/','/seniorinnen/','/senioren/','/jugendteams/','/mixed-doppel/'):
+    if fallback in ('/beitraege/','/matchcenter/','/sponsoren/','/tennishalle/','/anfahrt/','/gastronomie/','/termine/','/mannschaften/','/damen/','/herren/','/seniorinnen/','/senioren/','/jugendteams/','/mixed-doppel/'):
         return fallback
     wanted=' '.join(label.casefold().split())
     for a in home.select('li.menu-item a[href], nav a[href]')+home.select('a[href]'):
@@ -331,7 +332,7 @@ def build_nav(source):
     link('Matchcenter','/matchcenter/',nav)
     group('Jugend',[('Training',[('Jugend im Überblick','Jugend','/jugend/'),('Trainingskonzept','Trainingskonzept',''),('Teamsporttraining','Teamsporttraining',''),('Breitensporttraining','Breitensporttraining',''),('Minitennis','Minitennis',''),('Förderungskonzept','Förderungskonzept','')]),('Mannschaften',[('Jugendteams','Jugendteams',''),('Juniorinnen 15–18','Juniorinnen 15-18',''),('Junioren 15–18','Junioren 15-18',''),('Mixed Teams 10–12','Mixed Teams 10-12','')]),('Jugend-Angebote',[('Feriencamps','Feriencamps',''),('Turniere','Turniere',''),('Konditionstraining','Konditionstraining',''),('Workshops','Workshops',''),('Matchpraxis','Matchpraxis',''),('Jugend trainiert für Olympia','Jugend trainiert für Olympia',''),('Interne Rangliste','Interne Rangliste','')])],True)
     group('Tennishalle',[('',[('Unsere Tennishalle','Tennishalle','/tennishalle/'),('Hallenbuchung','Hallenbuchung','')])])
-    group('Mitglieder',[('',[('Mitglied werden','Mitglied werden','/mitglieder/'),('Beiträge','Beiträge',''),('Satzung','Satzung',''),('Persönlicher Bereich','Persönlicher Bereich','')])])
+    group('Mitglieder',[('',[('Mitglied werden','Mitglied werden','/mitglieder/'),('Beiträge','Beiträge','/beitraege/'),('Satzung','Satzung',''),('Persönlicher Bereich','Persönlicher Bereich','')])])
     booking=source.select_one('.booking[href]')
     if booking:
         a=source.new_tag('a',href=booking['href'],attrs={'class':'nav-mobile-booking'});a.string='Platz buchen';nav.append(a)
@@ -857,7 +858,33 @@ def layout_detail(path,title,node,url,body,sidebar,original):
     top=masthead(title,area if area.casefold()!=title.casefold() else 'Neuenhagener TC 93')
     return crumb+top+'<div class="subgrid'+('' if sidebar else ' solo')+'"><article class="content">'+str(clean)+original+'</article>'+sidebar+'</div>'
 
+# Verified membership amounts from the club-provided contribution image.
+# Native markup is independent of the legacy image or WordPress availability.
+def membership_fee_content():
+    rows=[
+        ('V','Vollmitglied','286,00 €'),
+        ('E','Ehegatte/Lebenspartner','253,00 €'),
+        ('R','Rentner/Rentnerin ab 67','260,00 €'),
+        ('RE','Rentner/Lebenspartner ab 67','225,00 €'),
+        ('B','Mitglied in Berufsausbildung / Studenten (18–26 Jahre)','130,00 €'),
+        ('J1','Jugendliche 14–18 Jahre','110,00 €'),
+        ('J2','Jugendliche unter 14 Jahren','110,00 €'),
+        ('F','Förderndes, passives Mitglied (keine Spielberechtigung)','100,00 €'),
+    ]
+    annual='<table class="fee-table"><thead><tr><th scope="col">Status</th><th scope="col">Aufnahmegebühr</th><th scope="col">Jahresgebühr</th></tr></thead><tbody>'
+    for code,label,fee in rows:
+        annual+='<tr><th scope="row"><strong>'+E(code)+'</strong> – '+E(label)+'</th><td>0,00 €</td><td>'+E(fee)+'</td></tr>'
+    annual+='</tbody></table>'
+    investment='<table class="fee-table"><thead><tr><th scope="col">Status</th><th scope="col">Einmalig bei Eintritt</th><th scope="col">Jahresgebühr</th></tr></thead><tbody>'
+    for label,fee in [('V/E/R/RE – Umlage für Investitionen','300,00 €'),('B – Umlage für Investitionen','110,00 €'),('Weitere Investitionsumlage*','50,00 €')]:
+        investment+='<tr><th scope="row">'+E(label)+'</th><td>'+E(fee)+'</td><td>0,00 €</td></tr>'
+    investment+='</tbody></table>'
+    return '<div class="breadcrumbs"><a href="/">Startseite</a> <span aria-hidden="true">›</span> <a href="/mitglieder/">Mitglieder</a> <span aria-hidden="true">›</span> Beiträge</div>'+masthead('Mitgliedsbeiträge','Mitgliedschaft')+'<article class="content fee-content"><p>Mitgliedsbeiträge gemäß Beitragsübersicht ab 26.11.2024.</p><h2>Jährliche Mitgliedsbeiträge</h2><div class="fee-table-scroll">'+annual+'</div><h2>Einmalige Investitionsumlagen</h2><p>Die Investitionsumlagen werden einmalig bei Eintritt fällig.</p><div class="fee-table-scroll">'+investment+'</div><p class="fee-note">* Das Statuskürzel der Investitionsumlage von 50,00 € ist in der Vorlage teilweise verdeckt. Die Zuordnung wird noch geklärt.</p></article>'
+h=copy.deepcopy(head);h.title.string='Mitgliedsbeiträge | NTC 93'
+out=ROOT/'beitraege'/'index.html';out.parent.mkdir(parents=True,exist_ok=True)
+out.write_text('<!doctype html><html lang="de">'+str(h)+'<body>'+header+'<main class="subpage detail-page">'+membership_fee_content()+'</main>'+footer+'<script>'+menu_js+'</script></body></html>',encoding='utf-8')
 for path,(title,node,url,err) in loaded.items():
+    if path=='/beitraege/':continue
     if node is None: print('SKIPPED',path,err); continue
     if path in ('/news/','/termine/','/mannschaften/','/damen/','/herren/','/seniorinnen/','/senioren/','/jugendteams/','/mixed-doppel/'): continue
     body=sanitize(node,url,local)
