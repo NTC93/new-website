@@ -134,24 +134,37 @@ def stamp_results(rows,now,previous=None):
         except (OSError,ValueError,AttributeError):previous=[]
     by_id={meeting_id(m):m for m in previous if meeting_id(m)}
     by_key={result_key(m):m for m in previous}
-    marked=0
+    marked=0;recent=[]
     for m in rows:
         if not recorded_result(m):continue
         old=by_id.get(meeting_id(m)) or by_key.get(result_key(m))
+        # A previous result with a NULL timestamp predates timestamp support.
+        # Backfill conservatively from the match start; never refresh the age
+        # of historical results each time the importer runs.
+        stamp=None
         if old is not None and recorded_result(old):
-            # Preserve the first observation, even if a score is corrected.
-            m['result_first_seen']=old.get('result_first_seen')
+            value=old.get('result_first_seen')
+            if isinstance(value,str):
+                try:
+                    parsed=datetime.fromisoformat(value)
+                    if parsed.tzinfo is not None and parsed<=now:stamp=parsed
+                except ValueError:pass
         elif old is not None:
-            m['result_first_seen']=now.isoformat(timespec='seconds')
-        else:
-            # Bootstrap conservatively: unknown historical results are not all new.
+            stamp=now
+        if stamp is None:
             try:started=datetime.fromisoformat(m['start_at'])
             except (ValueError,TypeError,KeyError):
                 try:started=datetime.fromisoformat(m['date']).replace(tzinfo=ZoneInfo('Europe/Berlin'))
                 except (ValueError,TypeError,KeyError):started=None
-            m['result_first_seen']=now.isoformat(timespec='seconds') if started and timedelta(0)<=now-started<=timedelta(hours=48) else None
-        if m['result_first_seen']:marked+=1
+            if started and started.tzinfo is not None and started<=now:
+                stamp=started
+        m['result_first_seen']=stamp.isoformat(timespec='seconds') if stamp else None
+        if stamp:
+            marked+=1
+            if timedelta(0)<=now-stamp<timedelta(hours=48):
+                recent.append({'team':m['team'],'date':m['date'],'score':m['score'],'first_seen':m['result_first_seen']})
     print('Result timestamps retained or assigned:',marked,flush=True)
+    print('Matchcenter NEW results:',json.dumps(recent,ensure_ascii=False),flush=True)
 def main():
     response=requests.get(URL,timeout=(12,40),headers={'User-Agent':'NTC93 club website / public match schedule'})
     response.raise_for_status()
