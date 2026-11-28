@@ -605,7 +605,7 @@ if source.footer and not source.select_one('.ntc-mw-credit'):
     credit=source.new_tag('div',attrs={'class':'ntc-mw-credit-row'})
     a=source.new_tag('a',href='https://wiedeck.de/',attrs={'class':'ntc-mw-credit','target':'_blank','rel':'noopener noreferrer','aria-label':'Webdesign & Entwicklung · MW – wiedeck.de'})
     label=source.new_tag('span');label.string='Webdesign & Entwicklung'
-    mark=source.new_tag('img',src='/media/mw-symbol-dark.png',alt='MW',width='80',height='30',attrs={'loading':'lazy','decoding':'async'})
+    mark=source.new_tag('img',src='/media/mw-monogram-dark-v2.png',alt='MW',width='331',height='120',attrs={'loading':'lazy','decoding':'async'})
     a.append(label);a.append(mark);credit.append(a);source.footer.append(credit)
 foot_address=source.select_one('.foot p')
 if foot_address:

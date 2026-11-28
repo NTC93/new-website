@@ -117,3 +117,10 @@ footer .footlinks a:hover,footer .footlinks a:focus-visible{color:#ffe87a}
 .fee-table tbody td:last-child{font-weight:750;color:#146143}
 .fee-note{font-size:13px;color:#586762}
 @media(max-width:600px){.fee-table{font-size:12px}.fee-table thead th{font-size:11px;overflow-wrap:anywhere}.fee-table thead th,.fee-table tbody th,.fee-table tbody td{padding:9px 7px}.fee-table thead th:first-child{width:51%}}
+
+/* Approved true-alpha signature: keep the full ribbon undistorted and separated from the floating control. */
+.ntc-mw-credit-row{padding-top:16px;padding-bottom:20px}
+.ntc-mw-credit{gap:13px;font-weight:550;letter-spacing:.015em}
+.ntc-mw-credit img{width:88px;height:auto;aspect-ratio:331/120;object-fit:contain;filter:none!important;clip-path:none!important}
+@media(min-width:601px){.ntc-mw-credit-row{padding-right:max(88px,calc(5vw + 54px))}}
+@media(max-width:600px){.ntc-mw-credit-row{padding-right:72px}.ntc-mw-credit{font-size:10px;gap:10px}.ntc-mw-credit img{width:76px;height:auto}}

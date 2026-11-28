@@ -352,6 +352,10 @@ jobs:
             curl -fsSL --max-time 30 "https://neu.ntc93.de/$asset?run=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/$asset"
             cmp -s "site/$asset" "$RUNNER_TEMP/$asset"
           done
+          curl -fsSL --max-time 30 "https://neu.ntc93.de/media/mw-monogram-dark-v2.png?run=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/mw-monogram-verified.png"
+          cmp -s site/media/mw-monogram-dark-v2.png "$RUNNER_TEMP/mw-monogram-verified.png"
+          grep -q 'mw-monogram-dark-v2.png' "$RUNNER_TEMP/fees-verified.html"
+          echo 'Published approved MW monogram verified byte-for-byte.'
           echo 'Published contributions page and scroll-control assets verified.'
           curl -fsSL --max-time 30 "https://neu.ntc93.de/teams.js?run=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/teams-js-verified"
           cmp -s site/teams.js "$RUNNER_TEMP/teams-js-verified"
