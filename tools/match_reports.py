@@ -58,64 +58,52 @@ def reverse_score(v):
     left,right=v.split(':',1)
     return right.strip()+':'+left.strip()
 def parse_report(soup,home):
-    sections=[]
+    # nuLiga may put both sections in one table, with a colspan title row
+    # and a repeated 8-cell header. Body rows have 10 (singles) or 12
+    # (doubles) physical cells; the six result cells are at the end.
+    result=[]
     for table in soup.find_all('table'):
-        trs=table_rows(table)
-        # Determine the kind from the table's own summary, not from an
-        # assumed heading tag or exact HTML layout.
-        summary=[]
-        for tr in trs:
-            cs=row_cells(tr)
-            if cs:
-                first=canonical(norm(cs[0]))
-                if first in ('einzel','einzelsumme','doppel','doppelsumme'):summary.append(first)
-        if any(x.startswith('einzel') for x in summary) and not any(x.startswith('doppel') for x in summary):kind='Einzel'
-        elif any(x.startswith('doppel') for x in summary) and not any(x.startswith('einzel') for x in summary):kind='Doppel'
-        else:
-            heading=table.find_previous(['h2','h3','h4','h5','caption'])
-            title=norm(heading).casefold()
-            kind='Einzel' if 'einzelspiele' in title else 'Doppel' if 'doppelspiele' in title else ''
-        if not kind:continue
-        # Both published nuLiga tables have six trailing result cells:
-        # 1st/2nd/3rd set, match points, sets, games. Singles have four
-        # leading cells (position/name per team), doubles six.
-        has_header=False
-        for tr in trs:
-            labels=[canonical(norm(c)) for c in row_cells(tr)]
-            if any('1satz' in v or v=='satz1' for v in labels) and any('matchpunkte' in v for v in labels):
-                has_header=True;break
-        if not has_header:continue
-        games=[]
-        for tr in trs:
+        active=False;kind=None;games={'Einzel':[],'Doppel':[]}
+        for tr in table_rows(table):
             raw=row_cells(tr)
             if not raw:continue
-            if canonical(norm(raw[0])) in ('einzel','einzelsumme','doppel','doppelsumme','gesamt','gesamtergebnis'):continue
-            candidates=[raw,expanded(raw)]
-            for cs in candidates:
-                if len(cs)<8:continue
+            labels=[canonical(norm(c)) for c in raw]
+            if len(raw)==1:
+                if 'einzel' in labels[0]:kind='Einzel';active=False
+                elif 'doppel' in labels[0]:kind='Doppel';active=False
+                else:active=False
+                continue
+            if any('1satz' in v or v=='satz1' for v in labels) and any('matchpunkte' in v for v in labels):
+                active=True
+                continue
+            if not active:continue
+            if len(raw)<=4 or labels[0] in ('einzel','einzelsumme','doppel','doppelsumme','gesamt','gesamtergebnis'):
+                active=False
+                continue
+            for cs in (raw,expanded(raw)):
                 prefix=cs[:-6]
                 if len(prefix) not in (2,4,6,8):continue
                 points=pair(norm(cs[-3]))
                 if points not in ([1,0],[0,1],[0,0]):continue
-                # Positional columns contain only numbers. Find actual name
-                # cells on each side, preserving both players in doubles.
+                row_kind='Einzel' if len(raw)==10 else 'Doppel' if len(raw)==12 else kind
+                if row_kind not in games:continue
                 def side(cols):
-                    unique=[]
+                    names=[]
                     for c in cols:
                         v=players(c)
-                        if v and v not in unique:unique.append(v)
-                    return ' / '.join(unique)
+                        if v and v not in names:names.append(v)
+                    return ' / '.join(names)
                 split=len(prefix)//2
                 h=side(prefix[:split]);a=side(prefix[split:])
                 if not h and not a:continue
                 sets=[v for c in cs[-6:-3] if (v:=score_text(norm(c)))]
                 if not home:
                     points=points[::-1];sets=[reverse_score(v) for v in sets]
-                games.append({'ntc':(h if home else a) or '–','opponent':(a if home else h) or '–','sets':sets,'point':points})
+                games[row_kind].append({'ntc':(h if home else a) or '–','opponent':(a if home else h) or '–','sets':sets,'point':points})
                 break
-        if games:
-            sections.append({'kind':kind,'games':games})
-    return sections
+        for k,rows in games.items():
+            if rows:result.append({'kind':k,'games':rows})
+    return result
 def report_diagnostic(soup):
     # Log only structural information, never names, contact data or remarks.
     tables=[]
@@ -126,6 +114,8 @@ def report_diagnostic(soup):
             if any('satz' in x for x in labels) and any('matchpunkte' in x for x in labels):
                 tables.append({'header_columns':len(cs),'result_headers':[x for x in labels if x in ('1satz','2satz','3satz','satz1','satz2','satz3','matchpunkte','sätze','spiele')],'row_widths':[len(row_cells(t)) for t in trs[:12]]})
                 break
+    for t in tables:
+        t['format']='common-table'
     return json.dumps(tables,ensure_ascii=False)
 def fetch_one(task):
     url,home=task
