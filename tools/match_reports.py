@@ -30,84 +30,103 @@ def expanded(cells):
         out.extend([c]*n)
     return out
 def players(cell):
-    # Keep names as published, without ranking positions, LK or links.
-    values=[]
-    raw=cell.get_text('\n',strip=True)
-    for line in raw.splitlines():
+    # nuLiga publishes surname, given name and optional lineup/LK in a cell.
+    # Preserve the sporting name and w.o. indication, not player IDs or LK.
+    parts=[]
+    for line in cell.get_text('\n',strip=True).splitlines():
         v=' '.join(line.split())
-        v=re.sub(r'\s*\(\s*\d+(?:\s*,\s*LK[^)]*)?\s*\)\s*',' ',v,flags=re.I).strip()
+        v=re.sub(r'\(\s*\d+(?:\s*,\s*LK\s*[\d.,]+)?\s*\)','',v,flags=re.I).strip()
         if not v or re.fullmatch(r'[\d\s.,()/+-]+',v) or re.fullmatch(r'LK\s*[\d,.]+',v,re.I):continue
-        if v not in values:values.append(v)
-    # Some layouts place name and position in the same inline element.
-    return ' / '.join(values)[:240]
+        if re.fullmatch(r'\(?w\.?o\.?\)?',v,re.I):
+            if parts:parts[-1]+=' (w.o.)'
+            continue
+        if re.search(r'[@]|https?://',v,re.I):continue
+        if ',' in v and re.search(r'[^\W\d_]',v,re.UNICODE):
+            parts.append(v)
+        elif not parts and re.fullmatch(r'(?:nicht angetreten|n\.a\.|n\.n\.|N\. N\.|–|-)',v,re.I):parts.append(v)
+    return ' / '.join(parts)[:300]
+def table_rows(table):
+    return [tr for tr in table.find_all('tr') if tr.find_parent('table') is table]
+def row_cells(tr):
+    return tr.find_all(['td','th'],recursive=False)
+def canonical(v):
+    return re.sub(r'[^a-z0-9äöüß]','',v.casefold())
+def score_text(v):
+    v=' '.join(v.split())
+    return v if re.fullmatch(r'[\d\s:()¹²³⁴⁵⁶⁷⁸⁹⁰+\-\[\]]{1,40}',v) and ':' in v else ''
+def reverse_score(v):
+    left,right=v.split(':',1)
+    return right.strip()+':'+left.strip()
 def parse_report(soup,home):
     sections=[]
     for table in soup.find_all('table'):
-        heading=table.find_previous(['h2','h3','h4'])
-        heading_text=norm(heading).casefold()
-        if 'einzel' in heading_text:kind='Einzel'
-        elif 'doppel' in heading_text:kind='Doppel'
-        else:continue
-        header=None
-        for tr in table.find_all('tr'):
-            cs=expanded(tr.find_all(['td','th'],recursive=False))
-            labels=[re.sub(r'[^a-z0-9äöüß]','',norm(c).casefold()) for c in cs]
-            if '1satz' in labels and 'matchpunkte' in labels:
-                header=labels;break
-        if not header:continue
-        start=header.index('1satz')
-        point=header.index('matchpunkte')
-        setcols=[header.index(k) for k in ('1satz','2satz','3satz') if k in header]
-        if start<2 or point<=start:continue
+        trs=table_rows(table)
+        # Determine the kind from the table's own summary, not from an
+        # assumed heading tag or exact HTML layout.
+        summary=[]
+        for tr in trs:
+            cs=row_cells(tr)
+            if cs:
+                first=canonical(norm(cs[0]))
+                if first in ('einzel','einzelsumme','doppel','doppelsumme'):summary.append(first)
+        if any(x.startswith('einzel') for x in summary) and not any(x.startswith('doppel') for x in summary):kind='Einzel'
+        elif any(x.startswith('doppel') for x in summary) and not any(x.startswith('einzel') for x in summary):kind='Doppel'
+        else:
+            heading=table.find_previous(['h2','h3','h4','h5','caption'])
+            title=norm(heading).casefold()
+            kind='Einzel' if 'einzelspiele' in title else 'Doppel' if 'doppelspiele' in title else ''
+        if not kind:continue
+        # Both published nuLiga tables have six trailing result cells:
+        # 1st/2nd/3rd set, match points, sets, games. Singles have four
+        # leading cells (position/name per team), doubles six.
+        has_header=False
+        for tr in trs:
+            labels=[canonical(norm(c)) for c in row_cells(tr)]
+            if any('1satz' in v or v=='satz1' for v in labels) and any('matchpunkte' in v for v in labels):
+                has_header=True;break
+        if not has_header:continue
         games=[]
-        for tr in table.find_all('tr'):
-            raw=tr.find_all('td',recursive=False)
-            cs=expanded(raw)
+        for tr in trs:
+            raw=row_cells(tr)
             if not raw:continue
-            # Header colspans sometimes differ from body columns. In that case
-            # identify the trailing result columns from the standard layout.
-            row_start,row_point,row_sets=start,point,setcols
-            if len(cs)!=len(header):
-                trailing=len(header)-start
-                row_start=len(cs)-trailing
-                if row_start<2 or (row_start%2):continue
-                row_point=row_start+point-start
-                row_sets=[row_start+i-start for i in setcols]
-            if row_point>=len(cs) or any(i>=len(cs) for i in row_sets):continue
-            if len(set(map(id,cs[:row_start])))<2:continue
-            if re.match(r'^(einzel|doppel|gesamt)(?:\s|$)',norm(raw[0]),re.I):continue
-            # The two team names in the header cover rank/position cells and names.
-            # Player names are the last substantive text cell in each side.
-            teamcols=header[:start]
-            split=start//2
-            # Typical nuLiga headers use two equally wide groups; only use
-            # an explicit header boundary if it is near the middle.
-            meaningful=[i for i in range(start) if teamcols[i] and (i==0 or teamcols[i]!=teamcols[i-1])]
-            if len(meaningful)==2 and abs(meaningful[1]-split)<=1:split=meaningful[1]
-            def side(cols):
-                for c in reversed(cols):
-                    value=players(c)
-                    if value and not re.fullmatch(r'(?:w\.?o\.?|sw[ghb]?)',value,re.I):return value
-                return ''
-            if row_start!=start:split=row_start//2
-            h=side(cs[:split]);a=side(cs[split:row_start])
-            if not h and not a:continue
-            points=pair(norm(cs[row_point]))
-            if points not in ([1,0],[0,1],[0,0]):continue
-            sets=[]
-            for idx in row_sets:
-                val=norm(cs[idx])
-                if not val or val in ('-','–'):continue
-                # Preserve published score including tiebreak notation. Never copy free text.
-                if re.fullmatch(r'[\d\s:()¹²³⁴⁵⁶⁷⁸⁹⁰+\-\[\]]{1,40}',val) and ':' in val:
-                    if not home:
-                        left,right=val.split(':',1);val=right.strip()+':'+left.strip()
-                    sets.append(val)
-            if not home:points=list(reversed(points))
-            games.append({'ntc':(h if home else a) or '–','opponent':(a if home else h) or '–','sets':sets,'point':points})
+            if canonical(norm(raw[0])) in ('einzel','einzelsumme','doppel','doppelsumme','gesamt','gesamtergebnis'):continue
+            candidates=[raw,expanded(raw)]
+            for cs in candidates:
+                if len(cs)<8:continue
+                prefix=cs[:-6]
+                if len(prefix) not in (2,4,6,8):continue
+                points=pair(norm(cs[-3]))
+                if points not in ([1,0],[0,1],[0,0]):continue
+                # Positional columns contain only numbers. Find actual name
+                # cells on each side, preserving both players in doubles.
+                def side(cols):
+                    unique=[]
+                    for c in cols:
+                        v=players(c)
+                        if v and v not in unique:unique.append(v)
+                    return ' / '.join(unique)
+                split=len(prefix)//2
+                h=side(prefix[:split]);a=side(prefix[split:])
+                if not h and not a:continue
+                sets=[v for c in cs[-6:-3] if (v:=score_text(norm(c)))]
+                if not home:
+                    points=points[::-1];sets=[reverse_score(v) for v in sets]
+                games.append({'ntc':(h if home else a) or '–','opponent':(a if home else h) or '–','sets':sets,'point':points})
+                break
         if games:
             sections.append({'kind':kind,'games':games})
     return sections
+def report_diagnostic(soup):
+    # Log only structural information, never names, contact data or remarks.
+    tables=[]
+    for table in soup.find_all('table'):
+        trs=table_rows(table)
+        for tr in trs:
+            cs=row_cells(tr);labels=[canonical(norm(c)) for c in cs]
+            if any('satz' in x for x in labels) and any('matchpunkte' in x for x in labels):
+                tables.append({'header_columns':len(cs),'result_headers':[x for x in labels if x in ('1satz','2satz','3satz','satz1','satz2','satz3','matchpunkte','sätze','spiele')],'row_widths':[len(row_cells(t)) for t in trs[:12]]})
+                break
+    return json.dumps(tables,ensure_ascii=False)
 def fetch_one(task):
     url,home=task
     try:
@@ -115,7 +134,7 @@ def fetch_one(task):
         r.raise_for_status()
         if r.status_code!=200:raise ValueError('unexpected redirect')
         groups=parse_report(BeautifulSoup(r.content,'html.parser'),home)
-        if not groups:raise ValueError('no recognizable sporting rows')
+        if not groups:raise ValueError('no recognizable sporting rows; structure='+report_diagnostic(BeautifulSoup(r.content,'html.parser')))
         return task,{'sections':groups,'updated':datetime.now(ZONE).isoformat(timespec='seconds')},None
     except Exception as exc:return task,None,type(exc).__name__+': '+str(exc)[:120]
 def enrich(rows):
@@ -138,7 +157,13 @@ def enrich(rows):
     with ThreadPoolExecutor(max_workers=2) as pool:
         for key,details,error in pool.map(fetch_one,tasks):
             for m in tasks[key]:
-                if details:m['details']=details
+                if details:
+                    totals=[sum(g['point'][i] for sec in details['sections'] for g in sec['games']) for i in (0,1)]
+                    if totals==m['score']:
+                        m['details']=details
+                    else:
+                        print('::warning::Meeting detail totals mismatch:',parse_qs(urlsplit(key[0]).query).get('meeting'),'imported',totals,'expected',m['score'],flush=True)
+                        if not m.get('details'):m['details_status']='unavailable'
                 elif not m.get('details'):m['details_status']='unavailable'
             if error:print('::warning::Meeting detail unavailable:',parse_qs(urlsplit(key[0]).query).get('meeting'),error,flush=True)
     print('Public meeting details:',sum(bool(m.get('details',{}).get('sections')) for m in rows),'of',sum(isinstance(m.get('score'),list) for m in rows),'scored matches',flush=True)
