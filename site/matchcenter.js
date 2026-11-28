@@ -5,7 +5,7 @@ const q=s=>root.querySelector(s),el=(tag,cls,value)=>{const e=document.createEle
 const localDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 let data=null,mode='all',pending=false,lastCheck=0,renderKey='',renderDay='',statusKey='';
 const berlinClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
-const SIX_HOURS=6*60*60*1000;
+const SIX_HOURS=6*60*60*1000,NEW_WINDOW=48*60*60*1000;
 const starts=new Map();
 function berlinStart(m){
  if(typeof m.start_at==='string'&&/[+-]\d{2}:\d{2}$/.test(m.start_at)){const instant=Date.parse(m.start_at);if(Number.isFinite(instant))return instant}
@@ -29,7 +29,8 @@ function state(m,now,day){
  if(now<start)return 'upcoming';
  return now<start+SIX_HOURS?'running':'ended';
 }
-function currentStates(now=Date.now(),day=localDay()){return data?data.matches.map(m=>state(m,now,day)).join('|'):''}
+function isNew(m,now=Date.now()){if(!Array.isArray(m.score)||!m.score.some(n=>n>0)||!m.result_first_seen)return false;const at=Date.parse(m.result_first_seen);return Number.isFinite(at)&&now>=at&&now-at<NEW_WINDOW}
+function currentStates(now=Date.now(),day=localDay()){return data?data.matches.map(m=>state(m,now,day)+(isNew(m,now)?':new':'')).join('|'):''}
 function updateClock(){
  if(!data)return;
  const day=localDay();if(day!==renderDay||currentStates(Date.now(),day)!==statusKey)display();
@@ -87,7 +88,7 @@ function showReport(m,trigger){
  reportTrigger=trigger;oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
  reportDialog.showModal();reportDialog.querySelector('.mc-report-close').focus();
 }
-function row(m,status){
+function row(m,status,now=Date.now()){
  const result=status==='scored'||status==='ended';
  const a=el(result?'button':'a','match-row'+(status==='running'?' match-running':status==='ended'?' match-ended':'')+(result?' match-result-button':''));
  if(result){a.type='button';a.setAttribute('aria-haspopup','dialog');a.setAttribute('aria-label','Spielbericht: '+m.team+' '+(m.home?'gegen ':'bei ')+m.opponent);a.addEventListener('click',()=>showReport(m,a))}
@@ -95,6 +96,7 @@ function row(m,status){
  const info=el('div','match-info'),meta=el('span','match-meta');
  const day=el('time','match-date',dateLabel(m));day.dateTime=m.date;
  meta.append(day,el('span','match-location',m.home?'Heim':'Auswärts'),el('span','match-league',m.league||''));
+ if(status==='scored'&&isNew(m,now)){const tag=el('span','match-new-tag','NEU');tag.title='Ergebnis innerhalb der letzten 48 Stunden erstmals übernommen';meta.append(tag)}
  info.append(meta,el('strong','match-team',m.team),el('span','match-opponent',(m.home?'gg. ':'bei ')+(m.opponent||'')));a.append(info);
  if(status==='scored'){const score=m.score;const c=score[0]>score[1]?'win':score[0]===score[1]?'draw':'loss';const badge=el('div','match-score '+c,score.join(':'));badge.setAttribute('aria-label',(c==='win'?'Sieg':c==='loss'?'Niederlage':'Unentschieden')+' '+score.join(' zu '));a.append(badge)}
  else if(status==='running'){
@@ -112,7 +114,7 @@ function display(){
  const team=q('[data-team]')?.value||'',matches=data.matches.filter(m=>(mode!=='home'||m.home)&&(!team||m.team===team));
  const rows=matches.map(m=>({match:m,status:state(m,now,today)}));
  const order=(a,b)=>(a.match.date+(a.match.time||'')).localeCompare(b.match.date+(b.match.time||''));
- const results=rows.filter(x=>x.status==='scored'||x.status==='ended').sort((a,b)=>order(b,a));
+ const results=rows.filter(x=>x.status==='scored'||x.status==='ended').sort((a,b)=>{const aNew=isNew(a.match,now),bNew=isNew(b.match,now);if(aNew!==bNew)return bNew-aNew;if(aNew&&bNew){const delta=Date.parse(b.match.result_first_seen)-Date.parse(a.match.result_first_seen);if(delta)return delta}return order(b,a)});
  const running=rows.filter(x=>x.status==='running').sort(order);
  const upcoming=rows.filter(x=>x.status==='upcoming').sort(order);
  const fixturesBox=q('[data-fixtures]');
@@ -123,7 +125,7 @@ function display(){
   const box=q(target);if(!box)continue;
   const visible=full?rows:rows.slice(0,limit);
   const fragment=document.createDocumentFragment();
-  for(const x of visible)fragment.append(row(x.match,x.status));
+  for(const x of visible)fragment.append(row(x.match,x.status,now));
   if(!visible.length)fragment.append(el('p','match-empty',isResult?'Keine Ergebnisse vorhanden.':'Keine weiteren kommenden Begegnungen im aktuellen Zeitraum.'));
   box.replaceChildren(fragment);
  }
