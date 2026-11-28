@@ -81,7 +81,7 @@
 /* Live matches share the normal fixture row layout. */
 .match-row.match-running{background:#e2f0e5;border-left:0;padding:10px 0}
 .match-row.match-running:hover{background:#d6eadd}
-.match-running .match-status.live{background:transparent;min-width:76px;padding:2px 7px}
+.match-running .match-status.live{background:#d2e8d8;color:#17603e;min-width:84px;padding:4px 8px;border-radius:4px}
 .match-running .match-live-label{font-size:13px;font-weight:800;justify-content:flex-end}
 
 .match-new-tag{display:inline-flex;align-items:center;justify-content:center;padding:1px 5px;border-radius:3px;background:#f6dd3b;color:#493b0c;font-size:10px;font-weight:850;line-height:1.35;letter-spacing:.045em;white-space:nowrap;vertical-align:middle}
