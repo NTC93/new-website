@@ -125,8 +125,11 @@ function row(m,status,now=Date.now()){
  const day=el('time','match-date',dateLabel(m));day.dateTime=scheduled.date;
  meta.append(day,el('span','match-location',m.home?'Heim':'Auswärts'),el('span','match-league',m.league||''));
  if(status==='scored'&&isNew(m,now)){const tag=el('span','match-new-tag','NEU');tag.title='Ergebnis innerhalb der letzten 48 Stunden erstmals übernommen';meta.append(tag)}
- info.append(meta,el('strong','match-team',m.team),el('span','match-opponent',(m.home?'gg. ':'bei ')+(m.opponent||'')));
- if(rescheduled)info.append(el('span','match-history',historyNote(m)));
+ const opponent=el('span','match-opponent',(m.home?'gg. ':'bei ')+(m.opponent||''));
+ opponent.title=opponent.textContent;
+ meta.title=[dateLabel(m),m.home?'Heim':'Auswärts',m.league].filter(Boolean).join(' · ');
+ info.append(meta,el('strong','match-team',m.team),opponent);
+ if(rescheduled){const note=el('span','match-history',historyNote(m));note.title=note.textContent;info.append(note);a.classList.add('match-has-history')}
  a.append(info);
  if(status==='scored'){const score=m.score;const c=score[0]>score[1]?'win':score[0]===score[1]?'draw':'loss';const badge=el('div','match-score '+c,score.join(':'));badge.setAttribute('aria-label',(c==='win'?'Sieg':c==='loss'?'Niederlage':'Unentschieden')+' '+score.join(' zu '));a.append(badge)}
  else if(['interrupted','postponed','cancelled'].includes(status)){
