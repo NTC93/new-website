@@ -22,6 +22,15 @@ function berlinStart(m){
  }
  starts.set(key,instant);return instant;
 }
+function normalizeScore(m){
+ const score=m.score;
+ if(!Array.isArray(score)||score.length!==2)return m;
+ const total=score[0]+score[1],expected=m.expected_points;
+ const partial=['interrupted','postponed','in_progress'].includes(m.status)||[1,2,4,5,7,8].includes(total)||(Number.isInteger(expected)&&total>0&&total<expected);
+ if(!partial)return m;
+ return {...m,status:['interrupted','postponed'].includes(m.status)?m.status:'in_progress',interim_score:m.interim_score||score,score:null,result_first_seen:null};
+}
+window.ntcNormalizeMatchScore=normalizeScore;
 function datedContinuation(m){return ['interrupted','postponed'].includes(m.status)&&/^\d{4}-\d{2}-\d{2}$/.test(m.rescheduled_date||'')}
 function scheduledMatch(m){
  if(!datedContinuation(m))return m;
@@ -73,6 +82,7 @@ function makeDialog(){
  return dialog
 }
 function showReport(m,trigger){
+ m=normalizeScore(m);
  if(!reportDialog)reportDialog=makeDialog();
  const content=reportDialog.querySelector('.mc-report-content');content.replaceChildren();
  const scheduled=scheduledMatch(m);
@@ -136,7 +146,7 @@ function row(m,status,now=Date.now()){
   const t=el('div','match-status delayed');t.append(el('strong','',status==='interrupted'?'Unterbrochen':status==='postponed'?'Verschoben':'Abgesagt'));if(Array.isArray(m.interim_score))t.append(el('span','match-interim',m.interim_score.join(':')),el('small','','Zwischenstand'));a.append(t);
  }
  else if(status==='running'){
-  const t=el('div','match-status live'+(Array.isArray(m.interim_score)?' has-interim':''));const label=el('strong','match-live-label','Laufend');label.prepend(el('span','match-live-dot'));t.append(label);if(Array.isArray(m.interim_score))t.append(el('span','match-interim',m.interim_score.join(':')),el('small','','Zwischenstand'));else if(scheduled.time)t.append(el('small','','seit '+scheduled.time+' Uhr'));t.title='Seit '+(scheduled.time||'angesetztem Beginn')+' Uhr · Status anhand der angesetzten Spielzeit (6 Stunden)';a.append(t);
+  const t=el('div','match-status live'+(Array.isArray(m.interim_score)?' has-interim':''));const label=el('strong','match-live-label','Laufend');label.prepend(el('span','match-live-dot'));t.append(label);if(Array.isArray(m.interim_score)){label.textContent='Zwischenstand';label.classList.add('match-interim-label');t.append(el('span','match-interim',m.interim_score.join(':')))}else if(scheduled.time)t.append(el('small','','seit '+scheduled.time+' Uhr'));t.title='Seit '+(scheduled.time||'angesetztem Beginn')+' Uhr · Status anhand der angesetzten Spielzeit (6 Stunden)';a.append(t);
  }
  else if(status==='ended'){
   const t=el('div','match-status awaiting');t.append(el('strong','','Beendet'),el('small','','Ergebnis offen'));t.title='Spielzeit abgelaufen; Ergebnis bei nuLiga noch nicht eingetragen';a.append(t);
@@ -191,6 +201,7 @@ async function load(force=false){
   if(!response.ok)throw Error('data unavailable');
   const next=await response.json();
   if(!Array.isArray(next.matches)||!next.matches.length)throw Error('empty data');
+  next.matches=next.matches.map(normalizeScore);
   const nextKey=JSON.stringify(next.matches);
   const changed=nextKey!==renderKey||renderDay!==localDay();
   data=next;renderKey=nextKey;updateStamp();
