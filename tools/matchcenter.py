@@ -111,10 +111,16 @@ def merge_team_fixtures(rows):
                 # Match by meeting ID if both sources provide it.
                 from urllib.parse import parse_qs
                 mid=parse_qs(urlsplit(m['report']).query).get('meeting')
-                same=[x for x in candidates if mid and parse_qs(urlsplit(x.get('report','')).query).get('meeting')==mid]
+                same=[x for x in rows if mid and parse_qs(urlsplit(x.get('report','')).query).get('meeting')==mid and compact(x['team'])==compact(name)]
+                if not same and mid:
+                    same=[x for x in rows if parse_qs(urlsplit(x.get('report','')).query).get('meeting')==mid and x.get('home')==m['home']]
+                if not same and m.get('original_date'):
+                    same=[x for x in rows if x.get('date')==m['original_date'] and compact(x['team'])==compact(name) and compact(x['opponent'])==compact(m['opponent']) and x.get('home')==m['home']]
                 hit=same or direct
                 if len(hit)==1:
                     target=hit[0]
+                    if m.get('status') in ('interrupted','postponed') and target.get('score') is None and m.get('rescheduled_date') and not target.get('rescheduled_date'):
+                        target['date']=m['rescheduled_date'];target['time']=m.get('rescheduled_time') or m['time']
                     if not target.get('time') and m['time']:target['time']=m['time']
                     if target.get('score') is None and m['score'] is not None and target.get('status') not in ('interrupted','postponed','in_progress'):target['score']=m['score']
                     if target.get('score') is None:
