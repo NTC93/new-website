@@ -7,7 +7,7 @@ from urllib.parse import urljoin,urlsplit,parse_qs,urlencode
 from concurrent.futures import ThreadPoolExecutor
 from bs4 import BeautifulSoup
 import requests
-from match_reports import enrich,report_url
+from match_reports import enrich,report_url,schedule_status
 
 BASE='https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/'
 CLUB=BASE+'clubTeams?club=36381'
@@ -151,7 +151,13 @@ def parse_group(soup,placement=False):
                     if not round_label:
                         number=next((text(c) for c in reversed(cs[:h]) if re.fullmatch(r'\d{1,2}',text(c))), '')
                         if number:round_label='Spiel '+number
-                matches.append({'round_label':round_label,'date':date,'time':time,'home':home,'away':away,'home_id':team_id(cs[h]),'away_id':team_id(cs[a]),'score':score(after(1)),'sets':after(2),'games':after(3),'report':report})
+                status=schedule_status(text(cs[-1]),date,time)
+                result=score(after(1))
+                row={'round_label':round_label,'date':date,'time':time,'home':home,'away':away,'home_id':team_id(cs[h]),'away_id':team_id(cs[a]),'score':result,'sets':after(2),'games':after(3),'report':report,**status}
+                if status.get('status')=='interrupted':
+                    row['interim_score']=result
+                    row['score']=None
+                matches.append(row)
     # A legitimate empty schedule can precede the season; never fabricate ranks.
     if not standings and not (placement and matches):raise ValueError('No ranking rows found in group' if not placement else 'No placement matches found')
     return standings,matches
@@ -251,6 +257,12 @@ def main():
                     home=f['home']==mine[0]['name'];away=f['away']==mine[0]['name']
             if home==away:continue
             item={'round_label':f.get('round_label',''),'date':f['date'],'time':f['time'],'home':home,'opponent':f['away'] if home else f['home'],'score':f['score'] if home or f['score'] is None else list(reversed(f['score'])),'report':f['report']}
+            for k in ('status','original_date','original_time','rescheduled_date','rescheduled_time'):
+                if k in f:item[k]=f[k]
+            if f.get('status')=='interrupted':
+                if f.get('interim_score') is not None:item['interim_score']=f['interim_score'] if home else f['interim_score'][::-1]
+                for src,dst in (('sets','interim_sets'),('games','interim_games')):
+                    if f.get(src):item[dst]=f[src] if home else ':'.join(reversed(f[src].split(':')))
             team['matches'].append(item)
         team['matches'].sort(key=lambda m:(m['date'] or '9999',m['time']))
         if team['placement']:
