@@ -22,8 +22,22 @@ function berlinStart(m){
  }
  starts.set(key,instant);return instant;
 }
+function datedContinuation(m){return ['interrupted','postponed'].includes(m.status)&&/^\d{4}-\d{2}-\d{2}$/.test(m.rescheduled_date||'')}
+function scheduledMatch(m){
+ if(!datedContinuation(m))return m;
+ const date=m.rescheduled_date,time=m.rescheduled_time||null;
+ return {...m,date,time,start_at:m.date===date&&m.time===time?m.start_at:null}
+}
 function state(m,now,day){
- if(['interrupted','postponed','cancelled'].includes(m.status))return m.status;
+ if(m.status==='cancelled')return 'cancelled';
+ if(['interrupted','postponed'].includes(m.status)){
+  if(!datedContinuation(m))return m.status;
+  const next=scheduledMatch(m),start=berlinStart(next);
+  if(next.date>day||start!==null&&now<start)return 'upcoming';
+  if(start!==null&&now<start+SIX_HOURS)return 'running';
+  if(start===null&&next.date===day)return 'upcoming';
+  return m.status;
+ }
  if(m.status==='in_progress')return 'running';
  if(Array.isArray(m.score)&&m.score.some(n=>n>0))return 'scored';
  const start=berlinStart(m);
@@ -37,9 +51,14 @@ function updateClock(){
  if(!data)return;
  const day=localDay();if(day!==renderDay||currentStates(Date.now(),day)!==statusKey)display();
 }
-function dateLabel(m){const d=m.date.split('-');return d[2]+'.'+d[1]+'.'+(full?d[0]:'')}
+function dateLabel(m){const d=scheduledMatch(m).date.split('-');return d[2]+'.'+d[1]+'.'+(full?d[0]:'')}
 function germanDate(d){return d?String(d).split('-').reverse().join('.'):''}
 function continuation(m){return m.rescheduled_date?'Nachholtermin: '+germanDate(m.rescheduled_date)+(m.rescheduled_time?' · '+m.rescheduled_time+' Uhr':''):'Nachholtermin noch offen'}
+function historyNote(m){
+ const original=m.original_date||(!datedContinuation(m)&&m.status==='interrupted'?m.date:'');
+ const note=m.status==='interrupted'?(original?'abgebrochen am '+germanDate(original):'abgebrochen'):(original?'verlegt vom '+germanDate(original):'verlegt');
+ return note+(datedContinuation(m)?'':' · Nachholtermin offen');
+}
 function external(a,url){a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
 let reportDialog=null,reportTrigger=null,oldOverflow='';
 function reportOutcome(p){return Array.isArray(p)&&p.length===2?(p[0]>p[1]?'win':p[0]<p[1]?'loss':'draw'):'draw'}
@@ -96,28 +115,29 @@ function showReport(m,trigger){
 window.ntcShowMatchReport=showReport;
 if(!root)return;
 function row(m,status,now=Date.now()){
- const result=status==='scored'||status==='ended'||status==='interrupted'||status==='postponed'||status==='cancelled'||(status==='running'&&!!(m.details||m.interim_score));
+ const scheduled=scheduledMatch(m),rescheduled=['interrupted','postponed'].includes(m.status);
+ const result=status==='scored'||status==='ended'||status==='interrupted'||status==='postponed'||status==='cancelled'||(rescheduled&&!!(m.details||m.interim_score))||(status==='running'&&!!(m.details||m.interim_score));
  const a=el(result?'button':'a','match-row'+(status==='running'?' match-running':status==='ended'?' match-ended':'')+(result?' match-result-button':'')+(['interrupted','postponed','cancelled'].includes(status)?' match-'+status:''));
  if(result){a.type='button';a.setAttribute('aria-haspopup','dialog');a.setAttribute('aria-label','Spielbericht: '+m.team+' '+(m.home?'gegen ':'bei ')+m.opponent);a.addEventListener('click',()=>showReport(m,a))}
  else external(a,m.report||source);
  const info=el('div','match-info'),meta=el('span','match-meta');
- const day=el('time','match-date',dateLabel(m));day.dateTime=m.date;
+ const day=el('time','match-date',dateLabel(m));day.dateTime=scheduled.date;
  meta.append(day,el('span','match-location',m.home?'Heim':'Auswärts'),el('span','match-league',m.league||''));
  if(status==='scored'&&isNew(m,now)){const tag=el('span','match-new-tag','NEU');tag.title='Ergebnis innerhalb der letzten 48 Stunden erstmals übernommen';meta.append(tag)}
  info.append(meta,el('strong','match-team',m.team),el('span','match-opponent',(m.home?'gg. ':'bei ')+(m.opponent||'')));
- if(['interrupted','postponed'].includes(status)){const note=el('span','match-reschedule',continuation(m));if(m.original_date)note.title='Ursprünglich: '+germanDate(m.original_date)+(m.original_time?' · '+m.original_time+' Uhr':'');info.append(note)}
+ if(rescheduled)info.append(el('span','match-history',historyNote(m)));
  a.append(info);
  if(status==='scored'){const score=m.score;const c=score[0]>score[1]?'win':score[0]===score[1]?'draw':'loss';const badge=el('div','match-score '+c,score.join(':'));badge.setAttribute('aria-label',(c==='win'?'Sieg':c==='loss'?'Niederlage':'Unentschieden')+' '+score.join(' zu '));a.append(badge)}
  else if(['interrupted','postponed','cancelled'].includes(status)){
   const t=el('div','match-status delayed');t.append(el('strong','',status==='interrupted'?'Unterbrochen':status==='postponed'?'Verschoben':'Abgesagt'));if(Array.isArray(m.interim_score))t.append(el('span','match-interim',m.interim_score.join(':')),el('small','','Zwischenstand'));a.append(t);
  }
  else if(status==='running'){
-  const t=el('div','match-status live'+(Array.isArray(m.interim_score)?' has-interim':''));const label=el('strong','match-live-label','Laufend');label.prepend(el('span','match-live-dot'));t.append(label);if(Array.isArray(m.interim_score))t.append(el('span','match-interim',m.interim_score.join(':')),el('small','','Zwischenstand'));else if(m.time)t.append(el('small','','seit '+m.time+' Uhr'));t.title='Seit '+(m.time||'angesetztem Beginn')+' Uhr · Status anhand der angesetzten Spielzeit (6 Stunden)';a.append(t);
+  const t=el('div','match-status live'+(Array.isArray(m.interim_score)?' has-interim':''));const label=el('strong','match-live-label','Laufend');label.prepend(el('span','match-live-dot'));t.append(label);if(Array.isArray(m.interim_score))t.append(el('span','match-interim',m.interim_score.join(':')),el('small','','Zwischenstand'));else if(scheduled.time)t.append(el('small','','seit '+scheduled.time+' Uhr'));t.title='Seit '+(scheduled.time||'angesetztem Beginn')+' Uhr · Status anhand der angesetzten Spielzeit (6 Stunden)';a.append(t);
  }
  else if(status==='ended'){
   const t=el('div','match-status awaiting');t.append(el('strong','','Beendet'),el('small','','Ergebnis offen'));t.title='Spielzeit abgelaufen; Ergebnis bei nuLiga noch nicht eingetragen';a.append(t);
  }
- else{const t=el('div','match-time');t.append(el('strong','',m.time||'–'),el('span','',m.time?'Uhr':'offen'));a.append(t)}
+ else{const t=el('div','match-time');t.append(el('strong','',scheduled.time||'–'),el('span','',scheduled.time?'Uhr':'offen'));if(Array.isArray(m.interim_score))t.append(el('span','match-interim',m.interim_score.join(':')),el('small','match-interim-label','Zwischenstand'));a.append(t)}
  return a;
 }
 function display(){
@@ -125,7 +145,7 @@ function display(){
  const today=localDay(),now=Date.now();renderDay=today;statusKey=currentStates(now,today);
  const team=q('[data-team]')?.value||'',matches=data.matches.filter(m=>(mode!=='home'||m.home)&&(!team||m.team===team));
  const rows=matches.map(m=>({match:m,status:state(m,now,today)}));
- const order=(a,b)=>(a.match.date+(a.match.time||'')).localeCompare(b.match.date+(b.match.time||''));
+ const order=(a,b)=>{const x=scheduledMatch(a.match),y=scheduledMatch(b.match);return (x.date+(x.time||'')).localeCompare(y.date+(y.time||''))};
  const results=rows.filter(x=>x.status==='scored'||x.status==='ended'||x.status==='cancelled').sort((a,b)=>{const aNew=isNew(a.match,now),bNew=isNew(b.match,now);if(aNew!==bNew)return bNew-aNew;if(aNew&&bNew){const delta=Date.parse(b.match.result_first_seen)-Date.parse(a.match.result_first_seen);if(delta)return delta}return order(b,a)});
  const running=rows.filter(x=>x.status==='running').sort(order);
  const delayed=rows.filter(x=>x.status==='interrupted'||x.status==='postponed').sort(order);
@@ -134,7 +154,7 @@ function display(){
  const oldLive=q('[data-live-fixtures]');if(oldLive)oldLive.remove();
  const fixturesHeading=fixturesBox?.parentElement?.querySelector('h3');if(fixturesHeading)fixturesHeading.textContent='Punktspiele';
  const limit=Math.max(5,running.length+delayed.length);
- for(const [target,rows,isResult] of [['[data-results]',results,true],['[data-fixtures]',[...running,...delayed,...upcoming],false]]){
+ for(const [target,rows,isResult] of [['[data-results]',results,true],['[data-fixtures]',[...running,...upcoming,...delayed],false]]){
   const box=q(target);if(!box)continue;
   const visible=full?rows:rows.slice(0,limit);
   const fragment=document.createDocumentFragment();
