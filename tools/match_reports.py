@@ -22,15 +22,23 @@ def norm(node):
 def pair(value):
     m=re.fullmatch(r'\s*(\d+)\s*:\s*(\d+)\s*',value)
     return [int(m[1]),int(m[2])] if m else None
+def schedule_status_text(row):
+    # Status can be in a separate date cell, tooltip or status icon, not just the report column.
+    marks=[norm(row)]
+    for node in [row,*row.select('[title],[alt],[aria-label]')]:
+        for attr in ('title','alt','aria-label'):
+            if node.get(attr):marks.append(str(node[attr]))
+    return ' '.join(marks)
+
 def schedule_status(value,date,time=None):
     """Recognize explicit nuLiga status labels, not arbitrary player remarks."""
     v=' '.join(str(value or '').split())
-    if re.search(r'\bunterbrochen\b',v,re.I):status='interrupted'
+    if re.search(r'\b(?:unterbrochen|abgebrochen|spielabbruch)\b',v,re.I):status='interrupted'
     elif re.search(r'\babgesagt\b|\bannulliert\b',v,re.I):status='cancelled'
     elif re.search(r'\bverschoben\b|\bverlegt\b|\bursprünglich am\b',v,re.I):status='postponed'
     else:return {}
     result={'status':status}
-    original=re.search(r'(?:unterbrochen|ursprünglich)\s+am\s+(\d{1,2})\.(\d{1,2})\.(?:(20\d{2})\b)?(?:\s+(\d{1,2}:\d{2}))?',v,re.I)
+    original=re.search(r'(?:unterbrochen|abgebrochen|ursprünglich)\s+am\s+(\d{1,2})\.(\d{1,2})\.(?:(20\d{2})\b)?(?:\s+(\d{1,2}:\d{2}))?',v,re.I)
     if original:
         try:
             current=datetime.fromisoformat(date)
@@ -201,8 +209,8 @@ def classify_score(m,details=None):
     if expected:m['expected_points']=expected
     total=sum(score)
     # Do not infer completion from a nonzero score or merely matching report totals.
-    if m.get('status') in ('interrupted','postponed','in_progress') or (expected is not None and 0<total<expected) or total in (1,2,4,5,7,8):
-        if m.get('status') not in ('interrupted','postponed'):m['status']='in_progress'
+    if m.get('status') in ('interrupted','postponed','in_progress','partial') or (expected is not None and 0<total<expected) or total in (1,2,4,5,7,8):
+        if m.get('status') not in ('interrupted','postponed'):m['status']='partial'
         m['interim_score']=score
         m['score']=None
         m.pop('result_first_seen',None)
@@ -244,12 +252,12 @@ def enrich(rows,previous=None):
                         for k in ('status','original_date','original_time','rescheduled_date','rescheduled_time'):
                             if details.get(k):m[k]=details[k]
                     classify_score(m,details)
-                    if m.get('status') in ('interrupted','postponed','in_progress') or not isinstance(m.get('score'),list):
+                    if m.get('status') in ('interrupted','postponed','in_progress','partial') or not isinstance(m.get('score'),list):
                         if details.get('sections'):
                             m['details']=details
                             if any(totals) or any(g.get('sets') for sec in details['sections'] for g in sec['games']):
                                 if 'interim_score' not in m or sum(totals)>=sum(m['interim_score']):m['interim_score']=totals
-                                if m.get('status') not in ('interrupted','postponed'):m['status']='in_progress'
+                                if m.get('status') not in ('interrupted','postponed'):m['status']='partial'
                         if m.get('status')=='interrupted' and isinstance(m.get('score'),list):m['interim_score']=m['score']
                     elif totals==m['score']:
                         m['details']=details
