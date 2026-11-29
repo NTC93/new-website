@@ -61,7 +61,7 @@ function showReport(m,trigger){
  const our=el('div','mc-report-team ntc');our.append(el('small','',m.home?'Heim · NTC 93':'Auswärts · NTC 93'),el('strong','',m.team));
  const other=el('div','mc-report-team opponent');other.append(el('small','',m.home?'Auswärts':'Heim'),el('strong','',m.opponent));
  const scored=Array.isArray(m.score)&&m.score.some(n=>n>0)&&!['interrupted','postponed','in_progress','cancelled'].includes(m.status),orient=values=>m.home?values:[...values].reverse(),result=scored?orient(m.score).join(':'):Array.isArray(m.interim_score)?orient(m.interim_score).join(':'):'–';
- const score=el('div','mc-report-total'+(scored?(m.score[0]>m.score[1]?' win':m.score[0]<m.score[1]?' loss':' draw'):''),result);
+ const score=el('div','mc-report-total'+(scored?(m.score[0]>m.score[1]?' win':m.score[0]<m.score[1]?' loss':' draw'):' interim'),result);
  scoreboard.append(m.home?our:other,score,m.home?other:our);content.append(meta,scoreboard);
  if(!scored){const label=m.status==='interrupted'?'Unterbrochen · '+continuation(m):m.status==='postponed'?'Verschoben · '+continuation(m):m.status==='cancelled'?'Abgesagt':Array.isArray(m.interim_score)?'Zwischenstand · noch kein Endergebnis':'Das Endergebnis wurde bei nuLiga noch nicht eingetragen.';content.append(el('p','mc-report-empty',label));if(m.interim_sets||m.interim_games)content.append(el('p','mc-report-meta',[m.interim_sets?'Sätze: '+(m.home?m.interim_sets:m.interim_sets.split(':').reverse().join(':')):'',m.interim_games?'Spiele: '+(m.home?m.interim_games:m.interim_games.split(':').reverse().join(':')):''].filter(Boolean).join(' · ')))}
  if(!m.details?.sections?.length)content.append(el('p','mc-report-empty','Die Einzelergebnisse sind noch nicht verfügbar oder konnten nicht übernommen werden.'));
@@ -70,7 +70,7 @@ function showReport(m,trigger){
    if(!Array.isArray(section.games)||!section.games.length)continue;
    const group=el('section','mc-report-section'),head=el('div','mc-report-section-head');
    head.append(el('h3','',section.kind==='Doppel'?'Doppelspiele':'Einzelspiele'));
-   const total=section.games.reduce((a,g)=>Array.isArray(g.point)?[a[0]+g.point[0],a[1]+g.point[1]]:a,[0,0]);head.append(el('strong','mc-report-subtotal '+reportOutcome(total),orient(total).join(':')));group.append(head);
+   const total=section.games.reduce((a,g)=>Array.isArray(g.point)?[a[0]+g.point[0],a[1]+g.point[1]]:a,[0,0]);head.append(el('strong','mc-report-subtotal '+(scored?reportOutcome(total):'interim'),orient(total).join(':')));group.append(head);
    const labels=el('div','mc-game-labels');labels.append(el('span','',m.home?'NTC 93':'Heim'),el('span','','Satzstände'),el('span','',m.home?'Gast':'NTC 93'));group.append(labels);
    section.games.forEach((g,i)=>{
     const line=el('div','mc-game'),left=el('div','mc-game-side left '+(m.home?'ntc':'opponent')),right=el('div','mc-game-side right '+(m.home?'opponent':'ntc')),middle=el('div','mc-game-middle');
@@ -79,9 +79,9 @@ function showReport(m,trigger){
     if(Array.isArray(g.point)){const p=orient(g.point),outcome=reportOutcome(g.point);if(p[0]>p[1])left.classList.add('winner');else if(p[0]<p[1])right.classList.add('winner');(m.home?left:right).classList.add('ntc-'+outcome)}
     middle.append(el('small','',String(i+1)+'. '+section.kind));
     const setline=el('div','mc-game-sets');
-    for(const set of Array.isArray(g.sets)?g.sets:[]){setline.append(el('span','mc-set '+setOutcome(set),m.home?set:String(set).split(':').reverse().join(':')))}
+    for(const set of Array.isArray(g.sets)?g.sets:[]){setline.append(el('span','mc-set '+(scored||Array.isArray(g.point)&&g.point.some(n=>n>0)?setOutcome(set):'interim'),m.home?set:String(set).split(':').reverse().join(':')))}
     if(!setline.children.length)setline.append(el('span','','–'));
-    middle.append(setline);if(Array.isArray(g.point)){const p=orient(g.point),point=el('span','mc-game-point '+reportOutcome(g.point),p.join(':'));point.setAttribute('aria-label','Matchpunkte '+p.join(' zu '));middle.append(point)}line.append(left,middle,right);group.append(line);
+    middle.append(setline);if(Array.isArray(g.point)){const p=orient(g.point),point=el('span','mc-game-point '+(g.point.some(n=>n>0)?reportOutcome(g.point):'interim'),p.join(':'));point.setAttribute('aria-label','Matchpunkte '+p.join(' zu '));middle.append(point)}line.append(left,middle,right);group.append(line);
    });content.append(group);
   }
   content.append(el('p','mc-report-note','Spielbericht in Heim-Gast-Reihenfolge: Heim links, Gast rechts.'));
@@ -112,7 +112,7 @@ function row(m,status,now=Date.now()){
   const t=el('div','match-status delayed');t.append(el('strong','',status==='interrupted'?'Unterbrochen':status==='postponed'?'Verschoben':'Abgesagt'));if(Array.isArray(m.interim_score))t.append(el('span','match-interim',m.interim_score.join(':')),el('small','','Zwischenstand'));a.append(t);
  }
  else if(status==='running'){
-  const t=el('div','match-status live');const label=el('strong','match-live-label','Laufend');label.prepend(el('span','match-live-dot'));t.append(label);if(Array.isArray(m.interim_score))t.append(el('span','match-interim',m.interim_score.join(':')),el('small','','Zwischenstand'));else if(m.time)t.append(el('small','','seit '+m.time+' Uhr'));t.title='Seit '+(m.time||'angesetztem Beginn')+' Uhr · Status anhand der angesetzten Spielzeit (6 Stunden)';a.append(t);
+  const t=el('div','match-status live'+(Array.isArray(m.interim_score)?' has-interim':''));const label=el('strong','match-live-label','Laufend');label.prepend(el('span','match-live-dot'));t.append(label);if(Array.isArray(m.interim_score))t.append(el('span','match-interim',m.interim_score.join(':')),el('small','','Zwischenstand'));else if(m.time)t.append(el('small','','seit '+m.time+' Uhr'));t.title='Seit '+(m.time||'angesetztem Beginn')+' Uhr · Status anhand der angesetzten Spielzeit (6 Stunden)';a.append(t);
  }
  else if(status==='ended'){
   const t=el('div','match-status awaiting');t.append(el('strong','','Beendet'),el('small','','Ergebnis offen'));t.title='Spielzeit abgelaufen; Ergebnis bei nuLiga noch nicht eingetragen';a.append(t);
