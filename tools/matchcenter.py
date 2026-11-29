@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
 import requests
-from match_reports import enrich, schedule_status
+from match_reports import enrich, schedule_status, schedule_status_text
 
 URL = 'https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/clubMeetings?club=36381'
 TEAM = re.compile(r'^Neuenhagener (?:Tennisclub|TC) 93(?:\s+(I{1,3}|IV|V|VI{0,3}|IX|X))?$', re.I)
@@ -69,7 +69,7 @@ def parse(soup):
             key=(last_date,last_time,team,opponent,is_home)
             if key in seen: continue
             seen.add(key)
-            status=schedule_status(txt[-1],last_date,last_time)
+            status=schedule_status(schedule_status_text(tr),last_date,last_time)
             row=dict(date=last_date,time=last_time,team=team,league=league,opponent=opponent,home=is_home,venue=venue,score=result,report=href,**status)
             if status.get('status')=='interrupted':
                 if score:row['interim_score']=list(map(int,score.groups())) if is_home else list(reversed(list(map(int,score.groups()))))
@@ -105,7 +105,7 @@ def merge_team_fixtures(rows):
                 m=dict(date=f['date'],time=f.get('time') or None,team=name,league=group['group'],opponent=f['opponent'],home=f['home'],venue='',score=f.get('score'),report=f.get('report') or '')
                 for k in ('status','original_date','original_time','rescheduled_date','rescheduled_time','interim_score','interim_sets','interim_games'):
                     if k in f:m[k]=f[k]
-                if m['score']==[0,0] or m.get('status') in ('interrupted','postponed','in_progress'):m['score']=None
+                if m['score']==[0,0] or m.get('status') in ('interrupted','postponed','in_progress','partial'):m['score']=None
                 candidates=existing.get(key(m),[])
                 direct=[x for x in candidates if compact(x['team'])==compact(name)]
                 # Match by meeting ID if both sources provide it.
@@ -122,7 +122,7 @@ def merge_team_fixtures(rows):
                     if m.get('status') in ('interrupted','postponed') and target.get('score') is None and m.get('rescheduled_date') and not target.get('rescheduled_date'):
                         target['date']=m['rescheduled_date'];target['time']=m.get('rescheduled_time') or m['time']
                     if not target.get('time') and m['time']:target['time']=m['time']
-                    if target.get('score') is None and m['score'] is not None and target.get('status') not in ('interrupted','postponed','in_progress'):target['score']=m['score']
+                    if target.get('score') is None and m['score'] is not None and target.get('status') not in ('interrupted','postponed','in_progress','partial'):target['score']=m['score']
                     if target.get('score') is None:
                         for k in ('status','original_date','original_time','rescheduled_date','rescheduled_time','interim_score','interim_sets','interim_games'):
                             if k in m and k not in target:target[k]=m[k]
@@ -140,7 +140,7 @@ def merge_team_fixtures(rows):
     return rows
 def recorded_result(m):
     score=m.get('score')
-    return m.get('status') not in ('interrupted','postponed','in_progress','cancelled') and isinstance(score,list) and len(score)==2 and all(isinstance(v,int) and v>=0 for v in score) and any(score)
+    return m.get('status') not in ('interrupted','postponed','in_progress','partial','cancelled') and isinstance(score,list) and len(score)==2 and all(isinstance(v,int) and v>=0 for v in score) and any(score)
 def meeting_id(m):
     from urllib.parse import parse_qs
     return parse_qs(urlsplit(m.get('report') or '').query).get('meeting',[''])[0]
@@ -194,7 +194,7 @@ def main():
         except (ValueError,TypeError):row['start_at']=None
     enrich(rows)
     for row in rows:
-        if row.get('status') in ('interrupted','postponed','in_progress') and row.get('score') is not None:
+        if row.get('status') in ('interrupted','postponed','in_progress','partial') and row.get('score') is not None:
             if row.get('status')!='postponed':row.setdefault('interim_score',row['score'])
             row['score']=None
     stamp_results(rows,now)
