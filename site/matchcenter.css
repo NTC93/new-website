@@ -90,3 +90,11 @@
 .mc-game-point{display:inline-block;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:5px;padding:2px 6px;border-radius:3px;background:#edf3ee;color:#405951}
 .mc-game-point.win{background:#d6eadd;color:#17603e}
 .mc-game-point.loss{background:#f6e2de;color:#a03939}
+
+/* Open encounters: no win/loss coloring until the final result is recorded. */
+.match-row.match-interrupted,.match-row.match-postponed{background:#f7f0dc}
+.match-row.match-interrupted:hover,.match-row.match-postponed:hover{background:#f2e7c7}
+.match-status.delayed{color:#775619;background:#f1e4bd}
+.match-row.match-cancelled .match-status.delayed{background:#e8e5e2;color:#62584f}
+.match-reschedule{grid-column:1/-1;color:#775619;font-size:12px;font-weight:650;line-height:1.4}
+.match-interim{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
