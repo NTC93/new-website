@@ -22,6 +22,33 @@ def norm(node):
 def pair(value):
     m=re.fullmatch(r'\s*(\d+)\s*:\s*(\d+)\s*',value)
     return [int(m[1]),int(m[2])] if m else None
+def schedule_status(value,date,time=None):
+    """Recognize explicit nuLiga status labels, not arbitrary player remarks."""
+    v=' '.join(str(value or '').split())
+    if re.search(r'\bunterbrochen\b',v,re.I):status='interrupted'
+    elif re.search(r'\babgesagt\b|\bannulliert\b',v,re.I):status='cancelled'
+    elif re.search(r'\bverschoben\b|\bverlegt\b|\bursprünglich am\b',v,re.I):status='postponed'
+    else:return {}
+    result={'status':status}
+    original=re.search(r'(?:unterbrochen|ursprünglich)\s+am\s+(\d{1,2})\.(\d{1,2})\.(?:(20\d{2})\b)?(?:\s+(\d{1,2}:\d{2}))?',v,re.I)
+    if original:
+        try:
+            current=datetime.fromisoformat(date)
+            year=int(original[3]) if original[3] else current.year
+            old=datetime(year,int(original[2]),int(original[1]))
+            if not original[3] and old.date()>current.date():old=old.replace(year=year-1)
+            result['original_date']=old.date().isoformat()
+            if original[4]:result['original_time']=original[4].zfill(5)
+        except (ValueError,TypeError):pass
+    new=re.search(r'(?:verschoben|verlegt)\s+auf\s+(\d{1,2}\.\d{1,2}\.20\d{2})(?:\s+(\d{1,2}:\d{2}))?',v,re.I)
+    if new:
+        try:result['rescheduled_date']=datetime.strptime(new[1],'%d.%m.%Y').date().isoformat()
+        except ValueError:pass
+        if new[2]:result['rescheduled_time']=new[2].zfill(5)
+    elif result.get('original_date') and date and (result['original_date']!=date or result.get('original_time')!=time):
+        result['rescheduled_date']=date
+        if time:result['rescheduled_time']=time
+    return result
 def expanded(cells):
     out=[]
     for c in cells:
@@ -86,7 +113,8 @@ def parse_report(soup,home):
                 prefix=cs[:-6]
                 if len(prefix) not in (2,4,6,8):continue
                 points=pair(norm(cs[-3]))
-                if points not in ([1,0],[0,1],[0,0]):continue
+                sets=[v for c in cs[-6:-3] if (v:=score_text(norm(c)))]
+                if points not in ([1,0],[0,1],[0,0]) and not (points is None and sets):continue
                 row_kind='Einzel' if len(raw)==10 else 'Doppel' if len(raw)==12 else kind
                 if row_kind not in games:continue
                 def side(cols):
@@ -98,7 +126,7 @@ def parse_report(soup,home):
                 split=len(prefix)//2
                 h=side(prefix[:split]);a=side(prefix[split:])
                 if not h and not a:continue
-                sets=[v for c in cs[-6:-3] if (v:=score_text(norm(c)))]
+                if points is None:points=[0,0]
                 if not home:
                     points=points[::-1];sets=[reverse_score(v) for v in sets]
                 games[row_kind].append({'ntc':(h if home else a) or '–','opponent':(a if home else h) or '–','sets':sets,'point':points})
@@ -144,8 +172,10 @@ def fetch_one(task):
             if r.status_code!=200:raise ValueError('unexpected redirect')
             soup=BeautifulSoup(r.content,'html.parser')
             groups=parse_report(soup,home)
-            if not groups:raise ValueError('no recognizable sporting rows; structure='+report_diagnostic(soup))
-            return task,{'sections':groups,'updated':datetime.now(ZONE).isoformat(timespec='seconds')},None
+            headings=' '.join(norm(h) for h in soup.select('h1,h2,h3'))
+            status=schedule_status(headings,'')
+            if not groups and not status:raise ValueError('no recognizable sporting rows; structure='+report_diagnostic(soup))
+            return task,{'sections':groups,'updated':datetime.now(ZONE).isoformat(timespec='seconds'),**status},None
         except Exception as exc:error=type(exc).__name__+': '+str(exc)[:650]
     return task,None,error
 def enrich(rows,previous=None):
@@ -157,12 +187,16 @@ def enrich(rows,previous=None):
     today=datetime.now(ZONE).date()
     for m in rows:
         url=report_url(m.get('report',''))
-        if not url or not isinstance(m.get('score'),list):continue
+        if not url:continue
+        try:day=datetime.fromisoformat(m['date']).date()
+        except (ValueError,TypeError):day=None
+        active=m.get('status') in ('interrupted','postponed') or bool(day and today-timedelta(days=2)<=day<=today)
+        if not isinstance(m.get('score'),list) and not active:continue
         m['report']=url
         key=(url,m['home']);prev=old.get((parse_qs(urlsplit(url).query).get('meeting',[''])[0],m['home']))
         try:recent=datetime.fromisoformat(m['date']).date()>=today-timedelta(days=14)
         except (ValueError,TypeError):recent=True
-        if prev and prev.get('score')==m['score']:
+        if prev and prev.get('score')==m.get('score') and not active:
             m['details']=prev['details']
             if not recent:continue
         tasks.setdefault(key,[]).append(m)
@@ -171,7 +205,17 @@ def enrich(rows,previous=None):
             for m in tasks[key]:
                 if details:
                     totals=[sum(g['point'][i] for sec in details['sections'] for g in sec['games']) for i in (0,1)]
-                    if totals==m['score']:
+                    if details.get('status') in ('interrupted','postponed','cancelled'):
+                        for k in ('status','original_date','original_time','rescheduled_date','rescheduled_time'):
+                            if details.get(k):m[k]=details[k]
+                    if m.get('status') in ('interrupted','postponed') or not isinstance(m.get('score'),list):
+                        if details.get('sections'):
+                            m['details']=details
+                            if any(totals) or any(g.get('sets') for sec in details['sections'] for g in sec['games']):
+                                m['interim_score']=totals
+                                if m.get('status') not in ('interrupted','postponed'):m['status']='in_progress'
+                        if m.get('status')=='interrupted' and isinstance(m.get('score'),list):m['interim_score']=m['score']
+                    elif totals==m['score']:
                         m['details']=details
                     else:
                         print('::warning::Meeting detail totals mismatch:',parse_qs(urlsplit(key[0]).query).get('meeting'),'imported',totals,'expected',m['score'],flush=True)
