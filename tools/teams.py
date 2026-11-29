@@ -7,7 +7,7 @@ from urllib.parse import urljoin,urlsplit,parse_qs,urlencode
 from concurrent.futures import ThreadPoolExecutor
 from bs4 import BeautifulSoup
 import requests
-from match_reports import enrich,report_url,schedule_status
+from match_reports import enrich,report_url,schedule_status, schedule_status_text
 
 BASE='https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/'
 CLUB=BASE+'clubTeams?club=36381'
@@ -151,7 +151,7 @@ def parse_group(soup,placement=False):
                     if not round_label:
                         number=next((text(c) for c in reversed(cs[:h]) if re.fullmatch(r'\d{1,2}',text(c))), '')
                         if number:round_label='Spiel '+number
-                status=schedule_status(text(cs[-1]),date,time)
+                status=schedule_status(schedule_status_text(tr),date,time)
                 result=score(after(1))
                 row={'round_label':round_label,'date':date,'time':time,'home':home,'away':away,'home_id':team_id(cs[h]),'away_id':team_id(cs[a]),'score':result,'sets':after(2),'games':after(3),'report':report,**status}
                 if status.get('status')=='interrupted':
