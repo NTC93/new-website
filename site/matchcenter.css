@@ -98,3 +98,10 @@
 .match-row.match-cancelled .match-status.delayed{background:#e8e5e2;color:#62584f}
 .match-reschedule{grid-column:1/-1;color:#775619;font-size:12px;font-weight:650;line-height:1.4}
 .match-interim{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+
+/* Neutral scores for open encounters, independent of the status indicator. */
+.match-interim,.mc-report-total.interim,.mc-report-subtotal.interim,.mc-game-sets .mc-set.interim,.mc-game-point.interim{color:#34434a;background:#e8ebed}
+.match-interim{border-radius:4px;padding:3px 7px;margin:4px 0}
+.match-running .match-status.live.has-interim{background:#e8ebed;color:#34434a}
+.match-running .has-interim .match-live-label{color:#17603e}
+.mc-report-subtotal.interim{font-weight:800}
