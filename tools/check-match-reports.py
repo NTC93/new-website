@@ -1,6 +1,6 @@
 """Regression test based on the public nuLiga singles/doubles table structure."""
 from bs4 import BeautifulSoup
-from match_reports import parse_report, fetch_one, report_url
+from match_reports import parse_report, fetch_one, report_url, schedule_status
 import sys
 HTML="""
 <h2>Einzelspiele</h2><table>
@@ -34,6 +34,16 @@ assert groups[1]['games'][0]['ntc']=='Beispiel, Anna / Beispiel, Bea'
 assert groups[1]['games'][0]['opponent']=='Test, Eva / Test, Fiona'
 assert groups[1]['games'][0]['sets']==['6:4','4:6','10:8']
 assert sum(g['point'][0] for sec in groups for g in sec['games'])==6
+# Source label observed in nuLiga club meeting lists: current date is the continuation.
+interrupted=schedule_status('unterbrochen am 14.05. 09:00','2026-09-12','09:00')
+assert interrupted=={'status':'interrupted','original_date':'2026-05-14','original_time':'09:00','rescheduled_date':'2026-09-12','rescheduled_time':'09:00'},interrupted
+postponed=schedule_status('ursprünglich am 28.06. 14:30','2026-08-23','13:00')
+assert postponed['status']=='postponed' and postponed['original_date']=='2026-06-28' and postponed['rescheduled_date']=='2026-08-23'
+assert schedule_status('(unterbrochen und verschoben auf 30.08.2026 09:00)','')['rescheduled_date']=='2026-08-30'
+unfinished=single.replace('6:2','2:1').replace('<td>1:0</td>','<td></td>')
+partial=parse_report(BeautifulSoup('<table><tr><th colspan="10">Einzel</th></tr>'+header+unfinished+'</table>','html.parser'),True)
+assert partial[0]['games'][0]['sets']==['6:4','2:1']
+assert partial[0]['games'][0]['point']==[0,0]
 print('Match report parser regression tests passed, including common-table layout.')
 if '--live' in sys.argv:
     # Known public NTC report, 17 October 2026: 4 singles + 2 doubles, 4:2.
