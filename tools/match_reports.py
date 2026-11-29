@@ -178,6 +178,37 @@ def fetch_one(task):
             return task,{'sections':groups,'updated':datetime.now(ZONE).isoformat(timespec='seconds'),**status},None
         except Exception as exc:error=type(exc).__name__+': '+str(exc)[:650]
     return task,None,error
+def expected_points(m,details=None):
+    """Use explicit competition format first, then completed match report structure."""
+    explicit=m.get('expected_points')
+    if explicit in (3,6,9):return explicit
+    championship=parse_qs(urlsplit(m.get('report') or '').query).get('championship',[''])[0]
+    label=' '.join(str(m.get(k) or '') for k in ('league','team','championship'))+' '+championship
+    if re.search(r'\b2\s*er\b',label,re.I):return 3
+    if re.search(r'\b4\s*er\b|\bwinter\b',label,re.I):return 6
+    if re.search(r'\b6\s*er\b',label,re.I):return 9
+    sections=(details or m.get('details') or {}).get('sections',[])
+    singles=sum(len(sec.get('games',[])) for sec in sections if sec.get('kind')=='Einzel')
+    doubles=sum(len(sec.get('games',[])) for sec in sections if sec.get('kind')=='Doppel')
+    if singles in (2,4,6) and doubles==singles//2:return singles+doubles
+    # Totals 1, 2, 4, 5, 7, 8 cannot be complete in 3/6/9-point tennis formats.
+    return None
+
+def classify_score(m,details=None):
+    score=m.get('score')
+    if not isinstance(score,list) or len(score)!=2:return
+    expected=expected_points(m,details)
+    if expected:m['expected_points']=expected
+    total=sum(score)
+    # Do not infer completion from a nonzero score or merely matching report totals.
+    if m.get('status') in ('interrupted','postponed','in_progress') or (expected is not None and 0<total<expected) or total in (1,2,4,5,7,8):
+        if m.get('status') not in ('interrupted','postponed'):m['status']='in_progress'
+        m['interim_score']=score
+        m['score']=None
+        m.pop('result_first_seen',None)
+    elif m.get('status')!='cancelled' and total in (3,6,9):
+        m['status']='completed'
+
 def enrich(rows,previous=None):
     if previous is None:
         try:previous=json.loads(Path('site/matches-previous.json').read_text(encoding='utf-8')).get('matches',[])
@@ -187,7 +218,9 @@ def enrich(rows,previous=None):
     today=datetime.now(ZONE).date()
     for m in rows:
         url=report_url(m.get('report',''))
-        if not url:continue
+        if not url:
+            classify_score(m)
+            continue
         try:day=datetime.fromisoformat(m['date']).date()
         except (ValueError,TypeError):day=None
         active=m.get('status') in ('interrupted','postponed') or bool(day and today-timedelta(days=2)<=day<=today)
@@ -198,7 +231,9 @@ def enrich(rows,previous=None):
         except (ValueError,TypeError):recent=True
         if prev and prev.get('score')==m.get('score') and not active:
             m['details']=prev['details']
-            if not recent:continue
+            if not recent:
+                classify_score(m,m['details'])
+                continue
         tasks.setdefault(key,[]).append(m)
     with ThreadPoolExecutor(max_workers=2) as pool:
         for key,details,error in pool.map(fetch_one,tasks):
@@ -208,11 +243,12 @@ def enrich(rows,previous=None):
                     if details.get('status') in ('interrupted','postponed','cancelled'):
                         for k in ('status','original_date','original_time','rescheduled_date','rescheduled_time'):
                             if details.get(k):m[k]=details[k]
-                    if m.get('status') in ('interrupted','postponed') or not isinstance(m.get('score'),list):
+                    classify_score(m,details)
+                    if m.get('status') in ('interrupted','postponed','in_progress') or not isinstance(m.get('score'),list):
                         if details.get('sections'):
                             m['details']=details
                             if any(totals) or any(g.get('sets') for sec in details['sections'] for g in sec['games']):
-                                m['interim_score']=totals
+                                if 'interim_score' not in m or sum(totals)>=sum(m['interim_score']):m['interim_score']=totals
                                 if m.get('status') not in ('interrupted','postponed'):m['status']='in_progress'
                         if m.get('status')=='interrupted' and isinstance(m.get('score'),list):m['interim_score']=m['score']
                     elif totals==m['score']:
@@ -220,6 +256,8 @@ def enrich(rows,previous=None):
                     else:
                         print('::warning::Meeting detail totals mismatch:',parse_qs(urlsplit(key[0]).query).get('meeting'),'imported',totals,'expected',m['score'],flush=True)
                         if not m.get('details'):m['details_status']='unavailable'
-                elif not m.get('details'):m['details_status']='unavailable'
+                else:
+                    classify_score(m,m.get('details'))
+                    if not m.get('details'):m['details_status']='unavailable'
             if error:print('::warning::Meeting detail unavailable:',parse_qs(urlsplit(key[0]).query).get('meeting'),error,flush=True)
     print('Public meeting details:',sum(bool(m.get('details',{}).get('sections')) for m in rows),'of',sum(isinstance(m.get('score'),list) for m in rows),'scored matches',flush=True)
