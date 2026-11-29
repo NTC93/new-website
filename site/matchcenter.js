@@ -75,7 +75,8 @@ function makeDialog(){
 function showReport(m,trigger){
  if(!reportDialog)reportDialog=makeDialog();
  const content=reportDialog.querySelector('.mc-report-content');content.replaceChildren();
- const meta=el('div','mc-report-meta',[String(m.date||'').split('-').reverse().join('.'),m.time?m.time+' Uhr':'',m.league,m.home?'Heimspiel':'Auswärtsspiel'].filter(Boolean).join(' · '));
+ const scheduled=scheduledMatch(m);
+ const meta=el('div','mc-report-meta',[germanDate(scheduled.date),scheduled.time?scheduled.time+' Uhr':'',m.league,m.home?'Heimspiel':'Auswärtsspiel'].filter(Boolean).join(' · '));
  const scoreboard=el('div','mc-report-scoreboard');
  const our=el('div','mc-report-team ntc');our.append(el('small','',m.home?'Heim · NTC 93':'Auswärts · NTC 93'),el('strong','',m.team));
  const other=el('div','mc-report-team opponent');other.append(el('small','',m.home?'Auswärts':'Heim'),el('strong','',m.opponent));
@@ -156,7 +157,7 @@ function display(){
  const limit=Math.max(5,running.length+delayed.length);
  for(const [target,rows,isResult] of [['[data-results]',results,true],['[data-fixtures]',[...running,...upcoming,...delayed],false]]){
   const box=q(target);if(!box)continue;
-  const visible=full?rows:rows.slice(0,limit);
+  const visible=full?rows:isResult?rows.slice(0,limit):[...running,...upcoming.slice(0,Math.max(0,limit-running.length-delayed.length)),...delayed];
   const fragment=document.createDocumentFragment();
   for(const x of visible)fragment.append(row(x.match,x.status,now));
   if(!visible.length)fragment.append(el('p','match-empty',isResult?'Keine Ergebnisse vorhanden.':'Keine weiteren kommenden Begegnungen im aktuellen Zeitraum.'));
