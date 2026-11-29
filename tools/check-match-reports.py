@@ -1,6 +1,6 @@
 """Regression test based on the public nuLiga singles/doubles table structure."""
 from bs4 import BeautifulSoup
-from match_reports import parse_report, fetch_one, report_url, schedule_status, classify_score
+from match_reports import parse_report, fetch_one, report_url, schedule_status, classify_score, schedule_status_text
 import sys
 HTML="""
 <h2>Einzelspiele</h2><table>
@@ -48,12 +48,15 @@ assert partial[0]['games'][0]['point']==[0,0]
 for points,expected in (([3,2],6),([2,3],6),([3,0],6),([0,2],3),([4,2],9)):
     meeting={'score':points,'expected_points':expected,'result_first_seen':'old'}
     classify_score(meeting)
-    assert meeting['score'] is None and meeting['interim_score']==points and meeting['status']=='in_progress',meeting
+    assert meeting['score'] is None and meeting['interim_score']==points and meeting['status']=='partial',meeting
     assert 'result_first_seen' not in meeting
 for points,expected in (([4,2],6),([3,3],6),([2,1],3),([5,4],9)):
     meeting={'score':points,'expected_points':expected}
     classify_score(meeting)
     assert meeting['score']==points and meeting['status']=='completed',meeting
+# An explicit abandonment marker may be attached to a date cell or icon.
+row=BeautifulSoup('<tr><td>28.11.2026</td><td><img alt="abgebrochen am 28.11.2026" src="status.gif"></td><td>3:2</td></tr>','html.parser').tr
+assert schedule_status(schedule_status_text(row),'2026-11-28','10:00')['status']=='interrupted'
 print('Match report parser regression tests passed, including common-table layout.')
 if '--live' in sys.argv:
     # Known public NTC report, 17 October 2026: 4 singles + 2 doubles, 4:2.
