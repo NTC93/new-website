@@ -594,19 +594,27 @@ if footlinks and not footlinks.find('a',href='/anfahrt/'):
     else: footlinks.insert(0,a)
 if footlinks:
     for a in list(footlinks.select('a[href^="mailto:"]')):a.decompose()
-    if not footlinks.find('a',href='/anfahrt/#kontaktformular'):
-        a=source.new_tag('a',href='/anfahrt/#kontaktformular');a.string='Kontaktformular';footlinks.insert(1,a)
-if footlinks and not footlinks.find('a',href='/admin/'):
-    admin_link=source.new_tag('a',href='/admin/',attrs={'class':'foot-admin-link'})
-    admin_link.string='Adminbereich'
-    footlinks.append(admin_link)
-# Use the approved MW monogram, never a typeset substitute.
-if source.footer and not source.select_one('.ntc-mw-credit'):
-    credit=source.new_tag('div',attrs={'class':'ntc-mw-credit-row'})
+    for a in list(footlinks.select('a[href="/anfahrt/#kontaktformular"]')):a.decompose()
+    admin_link=footlinks.find('a',href='/admin/')
+    if not admin_link:
+        admin_link=source.new_tag('a',href='/admin/',attrs={'class':'foot-admin-link'})
+        footlinks.append(admin_link)
+    admin_link.string='Admin'
+# Integrate the approved MW signature directly into the existing footer.
+foot=source.select_one('footer .foot')
+if foot and not foot.select_one('.ntc-mw-credit'):
     a=source.new_tag('a',href='https://wiedeck.de/',attrs={'class':'ntc-mw-credit','target':'_blank','rel':'noopener noreferrer','aria-label':'Webdesign & Entwicklung · MW – wiedeck.de'})
     label=source.new_tag('span');label.string='Webdesign & Entwicklung'
     mark=source.new_tag('img',src='/media/mw-monogram-dark-v2.png',alt='MW',width='331',height='120',attrs={'loading':'lazy','decoding':'async'})
-    a.append(label);a.append(mark);credit.append(a);source.footer.append(credit)
+    a.append(label);a.append(mark);foot.append(a)
+source.head.style.append("""
+footer .foot{gap:20px;flex-wrap:wrap}
+footer .foot>p{flex:0 1 auto}
+footer .foot>.footlinks{flex:1 1 auto;justify-content:center;align-items:center;gap:12px 18px}
+footer .foot>.ntc-mw-credit{flex:0 0 auto;margin-left:auto}
+@media(max-width:900px){footer .foot>.footlinks{justify-content:flex-start}footer .foot>.ntc-mw-credit{margin-left:0}}
+@media(max-width:600px){footer .foot{gap:13px}footer .foot>.footlinks{gap:10px 15px}}
+""")
 foot_address=source.select_one('.foot p')
 if foot_address:
     for text_node in list(foot_address.find_all(string=True)):
