@@ -166,9 +166,12 @@ function display(){
  const team=q('[data-team]')?.value||'',matches=data.matches.filter(m=>(mode!=='home'||m.home)&&(!team||m.team===team));
  const rows=matches.map(m=>({match:m,status:state(m,now,today)}));
  const order=(a,b)=>{const x=scheduledMatch(a.match),y=scheduledMatch(b.match);return (x.date+(x.time||'')).localeCompare(y.date+(y.time||''))};
- const results=rows.filter(x=>x.status==='scored'||x.status==='ended'||x.status==='cancelled').sort((a,b)=>{const aNew=isNew(a.match,now),bNew=isNew(b.match,now);if(aNew!==bNew)return bNew-aNew;if(aNew&&bNew){const delta=Date.parse(b.match.result_first_seen)-Date.parse(a.match.result_first_seen);if(delta)return delta}return order(b,a)});
+ // Partial results belong to the result column until a confirmed continuation
+ // becomes an upcoming fixture. Never list the same encounter in both columns.
+ const waitingResult=x=>x.status==='partial'||x.status==='interrupted'||(x.status==='postponed'&&Array.isArray(x.match.interim_score));
+ const results=rows.filter(x=>x.status==='scored'||x.status==='ended'||x.status==='cancelled'||waitingResult(x)).sort((a,b)=>{const aNew=isNew(a.match,now),bNew=isNew(b.match,now);if(aNew!==bNew)return bNew-aNew;if(aNew&&bNew){const delta=Date.parse(b.match.result_first_seen)-Date.parse(a.match.result_first_seen);if(delta)return delta}return order(b,a)});
  const running=rows.filter(x=>x.status==='running').sort(order);
- const delayed=rows.filter(x=>x.status==='interrupted'||x.status==='postponed'||x.status==='partial').sort(order);
+ const delayed=rows.filter(x=>x.status==='postponed'&&!waitingResult(x)).sort(order);
  const upcoming=rows.filter(x=>x.status==='upcoming').sort(order);
  const fixturesBox=q('[data-fixtures]');
  const oldLive=q('[data-live-fixtures]');if(oldLive)oldLive.remove();
