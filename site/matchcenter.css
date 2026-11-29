@@ -110,3 +110,28 @@
 .match-history{grid-column:1/-1;color:#64726c;font-size:11px;font-weight:450;line-height:1.35}
 .match-time .match-interim{font-size:16px;line-height:1.2;color:#34434a;background:#e8ebed}
 .match-time .match-interim-label{display:block;color:#64726c;font-size:10px;font-weight:500}
+
+/* Match history and interim data must never enlarge an individual fixture. */
+.matchcenter .match-row{box-sizing:border-box;height:64px;min-height:64px;max-height:64px;padding:4px 0;gap:8px;overflow:hidden}
+.matchcenter.match-full .match-row,.match-full .matchcenter .match-row{height:72px;min-height:72px;max-height:72px}
+.matchcenter .match-info{flex:1 1 0;min-width:0;row-gap:1px;grid-template-columns:minmax(0,max-content) minmax(0,1fr);align-content:center}
+.matchcenter .match-meta{min-width:0;flex-wrap:nowrap;gap:5px;line-height:15px;white-space:nowrap;overflow:hidden}
+.matchcenter .match-date,.matchcenter .match-location,.matchcenter .match-new-tag{flex:none}
+.matchcenter .match-league{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.matchcenter .match-location:before,.matchcenter .match-league:before{margin-right:5px}
+.matchcenter .match-team,.matchcenter .match-opponent,.matchcenter .match-history{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.matchcenter .match-team,.matchcenter .match-opponent{line-height:17px}
+.matchcenter .match-history{line-height:12px}
+.matchcenter .match-time,.matchcenter .match-status{flex:0 0 auto;padding:2px 5px;line-height:1.15}
+.matchcenter .match-time strong{line-height:18px}
+.matchcenter .match-interim{font-size:15px;line-height:16px;padding:1px 5px;margin:1px 0}
+.matchcenter .match-interim-label,.matchcenter .match-status small{font-size:10px;line-height:11px}
+.match-full .match-info,.matchcenter.match-full .match-info{grid-template-columns:minmax(0,1fr)}
+@media(max-width:720px){
+ .matchcenter .match-info{grid-template-columns:minmax(0,1fr)}
+ .matchcenter .match-meta{font-size:11px;line-height:13px}
+ .matchcenter .match-meta .match-date{font-size:12px}
+ .matchcenter .match-team,.matchcenter .match-opponent{line-height:14px}
+ .matchcenter .match-history{font-size:10px;line-height:11px}
+ .matchcenter .match-info{row-gap:1px}
+}
