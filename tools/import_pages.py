@@ -812,6 +812,114 @@ def news_picture_layout(clean,featured,photos,title):
     lead=('<figure class="article-featured"><img src="'+E(featured)+'" alt="'+E(lead_alt)+'" fetchpriority="high" decoding="async"></figure>') if featured else ''
     return lead,str(clean),gallery
 
+# Youth pages have their own editorial system, while retaining the shared NTC header/footer.
+head.style.append("""
+.youth-page{--youth-accent:#d9ce42}.youth-heading .detail-mast{border-left:0;border-bottom:4px solid #e4d84d;border-radius:12px;background:#e8f2e9;min-height:220px}.youth-heading .detail-mast.has-photo{grid-template-columns:1fr 1.15fr}.youth-heading .detail-photo{max-height:350px;min-height:270px;object-fit:cover}.youth-heading .detail-mast-copy{padding:clamp(24px,4vw,48px)}.youth-heading .detail-mast h1{font-size:clamp(30px,4.2vw,52px)}.youth-heading .detail-kicker{color:#17665b}
+.youth-stories{display:grid;gap:20px;margin-bottom:32px}.youth-story{padding:clamp(20px,3vw,34px);background:#fff;border:1px solid #dce5df;border-radius:10px;overflow:hidden}.youth-story:nth-child(even){background:#f4f8f3}.youth-story h2{margin:0 0 15px;font-size:clamp(22px,2.7vw,32px);line-height:1.2;color:#144a43}.youth-story p:last-child{margin-bottom:0}.youth-story ul,.youth-story ol{padding-left:22px;margin:12px 0}.youth-story li{margin:7px 0}.youth-story li::marker{color:#14705f}.youth-split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:clamp(18px,3vw,35px)}.youth-reverse .youth-section-copy{order:2}.youth-media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;align-items:start}.youth-media-grid>img,.youth-media-grid img{display:block;width:100%;height:auto;max-height:340px;object-fit:contain;background:#eef3ed;border-radius:7px;margin:0}.youth-media-grid a,.youth-media-grid figure{display:block;margin:0}.youth-media-grid figure figcaption{padding:6px 0;font-size:12px}.youth-story .download-link{display:inline-block;background:#e5efe7;padding:8px 12px;border-radius:5px;font-weight:650}
+.youth-links-section{margin:30px 0}.youth-links-section>h2{font-size:clamp(21px,2.5vw,29px);margin:0 0 14px;letter-spacing:-.03em}.youth-link-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.youth-link-card{min-width:0;background:#f0f6ee;border:1px solid #d8e6d9;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;transition:background .18s,transform .18s}.youth-link-card:hover{background:#e2eee3;transform:translateY(-2px)}.youth-link-card .youth-card-photo{width:100%;height:145px;object-fit:cover;display:block;margin:0}.youth-link-card>div{padding:17px;position:relative;flex:1}.youth-link-card h3{margin:0 24px 6px 0;font-size:18px;line-height:1.25;color:#174e45}.youth-link-card p{margin:0 20px 0 0;font-size:13px;color:#51665e;line-height:1.45}.youth-link-card span{position:absolute;right:15px;top:17px;color:#14705f;font-size:20px}.youth-more{margin:30px 0;border:1px solid #dce5df;border-radius:8px;padding:17px}.youth-more summary{cursor:pointer;font-size:15px;font-weight:750;color:#17665b}.youth-contact{margin-top:32px;background:#e9f2e9;padding:clamp(20px,3vw,34px);border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:22px}.youth-contact h2{margin:0 0 8px;font-size:25px}.youth-contact p{margin:0;color:#51665e;font-size:14px}.youth-contact .detail-actions{margin:0;flex-shrink:0}.youth-team-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+@media(max-width:980px){.youth-link-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.youth-contact{align-items:flex-start;flex-direction:column}}@media(max-width:680px){.youth-heading .detail-mast.has-photo,.youth-split{grid-template-columns:1fr}.youth-heading .detail-photo{min-height:0;max-height:230px}.youth-reverse .youth-section-copy{order:0}.youth-link-grid{grid-template-columns:1fr}.youth-link-card .youth-card-photo{height:170px}.youth-story{padding:18px}.youth-contact .detail-actions{flex-shrink:1}.youth-media-grid{gap:8px}}
+""")
+YOUTH_GROUPS=[
+    ('Training',[('Trainingskonzept','/trainingskonzept/','Unser Trainingsangebot im Überblick'),('Teamsporttraining','/teamsporttraining/','Gemeinsam trainieren und im Team spielen'),('Breitensporttraining','/breitensporttraining/','Tennis mit Freude und Bewegung'),('Minitennis','/minitennis/','Die ersten Schritte auf dem Tennisplatz')]),
+    ('Mannschaftssport',[('Jugendteams','/jugendteams/','Aktuelle Mannschaften, Spielpläne und Tabellen'),('Juniorinnen 15-18','/juniorinnen-15-18/','Juniorinnen'),('Junioren 15-18','/junioren-15-18/','Junioren'),('Mixed Teams 10-12','/mixed-teams-10-12/','Gemeinsam im Wettkampf')]),
+    ('Erlebnisse & Entwicklung',[('Feriencamps','/feriencamps/','Tennis in den Schulferien'),('Turniere','/turniere/','Wettkampferfahrung sammeln'),('Konditionstraining','/konditionstraining/','Fitness und Bewegung'),('Workshops','/workshops/','Gemeinsam Neues lernen'),('Matchpraxis','/matchpraxis/','Das Gelernte im Spiel umsetzen'),('Jugend trainiert für Olympia','/jugend-trainiert-fuer-olympia/','Schulsport und Tennis'),('Interne Rangliste','/interne-rangliste/','Sportliche Entwicklung'),('Förderungskonzept','/foerderungskonzept/','Unterstützung für den Nachwuchs')])
+]
+def youth_target(label,fallback):
+    found=matching_link(home,label)
+    if found in local:return found
+    # Prefer the stable portal route for current team data.
+    return fallback if fallback in local else ''
+YOUTH_ROUTES={'/jugend/','/jugend-angebote/','/jugendteams/'}
+for heading,entries in YOUTH_GROUPS:
+    for label,fallback,desc in entries:
+        target=youth_target(label,fallback)
+        if target:YOUTH_ROUTES.add(target)
+for group,paths in groups.items():
+    if group.strip().casefold()=='jugend':YOUTH_ROUTES.update(paths)
+def youth_links(path,overview=False):
+    sections=[]
+    for group,entries in YOUTH_GROUPS:
+        cards=[]
+        for label,fallback,desc in entries:
+            target=youth_target(label,fallback)
+            if not target or target==path:continue
+            if not overview and group!='Training' and path in ('/minitennis/','/trainingskonzept/','/breitensporttraining/','/teamsporttraining/'):continue
+            image=''
+            if overview and target in loaded and loaded[target][1] is not None:
+                image=first_photo(loaded[target][1],loaded[target][2])
+            cards.append('<a class="youth-link-card" href="'+E(target)+'">'+(photo(image,'','youth-card-photo') if image else '')+'<div><h3>'+E(label)+'</h3><p>'+E(desc)+'</p><span aria-hidden="true">→</span></div></a>')
+        if cards:
+            sections.append('<section class="youth-links-section"><h2>'+E(group)+'</h2><div class="youth-link-grid">'+''.join(cards)+'</div></section>')
+    return '<div class="youth-links">'+''.join(sections)+'</div>'
+
+def youth_content_blocks(clean):
+    # Flatten only layout wrappers. Keep the semantic elements, their ordering,
+    # links, lists, table structure, captions and original text intact.
+    from bs4 import Tag,NavigableString
+    for wrapper in list(clean.find_all(['div','section','article'])):
+        if wrapper.name and not wrapper.get('id') and not wrapper.find_parent(['li','figure','table','blockquote','details','a','p']):
+            wrapper.unwrap()
+    blocks=[];current=[]
+    for node in list(clean.contents):
+        if isinstance(node,NavigableString):
+            if not node.strip():continue
+            p=clean.new_tag('p');p.string=str(node).strip();node=p
+        if not isinstance(node,Tag):continue
+        if node.name in ('h2','h3','h4','h5','h6') and current:
+            blocks.append(current);current=[]
+        current.append(node)
+    if current:blocks.append(current)
+    rendered=[]
+    for index,block in enumerate(blocks):
+        heading=''
+        if block and block[0].name in ('h2','h3','h4','h5','h6'):
+            h=block[0];h.name='h2';heading=str(h);block=block[1:]
+        media=[];text=[]
+        for tag in block:
+            # Image-only wrappers (including linked images) become a photo gallery.
+            # Never pull a picture out of an inline paragraph or strip its link.
+            if (tag.name=='img' or (tag.find('img') and not tag.get_text(strip=True)) or tag.name=='figure'):
+                media.append(str(tag))
+            else:text.append(str(tag))
+        if not heading and not text and not media:continue
+        if media and text:
+            inner='<div class="youth-section-copy">'+heading+''.join(text)+'</div><div class="youth-media-grid">'+''.join(media)+'</div>'
+            rendered.append('<section class="youth-story content youth-split'+(' youth-reverse' if index%2 else '')+'">'+inner+'</section>')
+        elif media:
+            rendered.append('<section class="youth-story content">'+heading+'<div class="youth-media-grid">'+''.join(media)+'</div></section>')
+        else:
+            rendered.append('<section class="youth-story content">'+heading+''.join(text)+'</section>')
+    return '<div class="youth-stories">'+''.join(rendered)+'</div>'
+
+def youth_layout(path,title,clean,node,url):
+    overview=path in ('/jugend/','/jugend-angebote/')
+    label='Jugend & Nachwuchs' if path=='/jugend/' else title
+    subtitle={
+      '/jugend/':'Tennis lernen, gemeinsam wachsen und den Sport erleben.',
+      '/trainingskonzept/':'Vom Einstieg bis zum leistungsorientierten Mannschaftstraining.',
+      '/minitennis/':'Mit Spiel und Spaß die ersten Schritte auf dem Tennisplatz.',
+      '/feriencamps/':'Gemeinsam Tennis spielen und die Ferien aktiv erleben.',
+      '/foerderungskonzept/':'Sportliche und persönliche Entwicklung des Nachwuchses unterstützen.',
+    }.get(path,'Entdecke die Angebote und Möglichkeiten für unseren Nachwuchs.')
+    crumb='<div class="breadcrumbs"><a href="/">Startseite</a> › '+('<span>Jugend</span>' if path=='/jugend/' else '<a href="/jugend/">Jugend</a> › '+E(title))+'</div>'
+    hero=''
+    for im in clean.find_all('img'):
+        src=im.get('src','')
+        if not src or re.search(r'logo|icon|avatar|placeholder|wappen',src,re.I):continue
+        if im.find_parent(['a','figure','table','li']):continue
+        hero=src
+        im.decompose()
+        break
+    actions=link_button('Zum Jugendtraining','/trainingskonzept/') if path=='/jugend/' and '/trainingskonzept/' in local else link_button('Jugend im Überblick','/jugend/',True)
+    intro='<div class="youth-heading">'+masthead(label,'NTC Jugend',subtitle,hero,actions)+'</div>'
+    # Preserve the actual youth content, not just the old page navigation.
+    content=youth_content_blocks(clean)
+    extras=youth_links(path,overview)
+    if not overview:
+        extras='<details class="youth-more"><summary>Weitere Jugendangebote entdecken</summary>'+extras+'</details>'
+    contact='<section class="youth-contact"><div><div class="detail-kicker">Dein Kontakt zum NTC</div><h2>Fragen zum Jugendtraining?</h2><p>Unser Trainerteam und die Jugendverantwortlichen helfen gerne weiter.</p></div><div class="detail-actions">'+link_button('Trainerteam','/trainer/',True)+link_button('Kontakt aufnehmen','/anfahrt/')+'</div></section>'
+    return '<div class="youth-page">'+crumb+intro+content+extras+contact+'</div>'
+
 def layout_detail(path,title,node,url,body,sidebar,original):
     clean=article_body(body,title)
     area=title
@@ -821,6 +929,7 @@ def layout_detail(path,title,node,url,body,sidebar,original):
     crumb='<div class="breadcrumbs"><a href="/">Startseite</a> <span aria-hidden="true">›</span> '+E(title)+'</div>'
     for a in clean.find_all('a',href=True):
         if a['href'].startswith('/'): a['href']=href_for(a['href'])
+    if path in YOUTH_ROUTES:return youth_layout(path,title,clean,node,url)+original
     # Main landing pages receive purpose-built overview layouts.
     if path in ('/ueber-uns/','/verein/'):
         top=masthead('Unser Verein','Neuenhagener TC 93','Tennis, Gemeinschaft und Vereinsleben seit 1993.','/media/anlage.jpg',link_button('Vorstand','/vorstand/')+link_button('Mitgliedschaft','/mitglieder/',True))
@@ -1147,7 +1256,8 @@ team_routes={'/mannschaften/':('Mannschaften',''),'/damen/':('Damen','Damen'),'/
 for route_path,(title,category) in team_routes.items():
     detail=route_path=='/mannschaften/team/'
     h=copy.deepcopy(teamhead);h.title.string=title+' | NTC 93'
-    intro='' if detail else masthead(title,'Mannschaftsspielbetrieb','Alle Mannschaften, Tabellenplätze und Spielpläne nach Saison. Die Daten stammen direkt aus nuLiga / TVBB.')
+    intro='' if detail else masthead(title,'NTC Jugend' if category=='Jugend' else 'Mannschaftsspielbetrieb','Unsere Nachwuchsteams im Wettkampf – Begegnungen, Ergebnisse und Tabellen nach Saison.' if category=='Jugend' else 'Alle Mannschaften, Tabellenplätze und Spielpläne nach Saison. Die Daten stammen direkt aus nuLiga / TVBB.')
+    if category=='Jugend':intro='<div class="youth-heading">'+intro+'</div><div class="youth-team-nav">'+link_button('Jugend im Überblick','/jugend/',True)+link_button('Trainingskonzept','/trainingskonzept/',True)+'</div>'
     if category:intro+='<p><a class="detail-textlink" href="/mannschaften/">← Alle Mannschaften</a></p>'
     crumb='<div class="breadcrumbs"><a href="/">Startseite</a> › <a href="/mannschaften/">Mannschaften</a>'+(' › '+E(title) if route_path!='/mannschaften/' else '')+'</div>'
     content=crumb+intro+'<div class="team-portal" data-team-portal="'+('detail' if detail else 'overview')+'" data-category="'+E(category)+'"><p class="tp-empty">Mannschaftsdaten werden geladen …</p><noscript><a href="https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/clubTeams?club=36381" target="_blank" rel="noopener noreferrer">Mannschaften bei nuLiga ↗</a></noscript></div>'
