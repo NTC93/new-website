@@ -37,7 +37,7 @@
  async function article(){const root=$('#cms-article');if(!root)return;const slug=new URLSearchParams(location.search).get('slug');const kind=new URLSearchParams(location.search).get('kind')==='pages'?'pages':'news';const row=(await items(kind==='pages'?'managed':'news')).find(x=>x.slug===slug&&(kind!=='pages'||x.kind==='pages'&&x.state!=='archived'));root.replaceChildren();if(!row){root.append(make('h1','','Nachricht nicht verfügbar'),make('p','','Die Meldung wurde nicht veröffentlicht oder ist nicht mehr verfügbar.'));return}
  document.title=row.title+' | NTC 93';const dateEl=make('p','article-date',date(row.publish_at));const title=make('h1','pagetitle',row.title);root.append(dateEl,title);const lead=make('p','cms-lead',row.data.teaser||'');if(row.data.teaser)root.append(lead);const photo=img(row.data.image,'cms-article-image',row.title);if(photo)root.append(photo);const body=make('div','content');rich(body,row.data);root.append(body);gallery(root,row.data)}
  async function sponsors(){const box=$('.sponsor-grid')||$('.sponsor-track');if(!box)return;const list=await items('sponsors');for(const item of list){const image=img(item.data.image,'',item.title);if(!image)continue;if([...box.querySelectorAll('img')].some(x=>x.src===image.src))continue;const link=safe(item.data.link);const el=make(link?'a':'div','sponsor-logo');if(link)el.href=link;el.append(image);box.append(el)}}
- async function notices(){const list=await items('notices');if(!list.length)return;const main=$('main');if(!main)return;const box=make('section','cms-notices');box.setAttribute('aria-label','Aktuelle Hinweise');for(const item of list){const el=make('div','cms-notice');el.append(make('strong','',item.title));const photo=img(item.data.image,'cms-notice-image',item.title);if(photo)el.append(photo);const copy=make('div','cms-rich');rich(copy,item.data);el.append(copy);const link=safe(item.data.link);if(link){const a=make('a','','Weitere Informationen ↗');a.href=link;el.append(a)}box.append(el)}main.prepend(box)}
+ async function notices(){const list=await items('notices');if(!list.length)return;const main=$('main');if(!main)return;const box=make('section','cms-notices');box.setAttribute('aria-label','Aktuelle Hinweise');for(const item of list){const el=make('div','cms-notice');el.append(make('strong','',item.title));const photo=img(item.data.image,'cms-notice-image',item.title);if(photo)el.append(photo);const copy=make('div','cms-rich');rich(copy,item.data);el.append(copy);const link=safe(item.data.link);if(link){const a=make('a','','Weitere Informationen ↗');a.href=link;el.append(a)}box.append(el)}const target=$('#ntc-info-notices');if(target)target.replaceChildren(box);else main.prepend(box)}
 
  async function events(){
   const target=$('[data-club-events]');if(!target)return;
@@ -144,7 +144,7 @@
     }
    }
    if(item.kind==='pages'&&d.source_path&&sourcePath===path&&main){
-    const special=path==='/'||['/news/','/termine/','/matchcenter/','/anfahrt/','/sponsoren/','/vorstand/','/trainer/','/mannschaften/','/damen/','/herren/','/seniorinnen/','/senioren/','/jugendteams/','/mixed-doppel/','/termine/detail/','/redaktion/'].includes(path)||path.startsWith('/mannschaften/team/');
+    const special=path==='/'||['/ntc-informationen/','/news/','/termine/','/matchcenter/','/anfahrt/','/sponsoren/','/vorstand/','/trainer/','/mannschaften/','/damen/','/herren/','/seniorinnen/','/senioren/','/jugendteams/','/mixed-doppel/','/termine/detail/','/redaktion/'].includes(path)||path.startsWith('/mannschaften/team/');
     if(special){if(!archived)main.append(managedBody(item));continue}
     const crumbs=main.querySelector('.breadcrumbs');
     if(archived){main.replaceChildren(make('h1','pagetitle','Seite nicht verfügbar'));continue}
@@ -198,5 +198,5 @@
   document.dispatchEvent(new CustomEvent('ntc-cms-slides',{detail:list.filter(x=>x.kind==='slides')}));
  }
  if(path==='/termine/detail/')eventDetail();
- if(path==='/redaktion/')article();if(path==='/')notices();if(path==='/'||path==='/termine/')events();Promise.all([path==='/'||path==='/news/'?news():null,path==='/'||path==='/sponsoren/'?sponsors():null]).finally(managed);
+ if(path==='/redaktion/')article();if(path==='/'||path==='/ntc-informationen/')notices();if(path==='/'||path==='/termine/')events();Promise.all([path==='/'||path==='/news/'?news():null,path==='/'||path==='/sponsoren/'?sponsors():null]).finally(managed);
 })();
