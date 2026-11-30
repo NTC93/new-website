@@ -20,3 +20,5 @@
 .media-select-item:hover,.media-select-item:focus-visible{border-color:var(--green);background:#e8f0ea}.media-select-item img{width:100%;height:90px;object-fit:contain}.media-file-icon{display:grid;place-items:center;min-height:80px;color:var(--green)}
 .revision-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:10px 0}.revision-row button{font-size:12px}
 @media(max-width:600px){.editor-upload{grid-template-columns:1fr}.rich-editor{padding:12px;min-height:250px}.media-dialog{padding:12px}.media-select-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.registration-settings{border:1px solid #d5e4d9;border-radius:8px;padding:18px;margin:18px 0;background:#f3f8f3}.registration-settings legend{font-weight:750;color:#006668}.reg-check{display:flex!important;align-items:center;gap:8px}.reg-check input[type=checkbox]{width:auto!important;margin:0}.reg-count{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;color:#006668}.reg-table{overflow-x:auto}.reg-table td{overflow-wrap:anywhere}

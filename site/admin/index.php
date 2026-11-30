@@ -164,6 +164,7 @@ function strong_password(string $s):bool{return strlen($s)>=14 && strlen($s)<=20
 function valid_login(string $s):bool{return preg_match('/^[a-zA-Z0-9._@+-]{3,100}$/D',$s)===1;}
 function safe_url(string $s):bool{return $s==='' || (str_starts_with($s,'/')&&!str_starts_with($s,'//')&&!str_contains($s,'\\')&&!preg_match('/[\x00-\x20]/',$s)) || (filter_var($s,FILTER_VALIDATE_URL)!==false && in_array(parse_url($s,PHP_URL_SCHEME),['http','https'],true));}
 require_once __DIR__.'/editor.php';
+require_once __DIR__.'/registrations.php';
 function shell(string $title,string $content,?array $u=null): never {global $types;
  header('Content-Type: text/html; charset=utf-8');
  echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.e($title).' | NTC Redaktion</title><link rel="stylesheet" href="/admin/admin.css"><script src="/admin/editor.js" defer></script></head><body>';
@@ -219,6 +220,22 @@ if($admin && $_SERVER['REQUEST_METHOD']==='GET' && is_file(__DIR__.'/import-cont
 
 if($action==='logout'){$_SESSION=[];session_destroy();redirect();}
 $area=(string)($_GET['area']??'');$id=(int)($_GET['id']??0);
+if($publish&&($area==='events'||$area==='registrations'||$action==='registration_delete'||($action==='save'&&($_POST['kind']??'')==='events'))){try{reg_schema($db);}catch(Throwable $ex){stop(503,'Terminanmeldung vorübergehend nicht verfügbar.');}}
+if($area==='registrations'||$action==='registration_delete'){
+ if(!$publish)stop(403,'Keine Berechtigung.');
+ $event=$action==='registration_delete'?(int)($_POST['event_id']??0):$id;
+ $ev=run("SELECT id,title,state FROM cms_entries WHERE id=? AND kind='events'",[$event])->fetch();
+ if(!$ev||!($reg=reg_get($event)))stop(404,'Anmeldung nicht gefunden.');
+ if($action==='registration_delete'){
+  if(($_POST['confirm']??'')!=='1')stop(400,'Löschen bitte bestätigen.');
+  run('DELETE FROM cms_event_participants WHERE event_id=? AND id=?',[$event,(int)($_POST['participant']??0)]);
+  audit($uid,'Terminanmeldung gelöscht','Termin-ID '.$event);redirect('?area=registrations&id='.$event);
+ }
+ $body='<a class="back" href="?area=events&amp;id='.$event.'">← Zum Termin</a>'.reg_panel($event,$reg,$ev['state']).'<section class="panel"><h2>Teilnehmerliste</h2><div class="reg-table"><table><thead><tr><th>Name</th><th>E-Mail</th><th>Bemerkung</th><th>Anmeldung am</th><th>Verwaltung</th></tr></thead><tbody>';
+ foreach(run('SELECT id,name,email,note,created_at FROM cms_event_participants WHERE event_id=? ORDER BY created_at,id',[$event]) as $p)$body.='<tr><td>'.e($p['name']).'</td><td>'.e($p['email']).'</td><td>'.nl2br(e($p['note'])).'</td><td>'.e($p['created_at']).'</td><td><form method="post">'.csrf().'<input type="hidden" name="action" value="registration_delete"><input type="hidden" name="event_id" value="'.$event.'"><input type="hidden" name="participant" value="'.(int)$p['id'].'"><label class="reg-check"><input type="checkbox" name="confirm" value="1" required> Bestätigen</label><button class="secondary">Löschen</button></form></td></tr>';
+ $body.='</tbody></table></div><p class="muted">Personenbezogene Daten nur zur Terminorganisation verwenden und löschen, sobald sie nicht mehr benötigt werden.</p></section>';
+ shell('Anmeldungen: '.$ev['title'],$body,$u);
+}
 if(in_array($area,['users','log','settings','menus','contact'],true)&&!$admin)stop(403,'Keine Berechtigung.');
 if($action==='contact_save'&&!$admin)stop(403,'Keine Berechtigung.');
 if($area==='contact'||$action==='contact_save'){
@@ -322,9 +339,10 @@ if($action==='save' || $action==='archive'){
    if(!$old){run("INSERT INTO cms_entries(kind,slug,title,data,state,published_data,published_title,publish_at,position,owner_id,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?)",[$kind,$slug,$title,$payload,$doPublish?'published':'draft',$doPublish?$payload:null,$doPublish?$title:null,$when,$position,$uid,$uid]);$eid=(int)$db->lastInsertId();}
    elseif($doPublish){run("UPDATE cms_entries SET slug=?,title=?,data=?,state='published',published_data=?,published_title=?,publish_at=?,position=?,updated_by=? WHERE id=?",[$slug,$title,$payload,$payload,$title,$when,$position,$uid,$eid]);}
    else{run("UPDATE cms_entries SET slug=?,title=?,data=?,state=IF(state='archived','archived','draft'),position=?,updated_by=? WHERE id=?",[$slug,$title,$payload,$position,$uid,$eid]);}
-   audit($uid,$doPublish?'veröffentlicht':'gespeichert',$title);
+   if($kind==='events'&&$publish&&($_POST['reg_present']??'')==='1')reg_save($eid,($_POST['reg_enabled']??'')==='1',is_string($_POST['reg_deadline']??null)?$_POST['reg_deadline']:'');
+    audit($uid,$doPublish?'veröffentlicht':'gespeichert',$title);
   }
-  $db->commit();redirect('?area='.rawurlencode($kind));
+  $db->commit();redirect('?area='.rawurlencode($kind).($kind==='events'&&$action==='save'?'&id='.$eid:''));
  }catch(Throwable $ex){$db->rollBack();$err=$ex instanceof RuntimeException&&!($ex instanceof PDOException)?$ex->getMessage():'Speichern fehlgeschlagen (z. B. doppeltes URL-Kürzel).';$area=$kind;$id=$eid;}
 }
 if($action==='media_edit'&&$publish){
@@ -395,11 +413,13 @@ if(isset($types[$area])){
   }
   $form='<a class="back" href="?area='.e($area).'">← Zur Übersicht</a><form method="post" class="panel">'.csrf().'<input type="hidden" name="action" value="save"><input type="hidden" name="kind" value="'.e($area).'"><input type="hidden" name="id" value="'.(int)($record['id']??0).'"><label>Titel<input name="title" value="'.e($record['title']??'').'" required maxlength="240"></label><label>URL-Kürzel (klein, Bindestriche)<input name="slug" value="'.e($record['slug']??'').'" required pattern="[a-z0-9][a-z0-9-]*" maxlength="180"></label>';
   foreach($fields as $k=>$l)$form.=editorial_field($k,$l,(string)($data[$k]??''),$area,$data);
+   if($area==='events'&&$publish){$reg=!empty($record['id'])?reg_get((int)$record['id']):null;$form.=reg_fields($reg);}
   if(!empty($data['source_path'])&&safe_url($data['source_path']))$form.='<p class="muted">Importierte Website: <a href="'.e($data['source_path']).'" target="_blank" rel="noopener">Bestehenden Inhalt ansehen ↗</a></p>';
   $form.='<label>Reihenfolge<input type="number" name="position" value="'.(int)($record['position']??0).'"></label>';
   if($publish)$form.='<label>Veröffentlichen ab (leer = sofort)<input type="datetime-local" name="publish_at" value="'.e(isset($record['publish_at'])?str_replace(' ','T',substr($record['publish_at'],0,16)):'').'"></label>';
   $form.='<div class="actions"><button name="intent" value="draft" class="secondary">Entwurf speichern</button>'.($publish?'<button name="intent" value="publish">Veröffentlichen</button>':'').'</div></form>';
-  if(!empty($record['id'])&&$area==='pages'&&empty($data['source_path']))$form.='<p class="muted">Öffentliche Seitenadresse nach Veröffentlichung: <input readonly value="'.e('/redaktion/?kind=pages&slug='.$record['slug']).'"></p>';
+  if(!empty($record['id'])&&$area==='events'&&$publish)$form.=reg_panel((int)$record['id'],$reg,$record['state']??'draft');
+   if(!empty($record['id'])&&$area==='pages'&&empty($data['source_path']))$form.='<p class="muted">Öffentliche Seitenadresse nach Veröffentlichung: <input readonly value="'.e('/redaktion/?kind=pages&slug='.$record['slug']).'"></p>';
   if(!empty($record['id'])){$preview='?area='.rawurlencode($area).'&id='.$id.'&preview=1';$form.='<p><a class="button secondary" href="'.e($preview).'" target="_blank" rel="noopener">Vorschau des gespeicherten Entwurfs ↗</a></p>';}
   if(!empty($record['id'])&&$publish){$form.='<form method="post" class="panel">'.csrf().'<input type="hidden" name="kind" value="'.e($area).'"><input type="hidden" name="id" value="'.$id.'"><button class="secondary" name="action" value="archive">Archivieren / Veröffentlichung zurückziehen</button></form>';}
   if(!empty($record['id'])){$hist=run('SELECT r.id,r.created_at,u.name FROM cms_revisions r JOIN cms_users u ON u.id=r.actor_id WHERE entry_id=? ORDER BY r.id DESC LIMIT 15',[$id]);$form.='<div class="panel"><h2>Versionsverlauf</h2>';foreach($hist as $h)$form.='<form class="revision-row" method="post">'.csrf().'<input type="hidden" name="action" value="restore_revision"><input type="hidden" name="kind" value="'.e($area).'"><input type="hidden" name="id" value="'.$id.'"><input type="hidden" name="revision" value="'.(int)$h['id'].'"><span>'.e($h['created_at']).' · '.e($h['name']).'</span><button class="secondary">Als Entwurf wiederherstellen</button></form>';$form.='</div>';}
@@ -415,7 +435,7 @@ if(isset($types[$area])){
  $pages=max(1,(int)ceil($total/50));$page=min($page,$pages);$offset=($page-1)*50;
  $list=run('SELECT id,title,state,published_data IS NOT NULL AS live,publish_at,updated_at FROM cms_entries WHERE '.$where.' ORDER BY '.($area==='news'?'publish_at DESC,':'').'updated_at DESC,id DESC LIMIT 50 OFFSET '.$offset,$params);
  $body=$msg.'<a class="button" href="?area='.e($area).'&edit=1">+ Neu anlegen</a><div class="panel"><form method="get"><input type="hidden" name="area" value="'.e($area).'"><label>Einträge durchsuchen<input name="q" value="'.e($search).'" placeholder="Titel"></label><label>Status<select name="status"><option value="">Alle</option>'.($status==='draft'?'<option value="draft" selected>Entwürfe</option>':'<option value="draft">Entwürfe</option>').($status==='published'?'<option value="published" selected>Veröffentlicht / geplant</option>':'<option value="published">Veröffentlicht / geplant</option>').($status==='archived'?'<option value="archived" selected>Archiviert</option>':'<option value="archived">Archiviert</option>').'</select></label><button class="secondary">Suchen</button></form><p>'.$total.' Einträge · Seite '.$page.' von '.$pages.'</p><table><thead><tr><th>Titel</th><th>Status</th><th>Veröffentlicht</th></tr></thead><tbody>';
- foreach($list as $row)$body.='<tr><td><a href="?area='.e($area).'&id='.$row['id'].'">'.e($row['title']).'</a></td><td>'.e($row['state']==='archived'?'Archiviert':($row['state']==='draft'?($row['live']?'Entwurf · frühere Version online':'Entwurf'):'Veröffentlicht / geplant')).'</td><td>'.e($row['publish_at']&&$row['publish_at']!=='2000-01-01 00:00:00'?substr($row['publish_at'],0,10):'–').'</td></tr>';
+ foreach($list as $row){$badge='';if($area==='events'&&$publish&&reg_get((int)$row['id']))$badge=' <a class="reg-count" href="?area=registrations&amp;id='.(int)$row['id'].'">'.reg_count((int)$row['id']).' Anmeldungen</a>';$body.='<tr><td><a href="?area='.e($area).'&id='.$row['id'].'">'.e($row['title']).'</a>'.$badge.'</td><td>'.e($row['state']==='archived'?'Archiviert':($row['state']==='draft'?($row['live']?'Entwurf · frühere Version online':'Entwurf'):'Veröffentlicht / geplant')).'</td><td>'.e($row['publish_at']&&$row['publish_at']!=='2000-01-01 00:00:00'?substr($row['publish_at'],0,10):'–').'</td></tr>';}
  $body.='</tbody></table><div class="actions">';
  foreach([['← Zurück',$page-1],['Weiter →',$page+1]] as [$navLabel,$n])if($n>=1&&$n<=$pages)$body.='<a class="button secondary" href="?area='.e($area).'&q='.rawurlencode($search).'&status='.rawurlencode($status).'&p='.$n.'">'.e($navLabel).'</a>';
  $body.='</div><p class="muted">Importierte Inhalte und eigene redaktionelle Einträge. Keine vertraulichen Mitgliederdaten oder Zugangsdaten eintragen.</p></div>';
