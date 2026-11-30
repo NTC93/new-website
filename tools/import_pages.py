@@ -7,7 +7,7 @@ import copy, re, requests, html, json
 from datetime import datetime
 from archive_import import discover
 from localize import localize
-from youth_editorial import YOUTH_TITLES, proofread_youth
+from youth_editorial import YOUTH_TITLES, proofread_youth, fix_funding_spelling
 
 BASE = 'https://ntc93.com/'
 HOSTS = {'ntc93.com','www.ntc93.com'}
@@ -33,7 +33,7 @@ pages = {}
 groups = {}
 def add(a, group=None):
     href = a.get('href','')
-    title = ' '.join(a.stripped_strings)
+    title = fix_funding_spelling(' '.join(a.stripped_strings))
     path = route(href)
     if path and path!='/' and title and title.lower() not in ('home','startseite'):
         pages.setdefault(path,title)
@@ -204,7 +204,7 @@ def load(item):
         if node is None: raise ValueError('no content container')
         title=soup.select_one('main h1, .entry-title, h1')
         actual=' '.join(title.stripped_strings) if title else ''
-        title=label or actual or (soup.title.get_text(strip=True).split(' – ')[0] if soup.title else path.strip('/'))
+        title=fix_funding_spelling(label or actual or (soup.title.get_text(strip=True).split(' – ')[0] if soup.title else path.strip('/')))
         if path in news_paths:
             meta=soup.select_one('meta[property="article:published_time"], meta[itemprop="datePublished"]')
             date=''
@@ -263,7 +263,7 @@ def nav_target(label, fallback=''):
         return fallback
     wanted=' '.join(label.casefold().split())
     for a in home.select('li.menu-item a[href], nav a[href]')+home.select('a[href]'):
-        if ' '.join(a.get_text(' ',strip=True).casefold().split())!=wanted: continue
+        if ' '.join(fix_funding_spelling(a.get_text(' ',strip=True)).casefold().split())!=wanted: continue
         href=a['href'].strip()
         if not href or href.startswith('#'): continue
         full=urljoin(BASE,href)
@@ -332,7 +332,7 @@ def build_nav(source):
     group('Verein',[('Über den NTC',[('Unser Verein','Über uns','/ueber-uns/'),('Vorstand','Vorstand','/vorstand/'),('Trainer','Trainer','/trainer/'),('Ehrenmitglieder','Ehrenmitglieder','/ehrenmitglieder/'),('Gastronomie','Gastronomie','/gastronomie/'),('Anfahrt & Kontakt','Anfahrt','/anfahrt/')]),('Organisation & Partner',[('Sponsoren','Sponsoren','/sponsoren/'),('Sponsor werden','Sponsor werden','/sponsor-werden/'),('Satzung','Satzung',''),('NTC-Informationen','NTC-Informationen','/ntc-informationen/'),('Platzordnung','Platzordnung',''),('Arbeitskarte','Arbeitskarte','')])],True)
     group('Teams',[('',[('Mannschaften im Überblick','Teams','/mannschaften/'),('Damen','Damen','/damen/'),('Herren','Herren','/herren/'),('Seniorinnen','Seniorinnen','/seniorinnen/'),('Senioren','Senioren','/senioren/'),('Jugendteams','Jugendteams','/jugendteams/'),('Mixed & Doppel','Mixed & Doppel','/mixed-doppel/')])])
     link('Matchcenter','/matchcenter/',nav)
-    group('Jugend',[('Training',[('Jugend im Überblick','Jugend','/jugend/'),('Trainingskonzept','Trainingskonzept',''),('Teamsporttraining','Teamsporttraining',''),('Breitensporttraining','Breitensporttraining',''),('Minitennis','Minitennis',''),('Förderungskonzept','Förderungskonzept','')]),('Mannschaften',[('Jugendteams','Jugendteams','/jugendteams/'),('Juniorinnen 15–18','Juniorinnen 15-18','/juniorinnen/'),('Junioren 15–18','Junioren 15-18','/junioren/'),('Mixed-Teams 10–12','Mixed Teams 10-12','/mixed-teams-10-12/')]),('Jugend-Angebote',[('Jugendangebote im Überblick','Jugend-Angebote','/jugend-angebote/'),('Feriencamps','Feriencamps',''),('Turniere','Turniere',''),('Konditionstraining','Konditionstraining',''),('Workshops','Workshops',''),('Matchpraxis','Matchpraxis',''),('Jugend trainiert für Olympia','Jugend trainiert für Olympia',''),('Interne Rangliste','Interne Rangliste','')])],True)
+    group('Jugend',[('Training',[('Jugend im Überblick','Jugend','/jugend/'),('Trainingskonzept','Trainingskonzept',''),('Teamsporttraining','Teamsporttraining',''),('Breitensporttraining','Breitensporttraining',''),('Minitennis','Minitennis',''),('Förderungskonzept','Förderungskonzept','/foerderungskonzept/')]),('Mannschaften',[('Jugendteams','Jugendteams','/jugendteams/'),('Juniorinnen 15–18','Juniorinnen 15-18','/juniorinnen/'),('Junioren 15–18','Junioren 15-18','/junioren/'),('Mixed-Teams 10–12','Mixed Teams 10-12','/mixed-teams-10-12/')]),('Jugend-Angebote',[('Jugendangebote im Überblick','Jugend-Angebote','/jugend-angebote/'),('Feriencamps','Feriencamps',''),('Turniere','Turniere',''),('Konditionstraining','Konditionstraining',''),('Workshops','Workshops',''),('Matchpraxis','Matchpraxis',''),('Jugend trainiert für Olympia','Jugend trainiert für Olympia',''),('Interne Rangliste','Interne Rangliste','')])],True)
     group('Tennishalle',[('',[('Unsere Tennishalle','Tennishalle','/tennishalle/'),('Hallenbuchung','Hallenbuchung','')])])
     group('Mitglieder',[('',[('Mitglied werden','Mitglied werden','/mitglieder/'),('Beiträge','Beiträge','/beitraege/'),('Satzung','Satzung',''),('Persönlicher Bereich','Persönlicher Bereich','')])])
     booking=source.select_one('.booking[href]')
@@ -1376,6 +1376,12 @@ for file in ROOT.rglob('*.html'):
             a['rel']=list(dict.fromkeys([*rel,'noopener','noreferrer']))
         elif not host or host in ('ntc93.de','www.ntc93.de','neu.ntc93.de'):
             a.attrs.pop('target',None)
+    # Catch the old misspelling in every visible heading, menu label and body,
+    # including pages outside the youth group that link to the concept.
+    for node in list(soup.find_all(string=True)):
+        if node.parent.name in ('script','style'):continue
+        corrected=fix_funding_spelling(str(node))
+        if corrected!=str(node):node.replace_with(corrected)
     file.write_text(str(soup),encoding='utf-8')
 
 archive_report['discovered']=len(NEWS)

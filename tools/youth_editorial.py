@@ -13,6 +13,9 @@ YOUTH_TITLES = {
     '/interne-rangliste/':'Interne Rangliste', '/foerderungskonzept/':'Förderungskonzept',
 }
 
+def fix_funding_spelling(value):
+    return re.sub(r'[Ff]örderngskonzept', lambda m: ('F' if m[0][0]=='F' else 'f')+'örderungskonzept', value)
+
 CORRECTIONS = [
     (r'\blizensierten\b','lizenzierten'),
     (r'\bunterstürzt\b','unterstützt'),
@@ -53,6 +56,7 @@ CORRECTIONS = [
 ]
 
 def proofread_text(value):
+    value = fix_funding_spelling(value)
     for pattern, replacement in CORRECTIONS:
         value = re.sub(pattern,replacement,value)
     return value

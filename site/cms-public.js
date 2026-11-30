@@ -122,6 +122,13 @@
   const target=safe(item.data.link);if(target){const a=make('a','detail-action','Weitere Informationen ↗');a.href=target;block.append(a)}
   return block
  }
+ // Old manually edited CMS content must not reintroduce the legacy typo.
+ function fixFundingSpelling(value){return value.replace(/[Ff]örderngskonzept/g,m=>(m[0]==='F'?'F':'f')+'örderungskonzept')}
+ function fixFundingText(){
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while(n=walker.nextNode()){if(!n.parentElement?.closest('script,style,textarea'))n.nodeValue=fixFundingSpelling(n.nodeValue)}
+  document.title=fixFundingSpelling(document.title);
+ }
  async function managed(){
   const list=await items('managed');if(!list.length)return;
   const main=$('main');
@@ -194,6 +201,7 @@
     if(item.slug==='platzbuchung'&&safe(d.link)){const a=$('header .booking');if(a)a.href=safe(d.link)}
    }
   }
+  fixFundingText();
   document.dispatchEvent(new Event('ntc-news-updated'));
   document.dispatchEvent(new CustomEvent('ntc-cms-slides',{detail:list.filter(x=>x.kind==='slides')}));
  }
