@@ -243,7 +243,7 @@ with ThreadPoolExecutor(max_workers=4) as pool:
 hall = BeautifulSoup('<div><img src="https://ntc93.com/wp-content/uploads/2024/02/1000062201-1024x461.jpg" alt="Tennishalle des NTC"><h2>Ganzjährig Tennis spielen</h2><p>Unsere im Dezember 2023 eröffnete Zweifeld-Tennishalle bietet mit dem Advantage RedCourt Belag ein sandplatzähnliches Spielgefühl – auch im Winter.</p><p><a href="https://ntc93v8.ebusy.de/court-module/3076">Hallenplatz buchen →</a></p><h2>Informationen zur Halle</h2><p><a href="https://ntc93app.de/halle">Halleninformationen, Förderer und Sponsoring</a></p></div>','html.parser').div
 loaded['/tennishalle/']=('Tennishalle',hall,'https://ntc93app.de/halle',None)
 local={p for p,(_,node,_,err) in loaded.items() if node is not None}
-local.add('/beitraege/')
+local.update(('/beitraege/','/ntc-informationen/'))
 local.update(('/news/','/termine/','/sponsoren/','/matchcenter/','/redaktion/','/anfahrt/','/gastronomie/','/mannschaften/','/damen/','/herren/','/seniorinnen/','/senioren/','/jugendteams/','/mixed-doppel/','/mannschaften/team/','/'))
 if len(local)<12: raise RuntimeError('Too few pages imported; leaving existing preview untouched')
 source=BeautifulSoup((ROOT/'index.html').read_text(),'html.parser')
@@ -257,7 +257,7 @@ def rewrite(soup):
 rewrite(source)
 # Shared navigation: retain the original destinations, prefer migrated pages.
 def nav_target(label, fallback=''):
-    if fallback in ('/beitraege/','/matchcenter/','/sponsoren/','/tennishalle/','/anfahrt/','/gastronomie/','/termine/','/mannschaften/','/damen/','/herren/','/seniorinnen/','/senioren/','/jugendteams/','/mixed-doppel/'):
+    if fallback in ('/ntc-informationen/','/beitraege/','/matchcenter/','/sponsoren/','/tennishalle/','/anfahrt/','/gastronomie/','/termine/','/mannschaften/','/damen/','/herren/','/seniorinnen/','/senioren/','/jugendteams/','/mixed-doppel/'):
         return fallback
     wanted=' '.join(label.casefold().split())
     for a in home.select('li.menu-item a[href], nav a[href]')+home.select('a[href]'):
@@ -327,7 +327,7 @@ def build_nav(source):
             if count:d.append(sect)
         if d.contents:g.append(d);nav.append(g)
     group('Aktuelles',[('',[('Nachrichten','News','/news/'),('Termine','Termine','/termine/'),('NTC Tennis App','NTC Tennis App',''),('TVBB Spielergebnisse','TVBB Spielergebnisse','')])])
-    group('Verein',[('Über den NTC',[('Unser Verein','Über uns','/ueber-uns/'),('Vorstand','Vorstand','/vorstand/'),('Trainer','Trainer','/trainer/'),('Ehrenmitglieder','Ehrenmitglieder','/ehrenmitglieder/'),('Gastronomie','Gastronomie','/gastronomie/'),('Anfahrt & Kontakt','Anfahrt','/anfahrt/')]),('Organisation & Partner',[('Sponsoren','Sponsoren','/sponsoren/'),('Sponsor werden','Sponsor werden','/sponsor-werden/'),('Satzung','Satzung',''),('NTC-Informationen','NTC-Informationen',''),('Platzordnung','Platzordnung',''),('Arbeitskarte','Arbeitskarte','')])],True)
+    group('Verein',[('Über den NTC',[('Unser Verein','Über uns','/ueber-uns/'),('Vorstand','Vorstand','/vorstand/'),('Trainer','Trainer','/trainer/'),('Ehrenmitglieder','Ehrenmitglieder','/ehrenmitglieder/'),('Gastronomie','Gastronomie','/gastronomie/'),('Anfahrt & Kontakt','Anfahrt','/anfahrt/')]),('Organisation & Partner',[('Sponsoren','Sponsoren','/sponsoren/'),('Sponsor werden','Sponsor werden','/sponsor-werden/'),('Satzung','Satzung',''),('NTC-Informationen','NTC-Informationen','/ntc-informationen/'),('Platzordnung','Platzordnung',''),('Arbeitskarte','Arbeitskarte','')])],True)
     group('Teams',[('',[('Mannschaften im Überblick','Teams','/mannschaften/'),('Damen','Damen','/damen/'),('Herren','Herren','/herren/'),('Seniorinnen','Seniorinnen','/seniorinnen/'),('Senioren','Senioren','/senioren/'),('Jugendteams','Jugendteams','/jugendteams/'),('Mixed & Doppel','Mixed & Doppel','/mixed-doppel/')])])
     link('Matchcenter','/matchcenter/',nav)
     group('Jugend',[('Training',[('Jugend im Überblick','Jugend','/jugend/'),('Trainingskonzept','Trainingskonzept',''),('Teamsporttraining','Teamsporttraining',''),('Breitensporttraining','Breitensporttraining',''),('Minitennis','Minitennis',''),('Förderungskonzept','Förderungskonzept','')]),('Mannschaften',[('Jugendteams','Jugendteams',''),('Juniorinnen 15–18','Juniorinnen 15-18',''),('Junioren 15–18','Junioren 15-18',''),('Mixed Teams 10–12','Mixed Teams 10-12','')]),('Jugend-Angebote',[('Feriencamps','Feriencamps',''),('Turniere','Turniere',''),('Konditionstraining','Konditionstraining',''),('Workshops','Workshops',''),('Matchpraxis','Matchpraxis',''),('Jugend trainiert für Olympia','Jugend trainiert für Olympia',''),('Interne Rangliste','Interne Rangliste','')])],True)
@@ -827,7 +827,7 @@ def layout_detail(path,title,node,url,body,sidebar,original):
         stats=metrics([('1993','Gegründet'),('7','Sandplätze'),('2','Hallenplätze')])
         links=section_links(node,[('Vorstand','/vorstand/','Ansprechpartner und Verantwortliche'),('Trainer','/trainer/','Training auf und neben dem Platz'),('Ehrenmitglieder','/ehrenmitglieder/','Engagement für unseren Verein'),('Tennishalle','/tennishalle/','Auch im Winter Tennis spielen'),('Sponsoring','/sponsoren/','Unsere Partner kennenlernen'),('Gastronomie','/gastronomie/','Trattoria Due Fratelli auf der Anlage')],url)
         main='<section class="detail-section"><h2>Ein Club, viele Möglichkeiten</h2><p>Auf unseren Sandplätzen und in der Tennishalle treffen sich Freizeit- und Mannschaftsspieler. Training, Turniere, Jugendarbeit und die gemeinsame Zeit auf der Anlage gehören zum Vereinsleben.</p>'+links+'</section>'
-        return crumb+top+stats+main+'<section class="detail-section"><h2>Vereinsinformationen</h2>'+section_links(node,[('Satzung','/satzung/','Grundlagen unseres Vereins'),('NTC-Informationen',matching_link(home,'NTC-Informationen'),'Wissenswertes für Mitglieder'),('Platzordnung','/platzordnung/','Regeln auf der Anlage'),('Arbeitskarte',matching_link(home,'Arbeitskarte'),'Vereinsarbeit organisieren')],url)+'</section>'+original
+        return crumb+top+stats+main+'<section class="detail-section"><h2>Vereinsinformationen</h2>'+section_links(node,[('Satzung','/satzung/','Grundlagen unseres Vereins'),('NTC-Informationen','/ntc-informationen/','Wissenswertes für Mitglieder'),('Platzordnung','/platzordnung/','Regeln auf der Anlage'),('Arbeitskarte',matching_link(home,'Arbeitskarte'),'Vereinsarbeit organisieren')],url)+'</section>'+original
     if path=='/mannschaften/':
         top=masthead('Unsere Mannschaften','Sport & Wettkampf','Von der Jugend bis zu den Seniorenteams – alle Mannschaftsbereiche auf einen Blick.','',link_button('Matchcenter','/matchcenter/'))
         links=section_links(node,[('Damen','/damen/','Damenmannschaften'),('Herren','/herren/','Herrenmannschaften'),('Seniorinnen','/seniorinnen/','Damen in den Altersklassen'),('Senioren','/senioren/','Herren in den Altersklassen')],url,True)
@@ -892,7 +892,7 @@ h=copy.deepcopy(head);h.title.string='Mitgliedsbeiträge | NTC 93'
 out=ROOT/'beitraege'/'index.html';out.parent.mkdir(parents=True,exist_ok=True)
 out.write_text('<!doctype html><html lang="de">'+str(h)+'<body>'+header+'<main class="subpage detail-page">'+membership_fee_content()+'</main>'+footer+'<script>'+menu_js+'</script></body></html>',encoding='utf-8')
 for path,(title,node,url,err) in loaded.items():
-    if path=='/beitraege/':continue
+    if path in ('/beitraege/','/ntc-informationen/'):continue
     if node is None: print('SKIPPED',path,err); continue
     if path in ('/news/','/termine/','/mannschaften/','/damen/','/herren/','/seniorinnen/','/senioren/','/jugendteams/','/mixed-doppel/'): continue
     body=sanitize(node,url,local)
@@ -906,6 +906,69 @@ for path,(title,node,url,err) in loaded.items():
     page_content=layout_detail(path,title,node,url,body,sidebar,original)
     markup='<!doctype html><html lang="de">'+str(h)+'<body>'+header+'<main class="subpage detail-page">'+page_content+'</main>'+footer+'<script>'+menu_js+'</script></body></html>'
     out=ROOT/path.strip('/')/'index.html';out.parent.mkdir(parents=True,exist_ok=True);out.write_text(markup,encoding='utf-8')
+
+# Native member service hub; available independently of the empty legacy page.
+def ntc_information_content():
+    outdoor='https://ntc93v8.ebusy.de/lite-module/1731'
+    indoor='https://ntc93v8.ebusy.de/court-module/3076'
+    app='https://ntc93app.de/'
+    personal='https://ntc93app.de/members-only'
+    workcard='https://ntc93.com/wp-content/uploads/2026/04/Arbeitskarte-2026.pdf'
+    nuliga='https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/clubTeams?club=36381'
+    def a(label,target):
+        # Never publish an invented route; contact remains available if a legacy
+        # service page was not successfully imported during this build.
+        if target.startswith('/') and target not in local:
+            return '<a href="/anfahrt/">'+E(label+' – beim Verein erfragen')+'</a>'
+        return '<a href="'+E(target)+'">'+E(label)+' <span aria-hidden="true">→</span></a>'
+    icons={
+        'court':'<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 9h18M3 15h18M12 5v14M7 9v6M17 9v6"/>',
+        'users':'<circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M21 20v-3a6 6 0 0 0-3-5"/>',
+        'sport':'<path d="M8 3h8v6a4 4 0 0 1-8 0zM8 5H4v2a4 4 0 0 0 4 4M16 5h4v2a4 4 0 0 1-4 4M12 13v5M7 21h10M9 18h6"/>',
+        'file':'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>',
+        'phone':'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 5h4M11 18h2"/>',
+        'help':'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/>',
+    }
+    def card(icon,title,copy,links):
+        svg='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+icons[icon]+'</svg>'
+        return '<section class="ntc-service-card"><div class="ntc-service-icon">'+svg+'</div><h2>'+E(title)+'</h2><p>'+E(copy)+'</p><div class="ntc-service-links">'+''.join(a(l,u) for l,u in links)+'</div></section>'
+    cards=[
+        card('court','Platzbuchung & Spielbetrieb','Sieben Sandplätze und zwei Hallenplätze stehen für Freizeit- und Wettkampfsport zur Verfügung. Reservierungen laufen über eBuSy.',[('Außenplatz buchen',outdoor),('Hallenplatz buchen',indoor),('Platzordnung','/platzordnung/'),('Tennishalle','/tennishalle/')]),
+        card('users','Mitgliedschaft & Vereinsarbeit','Hier findest du die aktuellen Beitragsinformationen, Hinweise zur Aufnahme und die Arbeitskarte für dein Engagement im Verein.',[('Mitgliedschaft','/mitglieder/'),('Mitgliedsbeiträge','/beitraege/'),('Arbeitskarte 2026 (PDF)',workcard),('Arbeitseinsätze & Termine','/termine/')]),
+        card('sport','Mannschaften, Training & Turniere','Tabellen und Begegnungen sind im Matchcenter und bei den Teams abrufbar. Fragen zur Mannschaftsmeldung, DTB-ID oder Leistungsklasse beantwortet der Sportwart.',[('Mannschaften','/mannschaften/'),('Matchcenter','/matchcenter/'),('Trainer','/trainer/'),('Turniere & Termine','/termine/'),('Sportwart kontaktieren','mailto:sportwart@ntc93.de')]),
+        card('file','Dokumente & Regelungen','Die verbindlichen Vereinsregeln findest du in den vollständigen Dokumenten. Die Satzung ist seit dem 18.02.2023 gültig.',[('Satzung','/satzung/'),('Platzordnung (Stand April 2026)','/platzordnung/'),('Beiträge','/beitraege/')]),
+        card('phone','Digitaler NTC','Nutze die Tennis-App für deinen persönlichen Mitgliederbereich, eBuSy für Platzreservierungen und nuLiga für den Mannschaftsspielbetrieb. Vereinsdaten kannst du im persönlichen Bereich aktualisieren.',[('NTC Tennis-App',app),('Persönlicher Bereich',personal),('Vereinskalender abonnieren','/termine/'),('nuLiga / TVBB',nuliga)]),
+        card('help','Kontakt & Sicherheit','Bei Fragen oder Auffälligkeiten auf der Anlage wende dich an den zuständigen Ansprechpartner. Im Notfall erreichst du Feuerwehr und Rettungsdienst unter 112.',[('Vorstand & Ansprechpartner','/vorstand/'),('Anfahrt & Kontakt','/anfahrt/'),('E-Mail an den Verein','mailto:info@ntc93.de')])
+    ]
+    faq=[
+        ('Wie reserviere ich einen Außenplatz?','Buchungen sind über eBuSy bis zu sieben Tage im Voraus möglich. Für eine gültige Reservierung sind zwei Spielernamen erforderlich. Eine Stornierung durch den Hauptbucher ist bis 30 Minuten vor Beginn möglich.',[('Außenplätze',outdoor),('Platzordnung','/platzordnung/')]),
+        ('Wie lange darf ich spielen?','Für Einzel ist eine Stunde vorgesehen, für Doppel zwei Stunden. Die Zeit für das Herrichten des Platzes ist darin enthalten. Die Außenanlage ist ab 8 Uhr bis zum Dunkelwerden nutzbar.',[('Platzordnung','/platzordnung/')]),
+        ('Darf ich Gäste mitbringen?','Gelegentliches Spielen mit Gästen ist möglich, wenn Mitglieder dadurch nicht eingeschränkt werden. Pro Gast werden 12 € je Stunde berechnet, bei mehreren Gästen insgesamt höchstens 24 € je Stunde. Reine Gästebuchungen sind mit dem Vorstand abzustimmen.',[('Vollständige Gastspielerregelung','/platzordnung/')]),
+        ('Was gehört zur Platzpflege?','Bei Bedarf wässern, Unebenheiten beseitigen, die gesamte Spielfläche abziehen und die Linien säubern. Bei weichen Plätzen nach Regen besonders vorsichtig sein. Auffälligkeiten können im Buch im Clubhausvorraum festgehalten werden.',[('Platzordnung','/platzordnung/')]),
+        ('Wie organisiere ich meine Arbeitsstunden?','Die Arbeitskarte dient der Dokumentation der Vereinsarbeit. Informationen zu geplanten Einsätzen findest du im Kalender; Fragen zu deinen persönlichen Pflichten klärst du mit dem Vorstand.',[('Arbeitskarte 2026 (PDF)',workcard),('Termine','/termine/'),('Vorstand','/vorstand/')]),
+        ('Wie kann ich in einer Mannschaft mitspielen?','Wende dich an den Sportwart. Er hilft dir bei der Suche nach einem passenden Team und bei Fragen zur DTB-ID und Leistungsklasse.',[('Mannschaften','/mannschaften/'),('Sportwart kontaktieren','mailto:sportwart@ntc93.de')]),
+        ('Wie melde ich mich zu einem Turnier an?','Die Ausschreibung des jeweiligen Turniers enthält die Teilnahmebedingungen, den Meldeweg und die Frist. Die Vereinstermine und Turniere findest du in unserer Terminübersicht.',[('Termine','/termine/')]),
+        ('Wie ändere ich meine Mitgliederdaten?','Adresse und Bankverbindung kannst du im persönlichen Bereich der NTC Tennis-App aktualisieren.',[('Persönlicher Bereich',personal)]),
+        ('Wie komme ich in die WhatsApp-Community?','Als Mitglied kannst du dich für Informationen zum Zugang an den Verein wenden. Einen öffentlichen Einladungslink stellen wir hier nicht bereit.',[('Anfahrt & Kontakt','/anfahrt/')]),
+        ('Was mache ich bei einem Notfall?','Wähle bei einem medizinischen Notfall die 112. Die Adresse der Anlage lautet Hildesheimer Straße 11–13, 15366 Neuenhagen bei Berlin. Informiere die Anwesenden und leiste im Rahmen deiner Möglichkeiten Hilfe.',[('Anfahrt','/anfahrt/')])
+    ]
+    answers=''.join('<details class="ntc-faq-item"><summary>'+E(q)+'</summary><div class="ntc-faq-answer"><p>'+E(copy)+'</p><div class="ntc-service-links">'+''.join(a(l,u) for l,u in links)+'</div></div></details>' for q,copy,links in faq)
+    crumb='<div class="breadcrumbs"><a href="/">Startseite</a> › <a href="/verein/">Verein</a> › NTC-Informationen</div>'
+    top=masthead('NTC-Informationen','Mitgliederservice','Alles Wichtige für deinen Tennisalltag – Buchungen, Regeln, Vereinsarbeit und digitale Angebote an einem Ort.')
+    return crumb+top+'<div id="ntc-info-notices"></div><section class="ntc-info-current"><div><div class="detail-kicker">Immer auf dem Laufenden</div><h2>Aktuelle Vereinshinweise</h2><p>Neuigkeiten, Veranstaltungen und aktuelle Informationen zum Spielbetrieb.</p></div><div class="ntc-service-links">'+a('Aktuelles','/news/')+a('Termine & Arbeitseinsätze','/termine/')+a('Matchcenter','/matchcenter/')+'</div></section>'+metrics([('1993','Vereinsgründung'),('7','Sandplätze'),('2','Hallenplätze')])+'<div class="ntc-service-grid">'+''.join(cards)+'</div><section class="ntc-faq"><div class="detail-kicker">Gut zu wissen</div><h2>Häufig gestellte Fragen</h2>'+answers+'<p class="ntc-info-note">Die Informationen zur Platznutzung fassen die Platzordnung vom April 2026 zusammen. Maßgeblich sind die vollständigen Vereinsdokumente.</p></section>'
+
+h=copy.deepcopy(head);h.title.string='NTC-Informationen | NTC 93'
+h.style.append("""
+.ntc-info-current{display:flex;justify-content:space-between;align-items:center;gap:22px;border:1px solid #d5e0d9;background:#f6f9f5;padding:20px 24px;margin:0 0 24px;border-radius:6px}.ntc-info-current h2{margin:0 0 6px;font-size:21px}.ntc-info-current p{margin:0;color:#51665e;font-size:14px}.ntc-info-current .ntc-service-links{flex:0 1 300px}
+.ntc-service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:28px 0 38px}.ntc-service-card{border:1px solid #d5e0d9;border-radius:6px;padding:22px;display:flex;flex-direction:column;min-width:0;background:#fff}.ntc-service-icon{width:42px;height:42px;background:#e8f1eb;border-radius:6px;color:#006668;display:grid;place-items:center;margin-bottom:16px}.ntc-service-icon svg{width:24px;height:24px}.ntc-service-card h2{font-size:20px;letter-spacing:-.02em;line-height:1.25;margin:0 0 9px}.ntc-service-card p{color:#51665e;font-size:14px;line-height:1.6;margin:0 0 14px;flex:1}.ntc-service-links{display:grid;gap:0}.ntc-service-links a{font-size:13px;font-weight:650;color:#006668;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #e1e9e3}.ntc-service-links a:hover{text-decoration:underline;text-underline-offset:3px}
+.ntc-faq{max-width:980px;margin:0 auto}.ntc-faq>h2{font-size:clamp(23px,3vw,30px);margin:0 0 18px}.ntc-faq-item{border-bottom:1px solid #d5e0d9}.ntc-faq-item:first-of-type{border-top:1px solid #d5e0d9}.ntc-faq-item summary{font-weight:700;cursor:pointer;padding:15px 32px 15px 3px;position:relative;list-style:none}.ntc-faq-item summary::-webkit-details-marker{display:none}.ntc-faq-item summary:after{content:'+';position:absolute;right:5px;color:#006668;font-size:21px;line-height:1}.ntc-faq-item[open] summary:after{content:'−'}.ntc-faq-answer{font-size:14px;line-height:1.65;color:#405951;padding:0 3px 14px}.ntc-faq-answer p{margin:0 0 10px}.ntc-faq-answer .ntc-service-links{max-width:520px}.ntc-info-note{font-size:12px;line-height:1.5;color:#51665e;margin:20px 0}.ntc-service-links a:focus-visible,.ntc-faq-item summary:focus-visible{outline:2px solid #006668;outline-offset:3px}
+#ntc-info-notices:empty{display:none}#ntc-info-notices .cms-notices{margin:0 0 24px}
+@media(max-width:980px){.ntc-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.ntc-service-grid{grid-template-columns:1fr;gap:12px}.ntc-info-current{align-items:stretch;flex-direction:column;padding:17px;gap:12px}.ntc-info-current .ntc-service-links{flex:auto}.ntc-service-card{padding:18px}}
+""")
+out=ROOT/'ntc-informationen'/'index.html';out.parent.mkdir(parents=True,exist_ok=True)
+out.write_text('<!doctype html><html lang="de">'+str(h)+'<body>'+header+'<main class="subpage detail-page">'+ntc_information_content()+'</main>'+footer+'<script>'+menu_js+'</script></body></html>',encoding='utf-8')
+print('NTC member information page generated: 6 service categories, 10 FAQ entries',flush=True)
 
 # The old page renders desktop and mobile archives in parallel. Use one curated, deduplicated index.
 def esc(value): return html.escape(str(value),quote=True)
