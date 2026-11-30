@@ -84,6 +84,7 @@ jobs:
         run: |
           php -l site/admin/registrations.php
           php -l site/anmeldung.php
+          php tools/check-registration.php
           php -l site/admin/index.php
           php -l site/admin/editor.php
           php tools/check-editor.php
