@@ -7,6 +7,7 @@ import copy, re, requests, html, json
 from datetime import datetime
 from archive_import import discover
 from localize import localize
+from youth_editorial import YOUTH_TITLES, proofread_youth
 
 BASE = 'https://ntc93.com/'
 HOSTS = {'ntc93.com','www.ntc93.com'}
@@ -53,6 +54,7 @@ for nav in home.select('header nav, nav, [role=navigation]'):
 for a in home.select('footer a[href], .site-footer a[href]'):
     if ' '.join(a.stripped_strings).lower() in ('impressum','datenschutz'): add(a)
 for path,title in {'/news/':'Aktuelles','/termine/':'Termine','/verein/':'Verein','/ueber-uns/':'Über uns','/vorstand/':'Vorstand','/mannschaften/':'Teams','/mitglieder/':'Mitglied werden','/beitraege/':'Beiträge','/jugend/':'Jugend','/impressum/':'Impressum','/datenschutz/':'Datenschutz'}.items(): pages.setdefault(path,title)
+pages.update(YOUTH_TITLES)
 # Current news linked from front page (archive pagination is a later migration task).
 menu_paths=set(pages)
 front_news = []
@@ -330,7 +332,7 @@ def build_nav(source):
     group('Verein',[('Über den NTC',[('Unser Verein','Über uns','/ueber-uns/'),('Vorstand','Vorstand','/vorstand/'),('Trainer','Trainer','/trainer/'),('Ehrenmitglieder','Ehrenmitglieder','/ehrenmitglieder/'),('Gastronomie','Gastronomie','/gastronomie/'),('Anfahrt & Kontakt','Anfahrt','/anfahrt/')]),('Organisation & Partner',[('Sponsoren','Sponsoren','/sponsoren/'),('Sponsor werden','Sponsor werden','/sponsor-werden/'),('Satzung','Satzung',''),('NTC-Informationen','NTC-Informationen','/ntc-informationen/'),('Platzordnung','Platzordnung',''),('Arbeitskarte','Arbeitskarte','')])],True)
     group('Teams',[('',[('Mannschaften im Überblick','Teams','/mannschaften/'),('Damen','Damen','/damen/'),('Herren','Herren','/herren/'),('Seniorinnen','Seniorinnen','/seniorinnen/'),('Senioren','Senioren','/senioren/'),('Jugendteams','Jugendteams','/jugendteams/'),('Mixed & Doppel','Mixed & Doppel','/mixed-doppel/')])])
     link('Matchcenter','/matchcenter/',nav)
-    group('Jugend',[('Training',[('Jugend im Überblick','Jugend','/jugend/'),('Trainingskonzept','Trainingskonzept',''),('Teamsporttraining','Teamsporttraining',''),('Breitensporttraining','Breitensporttraining',''),('Minitennis','Minitennis',''),('Förderungskonzept','Förderungskonzept','')]),('Mannschaften',[('Jugendteams','Jugendteams',''),('Juniorinnen 15–18','Juniorinnen 15-18',''),('Junioren 15–18','Junioren 15-18',''),('Mixed Teams 10–12','Mixed Teams 10-12','')]),('Jugend-Angebote',[('Feriencamps','Feriencamps',''),('Turniere','Turniere',''),('Konditionstraining','Konditionstraining',''),('Workshops','Workshops',''),('Matchpraxis','Matchpraxis',''),('Jugend trainiert für Olympia','Jugend trainiert für Olympia',''),('Interne Rangliste','Interne Rangliste','')])],True)
+    group('Jugend',[('Training',[('Jugend im Überblick','Jugend','/jugend/'),('Trainingskonzept','Trainingskonzept',''),('Teamsporttraining','Teamsporttraining',''),('Breitensporttraining','Breitensporttraining',''),('Minitennis','Minitennis',''),('Förderungskonzept','Förderungskonzept','')]),('Mannschaften',[('Jugendteams','Jugendteams','/jugendteams/'),('Juniorinnen 15–18','Juniorinnen 15-18','/juniorinnen/'),('Junioren 15–18','Junioren 15-18','/junioren/'),('Mixed-Teams 10–12','Mixed Teams 10-12','/mixed-teams-10-12/')]),('Jugend-Angebote',[('Jugendangebote im Überblick','Jugend-Angebote','/jugend-angebote/'),('Feriencamps','Feriencamps',''),('Turniere','Turniere',''),('Konditionstraining','Konditionstraining',''),('Workshops','Workshops',''),('Matchpraxis','Matchpraxis',''),('Jugend trainiert für Olympia','Jugend trainiert für Olympia',''),('Interne Rangliste','Interne Rangliste','')])],True)
     group('Tennishalle',[('',[('Unsere Tennishalle','Tennishalle','/tennishalle/'),('Hallenbuchung','Hallenbuchung','')])])
     group('Mitglieder',[('',[('Mitglied werden','Mitglied werden','/mitglieder/'),('Beiträge','Beiträge','/beitraege/'),('Satzung','Satzung',''),('Persönlicher Bereich','Persönlicher Bereich','')])])
     booking=source.select_one('.booking[href]')
@@ -821,15 +823,14 @@ head.style.append("""
 """)
 YOUTH_GROUPS=[
     ('Training',[('Trainingskonzept','/trainingskonzept/','Unser Trainingsangebot im Überblick'),('Teamsporttraining','/teamsporttraining/','Gemeinsam trainieren und im Team spielen'),('Breitensporttraining','/breitensporttraining/','Tennis mit Freude und Bewegung'),('Minitennis','/minitennis/','Die ersten Schritte auf dem Tennisplatz')]),
-    ('Mannschaftssport',[('Jugendteams','/jugendteams/','Aktuelle Mannschaften, Spielpläne und Tabellen'),('Juniorinnen 15-18','/juniorinnen-15-18/','Juniorinnen'),('Junioren 15-18','/junioren-15-18/','Junioren'),('Mixed Teams 10-12','/mixed-teams-10-12/','Gemeinsam im Wettkampf')]),
+    ('Mannschaftssport',[('Jugendteams','/jugendteams/','Aktuelle Mannschaften, Spielpläne und Tabellen'),('Juniorinnen 15–18','/juniorinnen/','Juniorinnen'),('Junioren 15–18','/junioren/','Junioren'),('Mixed-Teams 10–12','/mixed-teams-10-12/','Gemeinsam im Wettkampf')]),
     ('Erlebnisse & Entwicklung',[('Feriencamps','/feriencamps/','Tennis in den Schulferien'),('Turniere','/turniere/','Wettkampferfahrung sammeln'),('Konditionstraining','/konditionstraining/','Fitness und Bewegung'),('Workshops','/workshops/','Gemeinsam Neues lernen'),('Matchpraxis','/matchpraxis/','Das Gelernte im Spiel umsetzen'),('Jugend trainiert für Olympia','/jugend-trainiert-fuer-olympia/','Schulsport und Tennis'),('Interne Rangliste','/interne-rangliste/','Sportliche Entwicklung'),('Förderungskonzept','/foerderungskonzept/','Unterstützung für den Nachwuchs')])
 ]
 def youth_target(label,fallback):
+    if fallback in local:return fallback
     found=matching_link(home,label)
-    if found in local:return found
-    # Prefer the stable portal route for current team data.
-    return fallback if fallback in local else ''
-YOUTH_ROUTES={'/jugend/','/jugend-angebote/','/jugendteams/'}
+    return found if found in local else ''
+YOUTH_ROUTES=set(YOUTH_TITLES)|{'/jugendteams/'}
 for heading,entries in YOUTH_GROUPS:
     for label,fallback,desc in entries:
         target=youth_target(label,fallback)
@@ -865,7 +866,9 @@ def youth_content_blocks(clean):
             if not node.strip():continue
             p=clean.new_tag('p');p.string=str(node).strip();node=p
         if not isinstance(node,Tag):continue
-        if node.name in ('h2','h3','h4','h5','h6') and current:
+        if node.name in ('h2','h3','h4','h5','h6') and len(node.get_text(' ',strip=True))>160:
+            node.name='p'
+        if node.name in ('h2','h3','h4','h5','h6') and current and any(t.name not in ('h2','h3','h4','h5','h6') for t in current):
             blocks.append(current);current=[]
         current.append(node)
     if current:blocks.append(current)
@@ -892,7 +895,8 @@ def youth_content_blocks(clean):
     return '<div class="youth-stories">'+''.join(rendered)+'</div>'
 
 def youth_layout(path,title,clean,node,url):
-    overview=path in ('/jugend/','/jugend-angebote/')
+    clean=proofread_youth(clean)
+    overview=path in ('/jugend/','/jugend-angebote/','/service/')
     label='Jugend & Nachwuchs' if path=='/jugend/' else title
     subtitle={
       '/jugend/':'Tennis lernen, gemeinsam wachsen und den Sport erleben.',
@@ -904,6 +908,7 @@ def youth_layout(path,title,clean,node,url):
     crumb='<div class="breadcrumbs"><a href="/">Startseite</a> › '+('<span>Jugend</span>' if path=='/jugend/' else '<a href="/jugend/">Jugend</a> › '+E(title))+'</div>'
     hero=''
     for im in clean.find_all('img'):
+        if path in ('/juniorinnen/','/junioren/','/mixed-teams-10-12/'): break
         src=im.get('src','')
         if not src or re.search(r'logo|icon|avatar|placeholder|wappen',src,re.I):continue
         if im.find_parent(['a','figure','table','li']):continue
@@ -914,6 +919,8 @@ def youth_layout(path,title,clean,node,url):
     intro='<div class="youth-heading">'+masthead(label,'NTC Jugend',subtitle,hero,actions)+'</div>'
     # Preserve the actual youth content, not just the old page navigation.
     content=youth_content_blocks(clean)
+    if path in ('/service/','/juniorinnen/','/junioren/','/mixed-teams-10-12/'):
+        content='<div class="youth-team-nav">'+link_button('Aktuelle Mannschaften, Spielpläne und Tabellen','/jugendteams/')+'</div>'+content
     extras=youth_links(path,overview)
     if not overview:
         extras='<details class="youth-more"><summary>Weitere Jugendangebote entdecken</summary>'+extras+'</details>'
@@ -1257,10 +1264,11 @@ for route_path,(title,category) in team_routes.items():
     detail=route_path=='/mannschaften/team/'
     h=copy.deepcopy(teamhead);h.title.string=title+' | NTC 93'
     intro='' if detail else masthead(title,'NTC Jugend' if category=='Jugend' else 'Mannschaftsspielbetrieb','Unsere Nachwuchsteams im Wettkampf – Begegnungen, Ergebnisse und Tabellen nach Saison.' if category=='Jugend' else 'Alle Mannschaften, Tabellenplätze und Spielpläne nach Saison. Die Daten stammen direkt aus nuLiga / TVBB.')
-    if category=='Jugend':intro='<div class="youth-heading">'+intro+'</div><div class="youth-team-nav">'+link_button('Jugend im Überblick','/jugend/',True)+link_button('Trainingskonzept','/trainingskonzept/',True)+'</div>'
+    if category=='Jugend':intro='<div class="youth-heading">'+intro+'</div><div class="youth-team-nav">'+link_button('Jugend im Überblick','/jugend/',True)+link_button('Trainingskonzept','/trainingskonzept/',True)+link_button('Juniorinnen 15–18','/juniorinnen/',True)+link_button('Junioren 15–18','/junioren/',True)+link_button('Mixed-Teams 10–12','/mixed-teams-10-12/',True)+'</div>'
     if category:intro+='<p><a class="detail-textlink" href="/mannschaften/">← Alle Mannschaften</a></p>'
     crumb='<div class="breadcrumbs"><a href="/">Startseite</a> › <a href="/mannschaften/">Mannschaften</a>'+(' › '+E(title) if route_path!='/mannschaften/' else '')+'</div>'
     content=crumb+intro+'<div class="team-portal" data-team-portal="'+('detail' if detail else 'overview')+'" data-category="'+E(category)+'"><p class="tp-empty">Mannschaftsdaten werden geladen …</p><noscript><a href="https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/clubTeams?club=36381" target="_blank" rel="noopener noreferrer">Mannschaften bei nuLiga ↗</a></noscript></div>'
+    if category=='Jugend':content='<div class="youth-page">'+content+'</div>'
     out=ROOT/route_path.strip('/')/'index.html';out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text('<!doctype html><html lang="de">'+str(h)+'<body>'+header+'<main class="subpage detail-page">'+content+'</main>'+footer+'<script>'+menu_js+'</script></body></html>',encoding='utf-8')
 # Give every imported team a real detail URL and visible server-built fallback.
@@ -1336,6 +1344,15 @@ for path in ROOT.rglob('*.html'):
             if value.split('?')[0] in ('/'+name,name):
                 tag[key]=team_asset(name)
     path.write_text(str(page),encoding='utf-8')
+# Verify the youth section before deployment, including old aliases and the live team portal.
+for youth_path in (*YOUTH_TITLES, '/jugendteams/'):
+    youth_file=ROOT/youth_path.strip('/')/'index.html'
+    if not youth_file.is_file():
+        raise RuntimeError('Missing youth page: '+youth_path)
+    youth_doc=BeautifulSoup(youth_file.read_text(encoding='utf-8'),'html.parser')
+    if not youth_doc.select_one('main .youth-page .youth-heading'):
+        raise RuntimeError('Missing youth layout: '+youth_path)
+print('Verified youth layouts:',len(YOUTH_TITLES)+1)
 migration=localize(ROOT)
 
 # Static links receive the policy too, so it works even with JavaScript disabled.
