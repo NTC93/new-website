@@ -9,7 +9,7 @@ on:
     - cron: '17 2 * * *'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: ntc93-preview
   cancel-in-progress: false
@@ -23,6 +23,30 @@ jobs:
       FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+      - name: Restore immutable public legacy source snapshot
+        if: github.event_name != 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOOTSTRAP_BASE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=legacy-source-v1
+          dir="$RUNNER_TEMP/ntc-legacy-release"
+          mkdir -p "$dir"
+          if gh release view "$tag" --json isDraft --jq '.isDraft' > "$dir/draft" && grep -qx false "$dir/draft"; then
+            gh release download "$tag" --dir "$dir" --pattern 'snapshot.part-*' --pattern 'SHA256SUMS'
+            (cd "$dir" && sha256sum -c SHA256SUMS)
+            cat "$dir"/snapshot.part-* | tar -xz --skip-old-files -C .
+            test -s .legacy-snapshot/archive.json
+            echo "NTC_LEGACY_MODE=offline" >> "$GITHUB_ENV"
+            echo 'Restored fixed migration source; old WordPress access disabled.'
+          elif [[ "$BOOTSTRAP_BASE" == "d25de266b85165ba11e0f89e94cb943a1b403f15" ]]; then
+            echo "NTC_LEGACY_MODE=record" >> "$GITHUB_ENV"
+            echo 'One-time bootstrap of public migration source.'
+          else
+            echo 'Missing published migration snapshot. Refusing to fetch old WordPress on an ordinary deployment.'; exit 1
+          fi
       - name: Prepare local copies of verified club images
         if: github.event_name != 'schedule'
         shell: bash
@@ -30,7 +54,7 @@ jobs:
           set -euo pipefail
           mkdir -p site/media
           python3 - <<'PY'
-          import pathlib, subprocess
+          import pathlib, subprocess, os
           p = pathlib.Path('site/index.html')
           s = p.read_text()
           assets = {
@@ -42,7 +66,9 @@ jobs:
           }
           for url, name in assets.items():
               if url not in s: continue
-              subprocess.run(['curl','-fsSL','--retry','2','--max-time','60',url,'-o','site/media/'+name],check=True)
+              if not pathlib.Path('site/media/'+name).is_file():
+                  if os.environ.get('NTC_LEGACY_MODE')!='record': raise RuntimeError('Missing snapshot image '+name)
+                  subprocess.run(['curl','-fsSL','--retry','2','--max-time','60',url,'-o','site/media/'+name],check=True)
               s = s.replace(url,'media/'+name)
           p.write_text(s)
           PY
@@ -125,6 +151,55 @@ jobs:
       - name: Build public subpages
         if: github.event_name != 'schedule'
         run: python3 tools/import_pages.py
+      - name: Verify and publish the one-time source snapshot
+        if: github.event_name != 'schedule' && env.NTC_LEGACY_MODE == 'record'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Freeze only the public source and public media, never private CMS configuration or data.
+          python3 - <<'PY'
+          import json, pathlib
+          r=json.loads(pathlib.Path('site/migration-report.json').read_text())
+          assert r['archive']['imported']>=358, r['archive']
+          assert len(r['imported'])>=406, 'Migration page count below last successful build'
+          assert not r['media_and_links']['missing_assets'], r['media_and_links']
+          assert r['drone_video']['status']=='prepared', r['drone_video']
+          PY
+          # Rebuild from unmodified source template with all legacy HTTP requests disabled.
+          git show HEAD:site/index.html > site/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('site/index.html')
+          s=p.read_text()
+          assets={'https://ntc93.com/wp-content/uploads/2023/06/Logo_ausgeschnitten_1-300x300.png':'logo.png','https://ntc93.com/wp-content/uploads/2024/06/IMG_20240623_144051-1024x576.jpg':'anlage.jpg','https://ntc93.com/wp-content/uploads/2024/02/1000062201-1024x461.jpg':'halle.jpg','https://ntc93.com/wp-content/uploads/2023/06/ekxepi7v-1024x576.png':'verein.png','https://ntc93.com/wp-content/uploads/2024/06/IMG_20240623_143321-1024x576.jpg':'terrasse.jpg'}
+          for url,name in assets.items():
+              if url in s:
+                  assert (Path('site/media')/name).is_file(),name
+                  s=s.replace(url,'media/'+name)
+          p.write_text(s)
+          PY
+          NTC_LEGACY_MODE=offline python3 tools/import_pages.py
+          python3 - <<'PY'
+          import json, pathlib
+          r=json.loads(pathlib.Path('site/migration-report.json').read_text())
+          assert r['archive']['imported']>=358 and len(r['imported'])>=406
+          assert not r['media_and_links']['missing_assets']
+          assert r['drone_video']['status']=='prepared'
+          PY
+          dir="$RUNNER_TEMP/ntc-legacy-pack"
+          mkdir -p "$dir"
+          tar -czf - .legacy-snapshot site/media | split -b 512M -d -a 3 - "$dir/snapshot.part-"
+          (cd "$dir" && sha256sum snapshot.part-* > SHA256SUMS)
+          tag=legacy-source-v1
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title 'Public legacy source v1' --notes 'Frozen public NTC migration source and media. No CMS credentials or participant data. Used for offline builds.' 
+          fi
+          test "$(gh release view "$tag" --json isDraft --jq '.isDraft')" = true
+          gh release upload "$tag" "$dir"/snapshot.part-* "$dir/SHA256SUMS" --clobber
+          gh release edit "$tag" --draft=false --latest=false
+          echo 'Versioned snapshot published after successful offline rebuild.'
       - name: Verify NTC member information page
         if: github.event_name != 'schedule'
         run: |

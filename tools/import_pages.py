@@ -8,16 +8,16 @@ from datetime import datetime
 from archive_import import discover
 from localize import localize
 from youth_editorial import YOUTH_TITLES, proofread_youth, fix_funding_spelling
+from legacy_snapshot import get_page, get_archive, block_legacy_network, MODE
+block_legacy_network()
 
 BASE = 'https://ntc93.com/'
 HOSTS = {'ntc93.com','www.ntc93.com'}
 ROOT = Path('site')
 HEADERS = {'User-Agent':'NTC93 website migration (public pages)'}
 def fetch(url):
-    r = requests.get(url, headers=HEADERS, timeout=(10,35))
-    r.raise_for_status()
-    if urlsplit(r.url).hostname not in HOSTS: raise ValueError('external redirect')
-    return BeautifulSoup(r.content,'html.parser'), r.url
+    body, resolved = get_page(url,HEADERS,(10,35))
+    return BeautifulSoup(body,'html.parser'), resolved
 
 def route(url, base=BASE):
     u = urlsplit(urljoin(base,url))
@@ -70,7 +70,7 @@ for p in ['/damen-ii-mit-starkem-remis-herren-30-souveraen/','/grosse-ehre-fuer-
 # Explicitly verified recent article URLs also serve as fallback.
 NEWS = [["/damen-ii-mit-starkem-remis-herren-30-souveraen/","Damen II mit starkem Remis, Herren 30 souverän","19.11.2026"],["/grosse-ehre-fuer-gabi-faika/","Große Ehre für Gabi Faika","15.11.2026"],["/erster-aufschlag-fuer-die-wintersaison/","Erster Aufschlag für die Wintersaison","09.11.2026"],["/gemeinsam-fuer-unseren-neuen-kinderspielplatz-jetzt-abstimmen/","Gemeinsam für unseren neuen Kinderspielplatz: Jetzt abstimmen!","04.11.2026"],["/das-fazit-faellt-positiv-aus/","„Das Fazit fällt positiv aus“","22.10.2026"],["/clubmeisterschaften-ntc-nachwuchs-im-wettkampffieber/","NTC-Nachwuchs im Wettkampffieber",""],["/33-jahre-ntc-und-ein-brunch-zum-anstossen/","33 Jahre NTC – und ein Brunch zum Anstoßen",""],["/19-jahre-fuer-die-1-herren-danke-benny/","19 Jahre für die 1. Herren: Danke, Benny!",""],["/u10-midcourt-matchpraxis-startet-in-die-wintersaison/","U10-Midcourt: Matchpraxis startet in die Wintersaison",""],["/damen-65-einladungsturnier-eine-tradition-die-verbindet/","Damen 65: Einladungsturnier mit Tradition",""]]
 # Discover the full public archive, not just the first ten hardcoded headlines.
-discovered, archive_report=discover(home,route,menu_paths)
+discovered, archive_report=get_archive(home,route,menu_paths,discover)
 news_index={p:(t,d) for p,t,d in NEWS}
 for p in front_news:news_index.setdefault(p,('',''))
 for p,(t,d) in discovered.items():
@@ -1354,6 +1354,8 @@ for youth_path in (*YOUTH_TITLES, '/jugendteams/'):
         raise RuntimeError('Missing youth layout: '+youth_path)
 print('Verified youth layouts:',len(YOUTH_TITLES)+1)
 migration=localize(ROOT)
+if migration['missing_assets']:
+    raise RuntimeError('Incomplete offline media / migration snapshot: '+str(migration['missing_assets'][:10]))
 
 # Static links receive the policy too, so it works even with JavaScript disabled.
 # Navigation to the club restaurant goes through the new local landing page.
@@ -1389,7 +1391,7 @@ archive_report['imported']=sum(1 for p,_,_ in NEWS if p in local)
 archive_report['failed']=[p for p,_,_ in NEWS if p not in local]
 report={'drone_video':DRONE_REPORT,'sponsor_count':len(SPONSORS),'archive':archive_report,'media_and_links':migration,'imported':sorted(local),'skipped':{p:re.sub(r'https?://[^\s]+','[URL]',err) for p,(_,_,_,err) in loaded.items() if err}}
 if archive_report['expected'] and archive_report['imported']<archive_report['expected']:
-    print('::warning::Archive incomplete: '+str(archive_report['imported'])+' imported, at least '+str(archive_report['expected'])+' indicated by source')
+    raise RuntimeError('Archive incomplete: '+str(archive_report['imported'])+' imported, at least '+str(archive_report['expected'])+' indicated by source')
 print('Legacy asset/link migration:',migration['assets_downloaded'],'files;',len(migration['missing_assets']),'missing assets;',len(migration['unresolved_links']),'unresolved references')
 
 (ROOT/'migration-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
