@@ -129,8 +129,10 @@ if(isset($_GET['calendar'])){
  exit;
 }
 
+require_once __DIR__.'/court-status.php';
 if (isset($_GET['public'])) {
  $kind=(string)$_GET['public'];
+ if($kind==='court-status'){try{court_schema($db);jsonout(court_data());}catch(Throwable $ex){http_response_code(503);jsonout(['error'=>'Platzstatus derzeit nicht verfügbar']);}}
  if($kind==='managed'){
   $result=[];
   foreach(run("SELECT kind,slug,published_title AS title,published_data AS data,publish_at,position,state FROM cms_entries WHERE published_data IS NOT NULL AND publish_at<=NOW() ORDER BY position ASC,publish_at DESC,id DESC") as $row){
@@ -168,7 +170,7 @@ require_once __DIR__.'/registrations.php';
 function shell(string $title,string $content,?array $u=null): never {global $types;
  header('Content-Type: text/html; charset=utf-8');
  echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.e($title).' | NTC Redaktion</title><link rel="stylesheet" href="/admin/admin.css"><script src="/admin/editor.js" defer></script></head><body>';
- if($u){echo '<aside class="side"><a class="brand" href="/admin/"><strong>NTC 93</strong><small>Redaktion & Verwaltung</small></a><nav><a href="/admin/">Übersicht</a>';foreach($types as $key=>$t)echo '<a href="?area='.e($key).'">'.e($t[0]).'</a>';echo '<a href="?area=media">Medienbibliothek</a><a href="?area=matchcenter">Matchcenter</a>';if($u['role']==='admin')echo '<a href="?area=contact">Kontaktformular</a><a href="?area=users">Benutzer & Rechte</a><a href="?area=log">Änderungsprotokoll</a>';echo '</nav><a class="public" href="/">Website ansehen ↗</a></aside><main><header><div><span class="overline">NTC 93 · REDAKTION</span><h1>'.e($title).'</h1></div><form method="post">'.csrf().'<input type="hidden" name="action" value="logout"><span>'.e($u['name']).' · '.e($u['role']).'</span> <button class="secondary">Abmelden</button></form></header>';}
+ if($u){echo '<aside class="side"><a class="brand" href="/admin/"><strong>NTC 93</strong><small>Redaktion & Verwaltung</small></a><nav><a href="/admin/">Übersicht</a>';foreach($types as $key=>$t)echo '<a href="?area='.e($key).'">'.e($t[0]).'</a>';echo '<a href="?area=media">Medienbibliothek</a><a href="?area=matchcenter">Matchcenter</a>';if($u['role']!=='author')echo '<a href="?area=courts">Platz- &amp; Anlagenstatus</a>';if($u['role']==='admin')echo '<a href="?area=contact">Kontaktformular</a><a href="?area=users">Benutzer & Rechte</a><a href="?area=log">Änderungsprotokoll</a>';echo '</nav><a class="public" href="/">Website ansehen ↗</a></aside><main><header><div><span class="overline">NTC 93 · REDAKTION</span><h1>'.e($title).'</h1></div><form method="post">'.csrf().'<input type="hidden" name="action" value="logout"><span>'.e($u['name']).' · '.e($u['role']).'</span> <button class="secondary">Abmelden</button></form></header>';}
  else echo '<main class="auth"><h1>'.e($title).'</h1>';
  echo $content.'</main></body></html>';exit;
 }
@@ -220,6 +222,10 @@ if($admin && $_SERVER['REQUEST_METHOD']==='GET' && is_file(__DIR__.'/import-cont
 
 if($action==='logout'){$_SESSION=[];session_destroy();redirect();}
 $area=(string)($_GET['area']??'');$id=(int)($_GET['id']??0);
+if($area==='courts'||in_array($action,['court_save','facility_save'],true)){
+ if(!$publish)stop(403,'Keine Berechtigung.');
+ court_admin($uid,$u,$action);
+}
 if($publish&&($area==='events'||$area==='registrations'||$action==='registration_delete'||($action==='save'&&($_POST['kind']??'')==='events'))){try{reg_schema($db);}catch(Throwable $ex){stop(503,'Terminanmeldung vorübergehend nicht verfügbar.');}}
 if($area==='registrations'||$action==='registration_delete'){
  if(!$publish)stop(403,'Keine Berechtigung.');
@@ -474,7 +480,7 @@ if($area==='matchcenter'){
  $data=json_decode(@file_get_contents(dirname(__DIR__).'/matches.json')?:'{}',true);
  shell('Matchcenter','<div class="panel"><h2>nuLiga-Datenimport</h2><p>Datenstand: '.e($data['updated']??'Noch nicht verfügbar').'</p><p>Begegnungen: '.count($data['matches']??[]).'</p><p>Aktualisierung über den GitHub-Workflow tagsüber alle 30 Minuten vorgesehen. Ergebnisse werden nicht manuell überschrieben.</p><a class="button" href="/matchcenter/">Matchcenter öffnen ↗</a></div>',$u);
 }
-$body=$msg.'<div class="stats">';
+$body=$msg.'<div class="stats">';if($publish)$body.='<a class="panel stat" href="?area=courts"><small>Platz- &amp; Anlagenstatus</small><strong>9</strong><span>7 Außenplätze · 2 Hallenplätze</span></a>';
 foreach($types as $k=>$t){if(!$admin&&in_array($k,['settings','menus'],true))continue;$n=(int)run('SELECT COUNT(*) FROM cms_entries WHERE kind=?',[$k])->fetchColumn();$drafts=(int)run('SELECT COUNT(*) FROM cms_entries WHERE kind=? AND state=?',[$k,'draft'])->fetchColumn();$body.='<a class="panel stat" href="?area='.e($k).'"><small>'.e($t[0]).'</small><strong>'.$n.'</strong><span>Einträge · '.$drafts.' Entwürfe</span></a>';}
 $totalMedia=(int)run('SELECT COUNT(*) FROM cms_media')->fetchColumn()+(int)run('SELECT COUNT(*) FROM cms_import_media')->fetchColumn();
 $body.='<a class="panel stat" href="?area=media"><small>Medienbibliothek</small><strong>'.$totalMedia.'</strong><span>Dateien</span></a>';

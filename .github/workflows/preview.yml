@@ -108,6 +108,9 @@ jobs:
       - name: Validate PHP and JavaScript syntax
         if: github.event_name != 'schedule'
         run: |
+          php -l site/admin/court-status.php
+          php tools/check-court-status.php
+          node --check site/court-status.js
           php -l site/admin/registrations.php
           php -l site/anmeldung.php
           php tools/check-registration.php
@@ -309,6 +312,7 @@ jobs:
           upload site/admin/editor.php admin/editor.php
           upload site/admin/editor.js admin/editor.js
           upload site/admin/import-content.php admin/import-content.php
+          upload site/admin/court-status.php admin/court-status.php
           upload site/admin/registrations.php admin/registrations.php
           upload site/admin/index.php admin/index.php
           if [[ -n "$CMS_DB_NAME" && -n "$CMS_DB_USER" && -n "$CMS_DB_PASSWORD" && ${#CMS_SETUP_TOKEN} -ge 32 ]]; then
@@ -432,6 +436,9 @@ jobs:
             cmp -s site/teams.json "$RUNNER_TEMP/teams-verified.json"
           fi
           upload site/index.html index.html
+          curl -fsSL --max-time 30 'https://neu.ntc93.de/admin/?public=court-status' -o "$RUNNER_TEMP/court-status.json"
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["version"]==1 and len(d["courts"])==9 and sum(c["group"]=="outdoor" for c in d["courts"])==7 and sum(c["group"]=="indoor" for c in d["courts"])==2 and all(c["status"] in ("unknown","open","limited","closed") for c in d["courts"])' "$RUNNER_TEMP/court-status.json"
+          grep -q 'id="platzstatus"' site/index.html
           # Verify the news page was uploaded, not just the homepage.
           curl --fail --silent --show-error --max-time 60 'https://neu.ntc93.de/news/' -o "$RUNNER_TEMP/news.html"
           cmp -s site/news/index.html "$RUNNER_TEMP/news.html"

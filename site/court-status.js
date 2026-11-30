@@ -1,0 +1,41 @@
+(()=>{
+ const root=document.querySelector('#platzstatus');if(!root)return;
+ const groups=root.querySelector('[data-court-groups]'),notice=root.querySelector('[data-court-notice]'),updated=root.querySelector('[data-court-updated]');
+ const labels={open:'Bespielbar',limited:'Eingeschränkt',closed:'Gesperrt',unknown:'Nicht gemeldet'};
+ const fmt=new Intl.DateTimeFormat('de-DE',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Berlin'});
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n};
+ function date(v){const d=new Date(v);return Number.isFinite(d.getTime())?fmt.format(d):''}
+ function render(data){
+  if(data.version!==1||!Array.isArray(data.courts)||data.courts.length!==9)throw Error('invalid court data');
+  const fragment=document.createDocumentFragment();
+  for(const [group,title] of [['outdoor','Außenplätze'],['indoor','Tennishalle']]){
+   const courts=data.courts.filter(c=>c.group===group);
+   if(courts.length!==(group==='outdoor'?7:2))throw Error('incomplete court data');
+   const section=el('div','court-group'),head=el('div','court-group-head');
+   head.append(el('h3','',title),el('span','court-count',courts.filter(c=>c.status==='open').length+' / '+courts.length+' bespielbar'));
+   section.append(head);const list=el('div','court-list');
+   for(const c of courts){
+    const status=Object.hasOwn(labels,c.status)?c.status:'unknown';
+    const item=el('div','court-tile court-'+status),line=el('div','court-tile-line');
+    const mark=el('span','court-dot');mark.setAttribute('aria-hidden','true');
+    line.append(mark,el('strong','',c.label));item.append(line,el('span','court-state',labels[status]));
+    if(c.note)item.append(el('small','court-reason',c.note));
+    if(c.valid_until)item.append(el('small','court-until','Bis '+date(c.valid_until)+' Uhr'));
+    list.append(item);
+   }
+   section.append(list);fragment.append(section);
+  }
+  groups.replaceChildren(fragment);
+  notice.hidden=!data.notice?.text;notice.replaceChildren();
+  if(!notice.hidden){notice.append(el('strong','','Anlagenhinweis'),el('span','',data.notice.text));if(data.notice.valid_until)notice.append(el('small','','Gültig bis '+date(data.notice.valid_until)+' Uhr'))}
+  updated.textContent=(data.updated_at?'Stand: '+date(data.updated_at)+' Uhr. ':'Noch keine Statusmeldung. ')+'Bespielbarkeit, keine Buchungsübersicht.';
+ }
+ let running=false;
+ async function refresh(){
+  if(running)return;running=true;
+  try{const r=await fetch('/admin/?public=court-status',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('unavailable');render(await r.json())}
+  catch{notice.hidden=true;notice.replaceChildren();groups.replaceChildren(el('p','court-unavailable','Der Platzstatus ist derzeit nicht abrufbar. Bitte informiere dich beim Verein.'));updated.textContent='Keine aktuelle Statusauskunft.'}
+  finally{running=false}
+ }
+ refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+})();
