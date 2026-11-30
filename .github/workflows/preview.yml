@@ -122,6 +122,23 @@ jobs:
       - name: Build public subpages
         if: github.event_name != 'schedule'
         run: python3 tools/import_pages.py
+      - name: Verify NTC member information page
+        if: github.event_name != 'schedule'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+          p=Path('site/ntc-informationen/index.html')
+          page=BeautifulSoup(p.read_text(encoding='utf-8'),'html.parser')
+          assert page.h1.get_text(strip=True)=='NTC-Informationen'
+          assert len(page.select('.ntc-service-card'))==6
+          assert len(page.select('.ntc-faq-item'))==10
+          assert page.select_one('#ntc-info-notices')
+          for href in ('/platzordnung/','/beitraege/','/termine/','/mannschaften/','/matchcenter/','/anfahrt/'):
+              assert page.select_one('main a[href="'+href+'"]'),href
+          assert not any('ntc93.com' in a.get('href','') for a in page.select('main a[href]'))
+          print('NTC service hub verified: six categories, ten FAQ entries, local service links and CMS notice target')
+          PY
       - name: Verify actual placement results on team detail pages
         if: github.event_name != 'schedule'
         shell: bash
