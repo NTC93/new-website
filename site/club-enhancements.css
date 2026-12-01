@@ -128,14 +128,14 @@ footer .footlinks a:hover,footer .footlinks a:focus-visible{color:#ffe87a}
 /* Video playback is independent of the slideshow pause control. */
 .hero-controls .hero-video-play{background:#ffffff18;color:#fff}.hero-controls button[hidden]{display:none!important}.hero-controls .hero-video-play:hover{background:#ffffff36}
 
-/* Weather is part of the existing facility card, not a separate homepage strip. */
-.court-status-head .court-head-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
-.court-status-shell .ntc-weather{display:flex;gap:9px;align-items:center;min-width:0;padding:4px 14px 5px 0;border-right:1px solid #d5e4d9;color:#183e30}
+/* Independent weather tile between outdoor and indoor groups. */
+.court-status-shell .ntc-weather{align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;min-width:0;min-height:132px;padding:10px 8px;border:1px solid #d5e4d9;border-radius:8px;background:linear-gradient(150deg,#fff,#edf5f1);color:#183e30}
 .ntc-weather-icon{width:53px;height:53px;display:grid;place-items:center;flex:none}
 .ntc-weather-icon svg{display:block;width:100%;height:100%}
-.ntc-weather-copy{min-width:0}.ntc-weather-location{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#3b7056;display:block}
-.ntc-weather-values{display:flex;gap:4px 9px;flex-wrap:wrap;align-items:baseline;font-size:12px}
-.ntc-weather-temp{font-size:24px;line-height:1.15;color:#073e40;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.ntc-weather-condition,.ntc-weather-wind{color:#355647}.ntc-weather-wind{white-space:nowrap}
-.ntc-weather-time{display:block;min-height:12px;font-size:10px;color:#516c5d;line-height:1.2}
-@media(max-width:700px){.court-status-head .court-head-actions{width:100%;justify-content:space-between;gap:10px;border-top:1px solid #dce8df;padding:8px 0;margin:0 0 7px}.court-status-shell .ntc-weather{border:0;padding:0;gap:6px;flex:1}.ntc-weather-icon{width:44px;height:44px}.ntc-weather-temp{font-size:21px}}
+.ntc-weather-copy{min-width:0;width:100%}.ntc-weather-location{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#3b7056;display:block}
+.ntc-weather-values{display:flex;flex-direction:column;gap:3px;align-items:center;font-size:12px}
+.ntc-weather-temp{font-size:30px;line-height:1.15;color:#073e40;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ntc-weather-condition,.ntc-weather-wind{color:#355647}.ntc-weather-wind{white-space:nowrap;font-size:11px}
+.ntc-weather-time{display:block;min-height:12px;margin-top:3px;font-size:10px;color:#516c5d;line-height:1.2}
+@media(min-width:851px){.court-status-shell .ntc-weather{margin-top:0;align-self:stretch}}
+@media(max-width:850px){.court-status-shell .ntc-weather{flex-direction:row;gap:14px;min-height:0;padding:10px 16px}.ntc-weather-copy{width:auto}.ntc-weather-values{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:5px 10px}.ntc-weather-temp{font-size:24px}.ntc-weather-icon{width:46px;height:46px}}

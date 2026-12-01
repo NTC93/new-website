@@ -1342,7 +1342,7 @@ for path in ROOT.rglob('*.html'):
     for tag in page.select('script[src],link[href]'):
         key='src' if tag.name=='script' else 'href'
         value=tag.get(key,'')
-        for name in ('matchcenter.js','matchcenter.css','cms-public.js','cms-public.css','hero.js','club-enhancements.js','club-enhancements.css'):
+        for name in ('matchcenter.js','matchcenter.css','cms-public.js','cms-public.css','hero.js','club-enhancements.js','club-enhancements.css','court-status.js','court-status.css'):
             if value.split('?')[0] in ('/'+name,name):
                 tag[key]=team_asset(name)
     path.write_text(str(page),encoding='utf-8')

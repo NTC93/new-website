@@ -7,13 +7,13 @@
  function date(v){const d=new Date(v);return Number.isFinite(d.getTime())?fmt.format(d):''}
  function render(data){
   if(data.version!==1||!Array.isArray(data.courts)||data.courts.length!==9)throw Error('invalid court data');
-  const fragment=document.createDocumentFragment();
+  const rendered=[];
   for(const [group,title] of [['outdoor','Außenplätze'],['indoor','Tennishalle']]){
    const courts=data.courts.filter(c=>c.group===group);
    if(courts.length!==(group==='outdoor'?7:2))throw Error('incomplete court data');
-   const section=el('div','court-group'),head=el('div','court-group-head');
+   const section=groups.querySelector('[data-court-group="'+group+'"]'),head=el('div','court-group-head');if(!section)throw Error('missing court group');
    head.append(el('h3','',title),el('span','court-count',courts.filter(c=>c.status==='open').length+' / '+courts.length+' ohne Sperrmeldung'));
-   section.append(head);const list=el('div','court-list');
+   const list=el('div','court-list');
    for(const c of courts){
     const status=Object.hasOwn(labels,c.status)?c.status:'unknown';
     const item=el('div','court-tile court-'+status),line=el('div','court-tile-line');
@@ -23,9 +23,9 @@
     if(c.valid_until)item.append(el('small','court-until','Bis '+date(c.valid_until)+' Uhr'));
     list.append(item);
    }
-   section.append(list);fragment.append(section);
+   rendered.push([section,head,list]);
   }
-  groups.replaceChildren(fragment);
+  for(const [section,head,list] of rendered)section.replaceChildren(head,list);
   notice.hidden=!data.notice?.text;notice.replaceChildren();
   if(!notice.hidden){notice.append(el('strong','','Anlagenhinweis'),el('span','',data.notice.text));if(data.notice.valid_until)notice.append(el('small','','Gültig bis '+date(data.notice.valid_until)+' Uhr'))}
   updated.textContent=(data.updated_at?'Stand: '+date(data.updated_at)+' Uhr. ':'Noch keine Statusmeldung. ')+(data.ebusy?.status==='ok'?'eBuSy: '+date(data.ebusy.fetched_at)+' Uhr. ':'eBuSy derzeit nicht verfügbar. ')+'Keine Buchungsübersicht oder automatische Platzfreigabe.';
@@ -34,7 +34,7 @@
  async function refresh(){
   if(running)return;running=true;
   try{const r=await fetch('/admin/?public=court-status',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('unavailable');render(await r.json())}
-  catch{notice.hidden=true;notice.replaceChildren();groups.replaceChildren(el('p','court-unavailable','Der Platzstatus ist derzeit nicht abrufbar. Bitte informiere dich beim Verein.'));updated.textContent='Keine aktuelle Statusauskunft.'}
+  catch{notice.hidden=true;notice.replaceChildren();for(const [group,title] of [['outdoor','Außenplätze'],['indoor','Tennishalle']]){const section=groups.querySelector('[data-court-group="'+group+'"]');if(section)section.replaceChildren(el('h3','',title),el('p','court-unavailable','Platzstatus derzeit nicht abrufbar.'));}updated.textContent='Keine aktuelle Statusauskunft.'}
   finally{running=false}
  }
  refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
