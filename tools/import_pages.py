@@ -602,6 +602,9 @@ if footlinks:
         admin_link=source.new_tag('a',href='/admin/',attrs={'class':'foot-admin-link'})
         footlinks.append(admin_link)
     admin_link.string='Admin'
+    admin_link['target']='_blank'
+    admin_link['rel']='noopener noreferrer'
+    admin_link['aria-label']='Adminbereich (öffnet in neuem Tab)'
 # Integrate the approved MW signature directly into the existing footer.
 foot=source.select_one('footer .foot')
 if foot and not foot.select_one('.ntc-mw-credit'):

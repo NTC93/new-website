@@ -247,8 +247,12 @@ jobs:
               if not d.head or not d.body:continue
               assert len([n for n in d.select('script[src]') if n['src'].startswith('/club-enhancements.js?')])==1,p
               assert len([n for n in d.select('link[href]') if n['href'].startswith('/club-enhancements.css?')])==1,p
+              for a in d.select('footer a[href="/admin/"]'):
+                  assert a.get('target')=='_blank' and 'noopener' in a.get('rel',[]),p
               count+=1
-          print('Shared scroll button assets verified on',count,'public pages')
+          home=BeautifulSoup(Path('site/index.html').read_text(encoding='utf-8'),'html.parser')
+          assert home.select_one('footer a[href="/admin/"][target="_blank"]')
+          print('Shared scroll button assets and admin footer link verified on',count,'public pages')
           PY
       - name: Save downloaded media independently of deployment
         if: github.event_name != 'schedule'
