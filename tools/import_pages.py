@@ -1139,8 +1139,8 @@ arrival_content='''
     <div class="arrival-map-card">
       <svg class="arrival-map-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>
       <h2>Hier findest du den NTC 93</h2><p>Hildesheimer Straße 11–13<br>15366 Neuenhagen bei Berlin</p>
-      <button class="detail-action" type="button" data-load-map>Karte anzeigen</button>
-      <small>Beim Anzeigen der Karte wird eine Verbindung zu Google Maps hergestellt.</small>
+      <p class="map-consent-note">Beim Laden werden Daten (z. B. IP-Adresse) an Google übermittelt; eine Verarbeitung in den USA und Cookies sind möglich. Die Karte ist freiwillig.</p><button class="detail-action" type="button" data-load-map>Einwilligen &amp; Karte laden</button>
+      <small><a href="/datenschutz/#karten">Datenschutzhinweise</a> · <a href="https://policies.google.com/privacy?hl=de">Google-Datenschutz</a></small>
       <noscript><p>Bitte nutze die Routenlinks unterhalb der Karte.</p></noscript>
     </div>
   </div>
@@ -1314,16 +1314,15 @@ if mc.is_file():
     mc.write_text(str(page),encoding='utf-8')
 
 # Resolve internal routes and copy all linked legacy media after every page has been rendered.
-# Add the contact-form processing notice to the existing privacy page.
+# Maintain a versioned privacy notice independent of the legacy snapshot.
 privacy_path=ROOT/'datenschutz/index.html'
-if privacy_path.is_file():
-    privacy=BeautifulSoup(privacy_path.read_text(encoding='utf-8'),'html.parser')
-    if not privacy.select_one('#datenschutz-kontaktformular'):
-        target=privacy.select_one('.content') or privacy.select_one('main')
-        if target:
-            notice=BeautifulSoup('<section id="datenschutz-kontaktformular"><h2>Kontaktformular</h2><p>Wenn du uns über das Kontaktformular kontaktierst, verarbeiten wir deinen Namen, deine E-Mail-Adresse, gegebenenfalls deine Telefonnummer, den Betreff, den gewählten Zuständigkeitsbereich und deine Nachricht zur Bearbeitung und Beantwortung deiner Anfrage. Deine Angaben werden per E-Mail an die zentrale Geschäftsstelle und, sofern erforderlich, an die für dein Anliegen zuständige Person im Verein übermittelt. Eine zusätzliche Speicherung der Nachricht im Redaktionssystem erfolgt nicht.</p><p>Die Verarbeitung erfolgt zur Durchführung vorvertraglicher oder vertraglicher Maßnahmen (Art. 6 Abs. 1 lit. b DSGVO), soweit einschlägig, ansonsten aufgrund unseres berechtigten Interesses an der Bearbeitung von Anfragen (Art. 6 Abs. 1 lit. f DSGVO). Die Angaben werden gelöscht, sobald sie für die Bearbeitung nicht mehr erforderlich sind, soweit keine gesetzlichen Aufbewahrungspflichten entgegenstehen.</p><p>Zum Schutz vor Missbrauch nutzt das Formular ein technisch erforderliches Sitzungscookie sowie einen mit einem geheimen Schlüssel erzeugten Prüfwert der IP-Adresse zur kurzfristigen Begrenzung der Anfragen. Diese Prüfwerte werden nach Ablauf der Schutzfrist bei der nächsten Anfrage bereinigt. Es werden keine externen CAPTCHA-Dienste eingebunden.</p></section>','html.parser')
-            target.append(notice)
-            privacy_path.write_text(str(privacy),encoding='utf-8')
+if not privacy_path.is_file():raise RuntimeError('Missing privacy route')
+privacy=BeautifulSoup(privacy_path.read_text(encoding='utf-8'),'html.parser')
+if not privacy.main:raise RuntimeError('Missing privacy main')
+privacy.main.clear()
+privacy.main.append(BeautifulSoup('<div class="breadcrumbs"><a href="/">Startseite</a> <span aria-hidden="true">›</span> Datenschutz</div><h1 class="pagetitle">Datenschutzerklärung</h1>', 'html.parser'))
+privacy.main.append(BeautifulSoup((Path(__file__).parent/'privacy-notice.html').read_text(encoding='utf-8'),'html.parser'))
+privacy_path.write_text(str(privacy),encoding='utf-8')
 # Version shared public assets on every generated page, not just selected routes.
 for path in ROOT.rglob('*.html'):
     if not path.is_file():continue

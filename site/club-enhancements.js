@@ -79,17 +79,20 @@
     track.addEventListener('scroll',()=>{if(performance.now()>ignoreScrollUntil){fraction=track.scrollLeft;resumeAt=performance.now()+1700}},{passive:true});
     update();requestAnimationFrame(frame);
   }
-  const load=document.querySelector('[data-load-map]');
-  if(load)load.addEventListener('click',()=>{
-    const mount=document.querySelector('[data-map-mount]');
-    if(!mount)return;
-    const iframe=document.createElement('iframe');
-    iframe.title='Karte der Tennisanlage des Neuenhagener TC 93';
-    iframe.src='https://maps.google.com/maps?q='+encodeURIComponent('Neuenhagener TC 93 e.V., Hildesheimer Straße 11-13, 15366 Neuenhagen bei Berlin, Deutschland')+'&z=16&output=embed';
-    iframe.loading='lazy';iframe.referrerPolicy='no-referrer';iframe.allowFullscreen=true;
-    mount.replaceChildren(iframe);
-    mount.classList.add('map-loaded');
-  },{once:true});
+  const mount=document.querySelector('[data-map-mount]');
+  const placeholder=mount?.querySelector('.arrival-map-card');
+  if(mount&&placeholder){
+    const load=placeholder.querySelector('[data-load-map]');
+    load?.addEventListener('click',()=>{
+      const iframe=document.createElement('iframe');
+      iframe.title='Karte der Tennisanlage des Neuenhagener TC 93';
+      iframe.src='https://maps.google.com/maps?q='+encodeURIComponent('Neuenhagener TC 93 e.V., Hildesheimer Straße 11-13, 15366 Neuenhagen bei Berlin, Deutschland')+'&z=16&output=embed';
+      iframe.loading='lazy';iframe.referrerPolicy='no-referrer';iframe.allowFullscreen=true;
+      const stop=document.createElement('button');stop.type='button';stop.className='map-disable';stop.textContent='Karte deaktivieren';
+      stop.addEventListener('click',()=>{mount.replaceChildren(placeholder);mount.classList.remove('map-loaded');load.focus()},{once:true});
+      mount.replaceChildren(iframe,stop);mount.classList.add('map-loaded');stop.focus();
+    });
+  }
 })();
 /* Short homepage weather, using the same data source as ClubDisplay. */
 (()=>{
