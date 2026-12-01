@@ -129,3 +129,27 @@
  }
  refresh();setInterval(()=>{if(!document.hidden)refresh()},600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 })();
+
+
+/* Compact sticky navigation without changing the document's reserved height. */
+(()=>{
+ const header=document.querySelector('body > header');
+ if(!header||!header.querySelector('.nav')||header.dataset.fixedNavReady==='true')return;
+ header.dataset.fixedNavReady='true';
+ const spacer=document.createElement('div');spacer.className='ntc-nav-spacer';spacer.setAttribute('aria-hidden','true');
+ header.after(spacer);
+ document.documentElement.classList.add('ntc-fixed-nav');
+ let pending=false;
+ function sync(){
+  pending=false;
+  const y=Math.max(0,window.scrollY||0);
+  // Hysteresis prevents flicker near the threshold; do not close an open menu.
+  if(y>=95)header.classList.add('ntc-nav-compact');
+  else if(y<=30)header.classList.remove('ntc-nav-compact');
+ }
+ function queue(){if(!pending){pending=true;requestAnimationFrame(sync)}}
+ window.addEventListener('scroll',queue,{passive:true});
+ window.addEventListener('resize',queue,{passive:true});
+ window.addEventListener('pageshow',sync);
+ sync();
+})();

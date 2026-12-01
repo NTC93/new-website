@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {JSDOM}=require('jsdom');
+const dom=new JSDOM('<html><body><header><div class="nav"><a class="brand" href="/">NTC</a><nav class="navlinks open"></nav></div></header><main>Inhalt</main></body></html>',{runScripts:'outside-only'});
+const w=dom.window;let y=0;
+Object.defineProperty(w,'scrollY',{get:()=>y});
+w.matchMedia=()=>({matches:false,addEventListener(){}});
+w.requestAnimationFrame=cb=>{cb();return 1};
+const script=fs.readFileSync('site/club-enhancements.js','utf8');
+w.eval(script);
+const h=w.document.querySelector('header'),spacer=h.nextElementSibling;
+assert(w.document.documentElement.classList.contains('ntc-fixed-nav'));
+assert.equal(spacer.className,'ntc-nav-spacer');
+assert.equal(spacer.nextElementSibling.tagName,'MAIN');
+assert(!h.classList.contains('ntc-nav-compact'));
+function scroll(value){y=value;w.dispatchEvent(new w.Event('scroll'))}
+scroll(180);assert(h.classList.contains('ntc-nav-compact'));assert.equal(h.nextElementSibling,spacer);
+assert(h.querySelector('nav').classList.contains('open'),'Open mobile menu must be preserved');
+scroll(60);assert(h.classList.contains('ntc-nav-compact'));
+scroll(0);assert(!h.classList.contains('ntc-nav-compact'));
+w.eval(script);assert.equal(w.document.querySelectorAll('.ntc-nav-spacer').length,1);
+w.close();
+console.log('Fixed navigation, hysteresis, menu preservation and single stable spacer verified');

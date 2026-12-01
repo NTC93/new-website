@@ -139,3 +139,36 @@ footer .footlinks a:hover,footer .footlinks a:focus-visible{color:#ffe87a}
 .ntc-weather-time{display:block;min-height:12px;margin-top:3px;font-size:10px;color:#516c5d;line-height:1.2}
 @media(min-width:851px){.court-status-shell .ntc-weather{margin-top:0;align-self:stretch}}
 @media(max-width:850px){.court-status-shell .ntc-weather{flex-direction:row;gap:14px;min-height:0;padding:10px 16px}.ntc-weather-copy{width:auto}.ntc-weather-values{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:5px 10px}.ntc-weather-temp{font-size:24px}.ntc-weather-icon{width:46px;height:46px}}
+
+
+/* Shared homepage grid: one width and one gutter for every content block.
+   The photographic hero intentionally remains full bleed. */
+:root{--ntc-home-gutter:clamp(16px,4vw,48px);--ntc-home-width:min(1320px,calc(100% - var(--ntc-home-gutter) - var(--ntc-home-gutter)));--ntc-nav-expanded:110px;--ntc-nav-compact:72px}
+main:has(> .hero)>:is(.matchcenter,.court-status,.quick,.home-layout,.club-events-home,.sponsor-band,.cms-notices){width:var(--ntc-home-width);max-width:none;margin-inline:auto;padding-inline:0}
+main:has(> .hero)>.matchcenter{margin-top:18px;border:1px solid #dce8df;border-radius:10px}
+main:has(> .hero)>.matchcenter>.match-shell{max-width:none;padding-inline:clamp(16px,2.4vw,27px)}
+main:has(> .hero)>.quick>.quick-inner{width:100%;max-width:none;padding-inline:0}
+main:has(> .hero)>.hero .hero-inner{width:var(--ntc-home-width);max-width:none;padding-inline:0}
+main:has(> .hero)>.hero :is(.hero-controls,.caption){right:max(var(--ntc-home-gutter),calc((100% - 1320px)/2))}
+body:has(> main > .hero)>footer>.foot{width:var(--ntc-home-width);max-width:none;padding-inline:0}
+
+/* Permanent public navigation. Reserve the full expanded height independently
+   from the visible header so shrinking never moves the document content. */
+body>header:has(>.nav){position:sticky;top:0;z-index:80;background:#fff}
+html.ntc-fixed-nav body>header:has(>.nav){position:fixed;top:0;left:0;right:0;width:100%;height:var(--ntc-nav-expanded);z-index:80;transition:height .2s ease,box-shadow .2s ease;overflow:visible}
+html.ntc-fixed-nav body>header:has(>.nav)+.ntc-nav-spacer{height:var(--ntc-nav-expanded);width:100%;flex:none;pointer-events:none}
+html.ntc-fixed-nav body>header>.nav{height:100%;min-height:0;padding-block:8px;transition:padding .2s ease}
+html.ntc-fixed-nav body>header .brand img{transition:width .2s ease,height .2s ease}
+html.ntc-fixed-nav body>header.ntc-nav-compact{height:var(--ntc-nav-compact);box-shadow:0 3px 14px #19332f18}
+html.ntc-fixed-nav body>header.ntc-nav-compact>.nav{padding-block:5px}
+html.ntc-fixed-nav body>header.ntc-nav-compact .brand img{width:49px;height:49px}
+html.ntc-fixed-nav body>header.ntc-nav-compact .brand strong{font-size:25px}
+html.ntc-fixed-nav body>header.ntc-nav-compact .brand small{font-size:10px}
+html.ntc-fixed-nav body>header.ntc-nav-compact .booking{padding-block:8px}
+html.ntc-fixed-nav{scroll-padding-top:calc(var(--ntc-nav-expanded) + 10px)}
+html.ntc-fixed-nav:has(body>header.ntc-nav-compact){scroll-padding-top:calc(var(--ntc-nav-compact) + 10px)}
+html.ntc-fixed-nav #platzstatus{scroll-margin-top:12px}
+@media(min-width:1221px){html.ntc-fixed-nav body>header.ntc-nav-compact :is(.nav-trigger,.navlinks>a){padding-block:8px}}
+@media(max-width:1220px){:root{--ntc-nav-expanded:88px;--ntc-nav-compact:64px}html.ntc-fixed-nav body>header .navlinks.open{max-height:calc(100dvh - var(--ntc-nav-expanded) - 2px)}html.ntc-fixed-nav body>header.ntc-nav-compact .navlinks.open{max-height:calc(100dvh - var(--ntc-nav-compact) - 2px)}html.ntc-fixed-nav body>header.ntc-nav-compact .brand img{width:43px;height:43px}html.ntc-fixed-nav body>header.ntc-nav-compact .brand strong{font-size:23px}}
+@media(max-width:540px){:root{--ntc-nav-expanded:76px;--ntc-nav-compact:56px}html.ntc-fixed-nav body>header.ntc-nav-compact .brand img{width:39px;height:39px}html.ntc-fixed-nav body>header.ntc-nav-compact .brand strong{font-size:21px}html.ntc-fixed-nav body>header.ntc-nav-compact .brand small{display:none}main:has(> .hero)>.quick>.quick-inner a{padding-inline:8px}}
+@media(prefers-reduced-motion:reduce){html.ntc-fixed-nav body>header:has(>.nav),html.ntc-fixed-nav body>header>.nav,html.ntc-fixed-nav body>header .brand img{transition:none}}
