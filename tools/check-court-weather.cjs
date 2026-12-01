@@ -23,6 +23,10 @@ for(const [date,expected] of [['2027-03-31T21:59:00Z',false],['2027-03-31T22:00:
  v.eval(source.slice(source.indexOf('/* Outdoor booking shortcut:')));
  const link=v.document.querySelector('[data-summer-booking]');
  assert.equal(!link.hidden,expected,date);
+ const outdoor=v.document.querySelector('[data-court-group="outdoor"] .court-group-book');
+ const indoor=v.document.querySelector('[data-court-group="indoor"] .court-group-book');
+ assert.equal(!outdoor.hidden,expected,date+' outdoor');
+ assert.equal(indoor.hidden,false,date+' indoor');
  assert.equal(link.parentElement.classList.contains('has-summer-booking'),expected,date);
  d.window.close();
 }

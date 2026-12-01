@@ -177,7 +177,7 @@ html.ntc-fixed-nav #platzstatus{scroll-margin-top:12px}
 .ntc-privacy{max-width:980px;margin:0 auto 36px}.ntc-privacy .privacy-date{font-size:13px;color:var(--muted)}.ntc-privacy section{margin:28px 0;scroll-margin-top:12px}.ntc-privacy section h2{margin-bottom:10px}.ntc-privacy h3{margin:20px 0 7px}.privacy-toc{background:#f2f7f3;border:1px solid #dce8df;border-radius:8px;padding:18px 22px}.privacy-toc ul{columns:2;column-gap:28px;margin-bottom:0}.privacy-toc li{break-inside:avoid}.arrival-map-card .map-consent-note{font-size:12px;line-height:1.55}.arrival-map .map-disable{position:absolute;top:10px;right:10px;z-index:2;background:#fff;color:#073e40;border:1px solid #c5d9cd;border-radius:5px;padding:8px 12px;font-size:12px;font-weight:700;box-shadow:0 2px 8px #19332f25}@media(max-width:600px){.privacy-toc ul{columns:1}}
 
 /* The additional outdoor quick link is shown only during the configured summer months. */
-.quick-inner [data-summer-booking][hidden]{display:none!important}
+[data-summer-booking][hidden]{display:none!important}
 main:has(> .hero)>.quick>.quick-inner{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
 main:has(> .hero)>.quick>.quick-inner.has-summer-booking{grid-template-columns:repeat(5,minmax(0,1fr))}
 main:has(> .hero)>.quick>.quick-inner a{min-width:0;padding:12px clamp(8px,1.3vw,18px)}
