@@ -108,6 +108,8 @@ jobs:
       - name: Validate PHP and JavaScript syntax
         if: github.event_name != 'schedule'
         run: |
+          php -l site/weather-summary.php
+          php tools/check-weather-summary.php
           php -l site/admin/court-status.php
           php tools/check-court-status.php
           node --check site/court-status.js

@@ -91,3 +91,30 @@
     mount.classList.add('map-loaded');
   },{once:true});
 })();
+/* Short homepage weather, using the same data source as ClubDisplay. */
+(()=>{
+ const root=document.querySelector('.ntc-weather');if(!root)return;
+ const values=root.querySelector('[data-weather-values]'),icon=root.querySelector('[data-weather-icon]'),stamp=root.querySelector('[data-weather-time]');
+ const kinds={'clear-day':['☀','Sonnig'],'clear-night':['☾','Klar'],'partly-cloudy-day':['⛅','Teilweise bewölkt'],'partly-cloudy-night':['☁','Teilweise bewölkt'],cloudy:['☁','Bewölkt'],fog:['≋','Nebel'],wind:['≋','Windig'],rain:['☂','Regen'],sleet:['❄','Schneeregen'],snow:['❄','Schnee'],hail:['❄','Hagel'],thunderstorm:['ϟ','Gewitter'],unknown:['☁','']};
+ const number=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0});
+ const clock=new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=text;return n};
+ let busy=false;
+ function unavailable(){icon.textContent='☁';values.replaceChildren(el('span','','Wetter derzeit nicht verfügbar'));stamp.textContent='';}
+ async function refresh(){
+  if(busy)return;busy=true;
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),30000);
+  try{
+   const r=await fetch('/weather-summary.php',{cache:'no-store',credentials:'omit',signal:abort.signal});
+   if(!r.ok)throw Error('weather');const d=await r.json();
+   if(d.version!==1||!['ok','stale'].includes(d.status)||!Number.isFinite(d.temperature)||!Number.isFinite(Date.parse(d.time)))throw Error('weather');
+   const [symbol,label]=kinds[d.icon]||kinds.unknown;
+   icon.textContent=symbol;
+   values.replaceChildren(el('strong','ntc-weather-temp',number.format(d.temperature)+' °C'));
+   if(label)values.append(el('span','ntc-weather-condition',label));
+   if(Number.isFinite(d.wind))values.append(el('span','ntc-weather-wind','Wind '+number.format(d.wind)+' km/h'));
+   stamp.textContent=(d.status==='stale'?'Älterer Stand · ':'')+(d.observed?'Messwert ':'Prognose ')+clock.format(new Date(d.time))+' Uhr · DWD / Bright Sky';
+  }catch{unavailable()}finally{clearTimeout(timer);busy=false}
+ }
+ refresh();setInterval(()=>{if(!document.hidden)refresh()},600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+})();

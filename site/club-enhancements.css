@@ -127,3 +127,13 @@ footer .footlinks a:hover,footer .footlinks a:focus-visible{color:#ffe87a}
 
 /* Video playback is independent of the slideshow pause control. */
 .hero-controls .hero-video-play{background:#ffffff18;color:#fff}.hero-controls button[hidden]{display:none!important}.hero-controls .hero-video-play:hover{background:#ffffff36}
+
+/* One compact weather line above Matchcenter, responsive without layout jumps. */
+.ntc-weather{max-width:1320px;margin:0 auto;padding:12px clamp(20px,5vw,68px) 0;color:#183e30}
+.ntc-weather-inner{display:flex;align-items:center;gap:12px 19px;flex-wrap:wrap;border:1px solid #dce8df;border-radius:8px;background:#f3f8f4;padding:8px 14px;min-height:44px;font-size:13px}
+.ntc-weather-location,.ntc-weather-values{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ntc-weather-location strong{font-weight:650}.ntc-weather-icon{font-size:23px;line-height:1;color:#206751;min-width:24px;text-align:center}
+.ntc-weather-temp{font-size:19px;line-height:1.2;color:#073e40;font-weight:800;font-variant-numeric:tabular-nums}
+.ntc-weather-condition,.ntc-weather-wind{color:#355647}.ntc-weather-wind{border-left:1px solid #cbdcd1;padding-left:9px}
+.ntc-weather-time{margin-left:auto;font-size:10px;color:#516c5d;white-space:normal}
+@media(max-width:600px){.ntc-weather{padding:10px 15px 0}.ntc-weather-inner{gap:4px 12px;padding:8px 10px}.ntc-weather-location strong{font-size:12px}.ntc-weather-values{gap:7px}.ntc-weather-temp{font-size:17px}.ntc-weather-time{margin-left:0;flex-basis:100%}.ntc-weather-wind{padding-left:7px}}
