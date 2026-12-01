@@ -168,8 +168,8 @@ html.ntc-fixed-nav body>header.ntc-nav-compact .booking{padding-block:8px}
 html.ntc-fixed-nav{scroll-padding-top:calc(var(--ntc-nav-expanded) + 10px)}
 html.ntc-fixed-nav:has(body>header.ntc-nav-compact){scroll-padding-top:calc(var(--ntc-nav-compact) + 10px)}
 html.ntc-fixed-nav #platzstatus{scroll-margin-top:12px}
-@media(min-width:1221px){html.ntc-fixed-nav body>header.ntc-nav-compact :is(.nav-trigger,.navlinks>a){padding-block:8px}}
-@media(max-width:1220px){:root{--ntc-nav-expanded:88px;--ntc-nav-compact:64px}html.ntc-fixed-nav body>header .navlinks.open{max-height:calc(100dvh - var(--ntc-nav-expanded) - 2px)}html.ntc-fixed-nav body>header.ntc-nav-compact .navlinks.open{max-height:calc(100dvh - var(--ntc-nav-compact) - 2px)}html.ntc-fixed-nav body>header.ntc-nav-compact .brand img{width:43px;height:43px}html.ntc-fixed-nav body>header.ntc-nav-compact .brand strong{font-size:23px}}
+@media(min-width:1351px){html.ntc-fixed-nav body>header.ntc-nav-compact :is(.nav-trigger,.navlinks>a){padding-block:8px}}
+@media(max-width:1350px){:root{--ntc-nav-expanded:88px;--ntc-nav-compact:64px}html.ntc-fixed-nav body>header .navlinks.open{max-height:calc(100dvh - var(--ntc-nav-expanded) - 2px)}html.ntc-fixed-nav body>header.ntc-nav-compact .navlinks.open{max-height:calc(100dvh - var(--ntc-nav-compact) - 2px)}html.ntc-fixed-nav body>header.ntc-nav-compact .brand img{width:43px;height:43px}html.ntc-fixed-nav body>header.ntc-nav-compact .brand strong{font-size:23px}}
 @media(max-width:540px){:root{--ntc-nav-expanded:76px;--ntc-nav-compact:56px}html.ntc-fixed-nav body>header.ntc-nav-compact .brand img{width:39px;height:39px}html.ntc-fixed-nav body>header.ntc-nav-compact .brand strong{font-size:21px}html.ntc-fixed-nav body>header.ntc-nav-compact .brand small{display:none}main:has(> .hero)>.quick>.quick-inner a{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){html.ntc-fixed-nav body>header:has(>.nav),html.ntc-fixed-nav body>header>.nav,html.ntc-fixed-nav body>header .brand img{transition:none}}
 

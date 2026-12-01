@@ -257,6 +257,8 @@ jobs:
               count+=1
           home=BeautifulSoup(Path('site/index.html').read_text(encoding='utf-8'),'html.parser')
           assert home.select_one('footer a[href="/admin/"][target="_blank"]')
+          shop=home.select_one('header #nav > a[href="https://foerderverein-ntc-plus-e-v.sumupstore.com/"]')
+          assert shop and shop.get_text(strip=True)=='Shop' and shop.get('target')=='_blank', 'Missing external club shop'
           print('Shared scroll button assets and admin footer link verified on',count,'public pages')
           PY
       - name: Save downloaded media independently of deployment
