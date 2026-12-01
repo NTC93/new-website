@@ -639,7 +639,7 @@ cms_script=source.new_tag('script',attrs={'src':'/cms-public.js','defer':''})
 source.head.append(cms_script)
 
 # Apply the same external-link rule to dynamic CMS and nuLiga content.
-EXTERNAL_JS="""(()=>{const internal=new Set([location.hostname,'ntc93.de','www.ntc93.de','neu.ntc93.de']);function fix(a){if(!a.matches('a[href]'))return;try{const u=new URL(a.getAttribute('href'),location.href);if(!['http:','https:'].includes(u.protocol))return;const external=!internal.has(u.hostname.toLowerCase());if(external){if(a.target!=='_blank')a.target='_blank';const rel=new Set(a.rel.split(/\\s+/).filter(Boolean));rel.add('noopener');rel.add('noreferrer');a.rel=[...rel].join(' ')}else if(a.target==='_blank'){a.removeAttribute('target')}}catch{}}function start(){document.querySelectorAll('a[href]').forEach(fix);new MutationObserver(records=>{for(const r of records){if(r.type==='attributes'){fix(r.target);continue}for(const n of r.addedNodes){if(n.nodeType!==1)continue;fix(n);n.querySelectorAll('a[href]').forEach(fix)}}}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['href']});document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(a)fix(a)},true)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start()})();"""
+EXTERNAL_JS="""(()=>{const internal=new Set([location.hostname,'ntc93.de','www.ntc93.de','neu.ntc93.de']);function fix(a){if(!a.matches('a[href]'))return;try{const u=new URL(a.getAttribute('href'),location.href);if(!['http:','https:'].includes(u.protocol))return;const external=!internal.has(u.hostname.toLowerCase())||(a.classList.contains('foot-admin-link')&&u.pathname==='/admin/');if(external){if(a.target!=='_blank')a.target='_blank';const rel=new Set(a.rel.split(/\\s+/).filter(Boolean));rel.add('noopener');rel.add('noreferrer');a.rel=[...rel].join(' ')}else if(a.target==='_blank'){a.removeAttribute('target')}}catch{}}function start(){document.querySelectorAll('a[href]').forEach(fix);new MutationObserver(records=>{for(const r of records){if(r.type==='attributes'){fix(r.target);continue}for(const n of r.addedNodes){if(n.nodeType!==1)continue;fix(n);n.querySelectorAll('a[href]').forEach(fix)}}}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['href']});document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(a)fix(a)},true)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start()})();"""
 external_script=source.new_tag('script')
 external_script.string=EXTERNAL_JS
 source.head.append(external_script)
@@ -1374,6 +1374,10 @@ for file in ROOT.rglob('*.html'):
                 a['href']='/gastronomie/'
                 a.attrs.pop('target',None)
                 continue
+        if 'foot-admin-link' in a.get('class',[]) and u.path=='/admin/':
+            a['target']='_blank'
+            a['rel']=['noopener','noreferrer']
+            continue
         if host and u.scheme in ('','http','https') and host not in ('ntc93.de','www.ntc93.de','neu.ntc93.de'):
             a['target']='_blank'
             rel=a.get('rel',[])
