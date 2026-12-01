@@ -12,14 +12,14 @@
    const courts=data.courts.filter(c=>c.group===group);
    if(courts.length!==(group==='outdoor'?7:2))throw Error('incomplete court data');
    const section=el('div','court-group'),head=el('div','court-group-head');
-   head.append(el('h3','',title),el('span','court-count',courts.filter(c=>c.status==='open').length+' / '+courts.length+' bespielbar'));
+   head.append(el('h3','',title),el('span','court-count',courts.filter(c=>c.status==='open').length+' / '+courts.length+' ohne Sperrmeldung'));
    section.append(head);const list=el('div','court-list');
    for(const c of courts){
     const status=Object.hasOwn(labels,c.status)?c.status:'unknown';
     const item=el('div','court-tile court-'+status),line=el('div','court-tile-line');
     const mark=el('span','court-dot');mark.setAttribute('aria-hidden','true');
-    line.append(mark,el('strong','',c.label));item.append(line,el('span','court-state',labels[status]));
-    if(c.note)item.append(el('small','court-reason',c.note));
+    line.append(mark,el('strong','',c.label));item.append(line,el('span','court-state',c.source==='ebusy'&&status==='open'?'Keine eBuSy-Sperre':labels[status]));
+    if(c.source==='ebusy'||c.source==='both')item.append(el('small','court-until',c.source==='both'?'eBuSy + manuell':'eBuSy'));if(c.note)item.append(el('small','court-reason',c.note));
     if(c.valid_until)item.append(el('small','court-until','Bis '+date(c.valid_until)+' Uhr'));
     list.append(item);
    }
@@ -28,12 +28,12 @@
   groups.replaceChildren(fragment);
   notice.hidden=!data.notice?.text;notice.replaceChildren();
   if(!notice.hidden){notice.append(el('strong','','Anlagenhinweis'),el('span','',data.notice.text));if(data.notice.valid_until)notice.append(el('small','','Gültig bis '+date(data.notice.valid_until)+' Uhr'))}
-  updated.textContent=(data.updated_at?'Stand: '+date(data.updated_at)+' Uhr. ':'Noch keine Statusmeldung. ')+'Bespielbarkeit, keine Buchungsübersicht.';
+  updated.textContent=(data.updated_at?'Stand: '+date(data.updated_at)+' Uhr. ':'Noch keine Statusmeldung. ')+(data.ebusy?.status==='ok'?'eBuSy: '+date(data.ebusy.fetched_at)+' Uhr. ':'eBuSy derzeit nicht verfügbar. ')+'Keine Buchungsübersicht oder automatische Platzfreigabe.';
  }
  let running=false;
  async function refresh(){
   if(running)return;running=true;
-  try{const r=await fetch('/admin/?public=court-status',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('unavailable');render(await r.json())}
+  try{const r=await fetch('/admin/?public=court-status',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('unavailable');render(await r.json())}
   catch{notice.hidden=true;notice.replaceChildren();groups.replaceChildren(el('p','court-unavailable','Der Platzstatus ist derzeit nicht abrufbar. Bitte informiere dich beim Verein.'));updated.textContent='Keine aktuelle Statusauskunft.'}
   finally{running=false}
  }
