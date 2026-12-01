@@ -7,7 +7,7 @@ import copy, re, requests, html, json
 from datetime import datetime
 from archive_import import discover
 from localize import localize
-from youth_editorial import YOUTH_TITLES, proofread_youth, fix_funding_spelling
+from youth_editorial import YOUTH_TITLES, proofread_youth, fix_funding_spelling, flatten_youth_wrappers, repair_training_sequence, verify_training_sections
 from legacy_snapshot import get_page, get_archive, block_legacy_network, MODE
 block_legacy_network()
 
@@ -856,13 +856,12 @@ def youth_links(path,overview=False):
             sections.append('<section class="youth-links-section"><h2>'+E(group)+'</h2><div class="youth-link-grid">'+''.join(cards)+'</div></section>')
     return '<div class="youth-links">'+''.join(sections)+'</div>'
 
-def youth_content_blocks(clean):
+def youth_content_blocks(clean,path=''):
     # Flatten only layout wrappers. Keep the semantic elements, their ordering,
     # links, lists, table structure, captions and original text intact.
     from bs4 import Tag,NavigableString
-    for wrapper in list(clean.find_all(['div','section','article'])):
-        if wrapper.name and not wrapper.get('id') and not wrapper.find_parent(['li','figure','table','blockquote','details','a','p']):
-            wrapper.unwrap()
+    flatten_youth_wrappers(clean)
+    if path=='/trainingskonzept/':repair_training_sequence(clean)
     blocks=[];current=[]
     for node in list(clean.contents):
         if isinstance(node,NavigableString):
@@ -921,7 +920,7 @@ def youth_layout(path,title,clean,node,url):
     actions=link_button('Zum Jugendtraining','/trainingskonzept/') if path=='/jugend/' and '/trainingskonzept/' in local else link_button('Jugend im Überblick','/jugend/',True)
     intro='<div class="youth-heading">'+masthead(label,'NTC Jugend',subtitle,hero,actions)+'</div>'
     # Preserve the actual youth content, not just the old page navigation.
-    content=youth_content_blocks(clean)
+    content=youth_content_blocks(clean,path)
     if path in ('/service/','/juniorinnen/','/junioren/','/mixed-teams-10-12/'):
         content='<div class="youth-team-nav">'+link_button('Aktuelle Mannschaften, Spielpläne und Tabellen','/jugendteams/')+'</div>'+content
     extras=youth_links(path,overview)
@@ -1355,6 +1354,7 @@ for youth_path in (*YOUTH_TITLES, '/jugendteams/'):
     youth_doc=BeautifulSoup(youth_file.read_text(encoding='utf-8'),'html.parser')
     if not youth_doc.select_one('main .youth-page .youth-heading'):
         raise RuntimeError('Missing youth layout: '+youth_path)
+    if youth_path=='/trainingskonzept/':verify_training_sections(youth_doc)
 print('Verified youth layouts:',len(YOUTH_TITLES)+1)
 migration=localize(ROOT)
 if migration['missing_assets']:

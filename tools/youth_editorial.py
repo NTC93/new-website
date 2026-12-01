@@ -75,3 +75,101 @@ def proofread_youth(clean):
     for im in clean.find_all('img',alt=True):
         im['alt']=proofread_text(im['alt'])
     return clean
+
+
+def flatten_youth_wrappers(clean):
+    """Keep reading order and meaningful containers; unwrap presentation-only markup."""
+    for wrapper in list(clean.find_all(['div','section','article'])):
+        if wrapper.name and not wrapper.get('id') and not wrapper.find_parent(['li','figure','table','blockquote','details','a','p']):
+            wrapper.unwrap()
+
+def repair_training_sequence(clean):
+    """The source uses trailing linked titles for two sections and a leading trophy
+    image for the following one. Assign these based on the actual source text.
+    Keep the links and images; do not infer facts or substitute editorial content.
+    """
+    from bs4 import Tag
+    def top(node):
+        while node.parent is not clean:
+            if node.parent is None: raise ValueError('Detached training concept element')
+            node=node.parent
+        return node
+    def exact(label):
+        matches=[n for n in clean.find_all(['h2','h3','h4','h5','h6','p','a','strong','th','td','b','div','section'])
+                 if n.get_text(' ',strip=True).casefold()==label.casefold()]
+        if not matches: raise RuntimeError('Missing training heading: '+label)
+        # Prefer the enclosing heading (which can carry a link) over its link/strong.
+        return next((n for n in matches if n.name in ('h2','h3','h4','h5','h6')),matches[0])
+    def paragraph(prefix):
+        for n in clean.find_all(['p','div','section']):
+            if n.get_text(' ',strip=True).startswith(prefix):
+                return top(n)
+        raise RuntimeError('Missing training section: '+prefix)
+    trainer_text=paragraph('Der NTC setzt im Bereich der Jugendarbeit')
+    conduct_text=paragraph('Der Neuenhagener Tennisclub 93 e.V. möchte seine Verantwortung')
+    trainer=exact('Unsere Trainer')
+    conduct=exact('Verhaltenskodex')
+    # The original linked titles come AFTER their respective paragraphs.
+    def place_title(heading,before):
+        outer=top(heading)
+        if outer is before:
+            # A nested link/title belongs to its own content; promote a copy of the
+            # linked title and remove only the original title, not its parent.
+            heading.extract()
+        else:
+            if outer is heading or outer.get_text(' ',strip=True)==heading.get_text(' ',strip=True) and not outer.find('img'):
+                heading.extract()
+                if outer is not heading:outer.decompose()
+            else:heading.extract()
+        if heading.name not in ('h2','h3','h4','h5','h6'):
+            h=clean.new_tag('h2')
+            if heading.name=='a':h.append(heading)
+            else:
+                for child in list(heading.contents):h.append(child.extract())
+            heading=h
+        heading.name='h2'
+        before.insert_before(heading)
+    place_title(trainer,trainer_text)
+    place_title(conduct,conduct_text)
+    # The trophy image precedes its original heading (often inside a table).
+    # Insert the section heading at the beginning of that contiguous content,
+    # leaving tables and images intact.
+    trophy=exact('Bruckmann-Pokal')
+    trophy_outer=top(trophy)
+    first=trophy_outer
+    for previous in trophy_outer.previous_siblings:
+        if not isinstance(previous,Tag):continue
+        if previous is conduct_text:break
+        if previous.name=='img' or previous.name=='figure' or (previous.find('img') and not previous.get_text(strip=True)):
+            first=previous;continue
+        break
+    if trophy_outer is trophy and first is not trophy:
+        trophy.extract();trophy.name='h2';first.insert_before(trophy)
+    elif trophy_outer is trophy:
+        trophy.name='h2'
+    else:
+        h=clean.new_tag('h2');h.string='Bruckmann-Pokal';first.insert_before(h)
+        # A table heading is retained, preserving table semantics.
+        if trophy.name in ('h2','h3','h4','h5','h6') and not trophy.find('a'):trophy.decompose()
+    return clean
+
+def verify_training_sections(doc):
+    stories=doc.select('.youth-stories > .youth-story')
+    sections={}
+    for story in stories:
+        heading=story.select_one(':scope > h2, :scope > .youth-section-copy > h2')
+        if heading:sections[heading.get_text(' ',strip=True)]=story
+    checks={
+        'Unsere Trainer':('Der NTC setzt im Bereich der Jugendarbeit','hervorragend ausgebildeten Trainerstab'),
+        'Verhaltenskodex':('möchte seine Verantwortung','Verhaltensregeln eingeführt'),
+        'Bruckmann-Pokal':('Der Bruckmann-Pokal wird jährlich','beste Nachwuchsarbeit'),
+        'Teamkleidung':('einheitliches Team','Förderverein'),
+    }
+    for title,fragments in checks.items():
+        assert title in sections,'Missing training section: '+title
+        content=sections[title].get_text(' ',strip=True)
+        assert all(fragment in content for fragment in fragments),'Misplaced training content: '+title
+    assert 'Bruckmann-Pokal' not in sections['Verhaltenskodex'].get_text(' ',strip=True)
+    assert 'Verhaltensregeln' not in sections['Unsere Trainer'].get_text(' ',strip=True)
+    assert sections['Bruckmann-Pokal'].find('img'),'Trophy photo missing from trophy section'
+    assert sections['Unsere Trainer'].select_one('h2 a[href]'),'Trainer link missing'
