@@ -95,12 +95,23 @@
 (()=>{
  const root=document.querySelector('.ntc-weather');if(!root)return;
  const values=root.querySelector('[data-weather-values]'),icon=root.querySelector('[data-weather-icon]'),stamp=root.querySelector('[data-weather-time]');
- const kinds={'clear-day':['☀','Sonnig'],'clear-night':['☾','Klar'],'partly-cloudy-day':['⛅','Teilweise bewölkt'],'partly-cloudy-night':['☁','Teilweise bewölkt'],cloudy:['☁','Bewölkt'],fog:['≋','Nebel'],wind:['≋','Windig'],rain:['☂','Regen'],sleet:['❄','Schneeregen'],snow:['❄','Schnee'],hail:['❄','Hagel'],thunderstorm:['ϟ','Gewitter'],unknown:['☁','']};
+ const labels={'clear-day':'Sonnig','clear-night':'Klar','partly-cloudy-day':'Teilweise bewölkt','partly-cloudy-night':'Teilweise bewölkt',cloudy:'Bewölkt',fog:'Nebel',wind:'Windig',rain:'Regen',sleet:'Schneeregen',snow:'Schnee',hail:'Hagel',thunderstorm:'Gewitter',unknown:''};
+ const cloud='<path d="M17 43a11 11 0 0 1 0-22 16 16 0 0 1 30-2 12 12 0 0 1 2 24Z" fill="#e1eaf0" stroke="#7894a4" stroke-width="2.5" stroke-linejoin="round"/>';
+ const sun='<g stroke="#d89c22" stroke-width="2.5" stroke-linecap="round"><circle cx="32" cy="31" r="13" fill="#f7cf62"/><path d="M32 5v7m0 38v7M6 31h7m38 0h7M13 12l5 5m28 28 5 5m0-38-5 5M18 45l-5 5"/></g>';
+ const moon='<path d="M45 10a24 24 0 1 0 9 38A25 25 0 0 1 45 10Z" fill="#f4d57d" stroke="#bb9650" stroke-width="2.5"/>';
+ const rain='<path d="m22 48-4 9m15-9-4 9m15-9-4 9" stroke="#408ac2" stroke-width="3" stroke-linecap="round"/>';
+ const snow='<g stroke="#6b9db9" stroke-width="2.2" stroke-linecap="round"><path d="M20 47v12m-5-9 10 6m0-6-10 6M43 47v12m-5-9 10 6m0-6-10 6"/></g>';
+ const fog='<path d="M10 49h43M15 56h34" stroke="#839baa" stroke-width="3" stroke-linecap="round"/>';
+ const wind='<path d="M8 32h37q12 0 9-9M6 41h31q12 0 9 10M13 23h21" stroke="#7894a4" stroke-width="3" stroke-linecap="round"/>';
+ const flash='<path d="m33 39-9 12h10l-4 11 15-17H34l5-6" fill="#eeb43e" stroke="#ba8627" stroke-width="1.5"/>';
+ const hail='<g fill="#a8c9da" stroke="#759cb4" stroke-width="1.5"><circle cx="21" cy="53" r="3"/><circle cx="34" cy="57" r="3"/><circle cx="46" cy="51" r="3"/></g>';
+ const art={'clear-day':sun,'clear-night':moon,'partly-cloudy-day':'<g transform="translate(-9 -10) scale(.8)">'+sun+'</g><g transform="translate(6 9)">'+cloud+'</g>','partly-cloudy-night':'<g transform="translate(-8 -10) scale(.75)">'+moon+'</g><g transform="translate(6 9)">'+cloud+'</g>',cloudy:cloud,fog:cloud+fog,wind, rain:cloud+rain,sleet:cloud+rain+snow,snow:cloud+snow,hail:cloud+hail,thunderstorm:cloud+flash,unknown:cloud};
+ function draw(kind){icon.innerHTML='<svg viewBox="0 0 64 64" fill="none" focusable="false" aria-hidden="true">'+(Object.hasOwn(art,kind)?art[kind]:art.unknown)+'</svg>'}
  const number=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0});
  const clock=new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=text;return n};
  let busy=false;
- function unavailable(){icon.textContent='☁';values.replaceChildren(el('span','','Wetter derzeit nicht verfügbar'));stamp.textContent='';}
+ function unavailable(){draw('unknown');values.replaceChildren(el('span','','Wetter derzeit nicht verfügbar'));stamp.textContent='';}
  async function refresh(){
   if(busy)return;busy=true;
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),30000);
@@ -108,12 +119,12 @@
    const r=await fetch('/weather-summary.php',{cache:'no-store',credentials:'omit',signal:abort.signal});
    if(!r.ok)throw Error('weather');const d=await r.json();
    if(d.version!==1||!['ok','stale'].includes(d.status)||!Number.isFinite(d.temperature)||!Number.isFinite(Date.parse(d.time)))throw Error('weather');
-   const [symbol,label]=kinds[d.icon]||kinds.unknown;
-   icon.textContent=symbol;
+   const label=Object.hasOwn(labels,d.icon)?labels[d.icon]:'';
+   draw(d.icon);
    values.replaceChildren(el('strong','ntc-weather-temp',number.format(d.temperature)+' °C'));
    if(label)values.append(el('span','ntc-weather-condition',label));
    if(Number.isFinite(d.wind))values.append(el('span','ntc-weather-wind','Wind '+number.format(d.wind)+' km/h'));
-   stamp.textContent=(d.status==='stale'?'Älterer Stand · ':'')+(d.observed?'Messwert ':'Prognose ')+clock.format(new Date(d.time))+' Uhr · DWD / Bright Sky';
+   stamp.textContent=(d.status==='stale'?'Älterer Stand · ':'')+(d.observed?'Messwert ':'Prognose ')+clock.format(new Date(d.time))+' Uhr';
   }catch{unavailable()}finally{clearTimeout(timer);busy=false}
  }
  refresh();setInterval(()=>{if(!document.hidden)refresh()},600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
