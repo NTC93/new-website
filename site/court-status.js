@@ -11,7 +11,7 @@
   for(const [group,title] of [['outdoor','Außenplätze'],['indoor','Tennishalle']]){
    const courts=data.courts.filter(c=>c.group===group);
    if(courts.length!==(group==='outdoor'?7:2))throw Error('incomplete court data');
-   const section=groups.querySelector('[data-court-group="'+group+'"]'),head=el('div','court-group-head');if(!section)throw Error('missing court group');
+   const section=groups.querySelector('[data-court-group="'+group+'"] [data-court-content]'),head=el('div','court-group-head');if(!section)throw Error('missing court group');
    head.append(el('h3','',title),el('span','court-count',courts.filter(c=>c.status==='open').length+' / '+courts.length+' ohne Sperrmeldung'));
    const list=el('div','court-list');
    for(const c of courts){
@@ -34,7 +34,7 @@
  async function refresh(){
   if(running)return;running=true;
   try{const r=await fetch('/admin/?public=court-status',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('unavailable');render(await r.json())}
-  catch{notice.hidden=true;notice.replaceChildren();for(const [group,title] of [['outdoor','Außenplätze'],['indoor','Tennishalle']]){const section=groups.querySelector('[data-court-group="'+group+'"]');if(section)section.replaceChildren(el('h3','',title),el('p','court-unavailable','Platzstatus derzeit nicht abrufbar.'));}updated.textContent='Keine aktuelle Statusauskunft.'}
+  catch{notice.hidden=true;notice.replaceChildren();for(const [group,title] of [['outdoor','Außenplätze'],['indoor','Tennishalle']]){const section=groups.querySelector('[data-court-group="'+group+'"] [data-court-content]');if(section)section.replaceChildren(el('h3','',title),el('p','court-unavailable','Platzstatus derzeit nicht abrufbar.'));}updated.textContent='Keine aktuelle Statusauskunft.'}
   finally{running=false}
  }
  refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});

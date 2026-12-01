@@ -156,3 +156,22 @@
  window.addEventListener('pageshow',sync);
  sync();
 })();
+
+
+/* Outdoor booking shortcut: calendar-based season in Europe/Berlin. */
+(()=>{
+ const link=document.querySelector('[data-summer-booking]');
+ if(!link)return;
+ const start=Number(link.dataset.startMonth),end=Number(link.dataset.endMonth);
+ const monthFormat=new Intl.DateTimeFormat('en-GB',{month:'numeric',timeZone:'Europe/Berlin'});
+ function sync(){
+  const month=Number(monthFormat.format(new Date()));
+  const visible=start<=end?month>=start&&month<=end:month>=start||month<=end;
+  link.hidden=!visible;
+  link.parentElement.classList.toggle('has-summer-booking',visible);
+ }
+ sync();
+ window.addEventListener('pageshow',sync);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+ setInterval(sync,600000);
+})();
