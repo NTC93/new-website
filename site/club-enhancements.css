@@ -202,3 +202,48 @@ main:has(> .hero)>.quick>.quick-inner a{min-width:0;padding:12px clamp(8px,1.3vw
 .club-event-list .club-event-date{min-height:90px}
 .club-event-list .club-event-date .event-date-weekday{display:block;font-size:12px;line-height:1.2;font-weight:650}
 @media(max-width:680px){.club-event-list .club-event-date{min-height:80px}.club-event-list .club-event-date .event-date-weekday{font-size:11px}}
+
+/* Optional month calendar; uses exactly the same published event data as the list. */
+.event-view-toolbar[hidden],#event-list-panel[hidden],#event-month-panel[hidden]{display:none!important}
+.event-view-toolbar{display:flex;justify-content:flex-end;margin:24px 0 8px}
+.event-view-switch{display:inline-flex;border:1px solid #c8dcd0;border-radius:7px;overflow:hidden;background:#fff}
+.event-view-switch button,.event-month-nav button{font:inherit;font-weight:700;font-size:13px;border:0;background:#fff;color:#165c4d;padding:10px 16px;cursor:pointer}
+.event-view-switch button+button{border-left:1px solid #c8dcd0}
+.event-view-switch button[aria-pressed=true]{background:#07595a;color:#fff}
+.event-month-panel{margin:18px 0 28px}
+.event-month-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.event-month-toolbar h2{margin:0;font-size:clamp(20px,3vw,28px);color:#073e40}
+.event-month-nav{display:flex;gap:6px;align-items:center}
+.event-month-nav button{border:1px solid #c8dcd0;border-radius:5px;padding:8px 12px;min-height:36px}
+.event-month-nav button[data-calendar-step]{font-size:23px;line-height:1;width:36px;padding:4px}
+.event-month-nav button:hover,.event-view-switch button:not([aria-pressed=true]):hover{background:#e8f2eb}
+.event-month-weekdays,.event-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.event-month-weekdays span{text-align:center;padding:9px 2px;color:#527060;font-size:12px;font-weight:750}
+.event-month-grid{border:1px solid #d5e3d9;border-radius:8px;overflow:hidden;background:#d5e3d9;gap:1px}
+.event-calendar-cell{min-width:0;min-height:112px;background:white;padding:7px;display:flex;flex-direction:column;gap:5px}
+.event-calendar-cell.outside{background:#f5f7f5}
+.event-calendar-cell.today{background:#eaf4ec}
+.event-calendar-date{border:0;background:transparent;color:#173b36;font:inherit;font-size:15px;font-weight:800;align-self:flex-start;border-radius:50%;width:29px;height:29px;padding:0;cursor:pointer}
+.event-calendar-cell.outside .event-calendar-date{color:#87978c}
+.event-calendar-date[aria-pressed=true]{background:#07595a;color:#fff!important}
+.event-calendar-cell.today .event-calendar-date:not([aria-pressed=true]){outline:2px solid #63a389;outline-offset:-2px}
+.event-calendar-links{display:grid;gap:4px}
+.event-calendar-entry{display:block;color:#154e40;background:#e5f1e8;border-left:3px solid #4f9274;border-radius:3px;padding:5px;font-size:12px;font-weight:650;line-height:1.35;overflow-wrap:anywhere;text-decoration:none}
+.event-calendar-entry small{display:block;font-size:10px;font-weight:600}
+.event-calendar-entry.tentative{background:#faf1da;border-left-color:#c49b43;color:#795710}
+.event-calendar-entry.cancelled{background:#f8e6e3;border-left-color:#aa544a;color:#8c3d35;text-decoration:line-through}
+.event-calendar-entry:hover{box-shadow:inset 0 0 0 1px currentColor}
+.event-calendar-dots{display:none}
+.event-calendar-legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 0;font-size:12px;color:#527060}
+.event-calendar-legend small{margin-left:auto}
+.event-day-detail{margin:12px 0;padding:16px 20px;border:1px solid #d5e3d9;background:#f7faf7;border-radius:7px}
+.event-day-detail h3{margin:0 0 8px;font-size:17px}
+.event-day-row{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid #dbe5dc}
+.event-day-row a{font-size:15px;font-weight:750;color:#07595a}.event-day-row span,.event-day-empty{font-size:13px;color:#527060;margin:0}
+.event-day-row.cancelled a{text-decoration:line-through}
+@media(max-width:680px){
+ .event-view-toolbar{justify-content:flex-start}.event-calendar-cell{min-height:53px;padding:3px 1px;align-items:center;gap:1px}
+ .event-calendar-date{align-self:center;font-size:13px;width:26px;height:26px}
+ .event-calendar-links{display:none}.event-calendar-dots{display:block;color:#176348;font-size:15px;line-height:1;font-weight:800;white-space:nowrap}
+ .event-calendar-legend small{margin-left:0}.event-day-detail{padding:12px}
+}

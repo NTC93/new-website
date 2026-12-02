@@ -39,16 +39,98 @@
  async function sponsors(){const box=$('.sponsor-grid')||$('.sponsor-track');if(!box)return;const list=await items('sponsors');for(const item of list){const image=img(item.data.image,'',item.title);if(!image)continue;if([...box.querySelectorAll('img')].some(x=>x.src===image.src))continue;const link=safe(item.data.link);const el=make(link?'a':'div','sponsor-logo');if(link)el.href=link;el.append(image);box.append(el)}}
  async function notices(){const list=await items('notices');if(!list.length)return;const main=$('main');if(!main)return;const box=make('section','cms-notices');box.setAttribute('aria-label','Aktuelle Hinweise');for(const item of list){const el=make('div','cms-notice');el.append(make('strong','',item.title));const photo=img(item.data.image,'cms-notice-image',item.title);if(photo)el.append(photo);const copy=make('div','cms-rich');rich(copy,item.data);el.append(copy);const link=safe(item.data.link);if(link){const a=make('a','','Weitere Informationen ↗');a.href=link;el.append(a)}box.append(el)}const target=$('#ntc-info-notices');if(target)target.replaceChildren(box);else main.prepend(box)}
 
+
+ function initEventCalendar(target,today){
+  const toolbar=$('[data-event-view-toolbar]'),panel=$('#event-month-panel'),list=$('#event-list-panel');
+  if(!toolbar||!panel||!list)return null;
+  const grid=$('[data-calendar-grid]',panel),title=$('[data-calendar-title]',panel),detail=$('[data-calendar-day]',panel);
+  if(!grid||!title||!detail)return null;
+  const civil=s=>new Date(s+'T12:00:00Z');
+  const iso=d=>d.toISOString().slice(0,10);
+  const valid=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(civil(s).getTime())&&iso(civil(s))===s;
+  const monthDate=new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric',timeZone:'UTC'});
+  const fullDate=new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  let current=civil(today.slice(0,7)+'-01'),selected=today,items=[],mode='list';
+  function update(rows){
+   items=rows.filter(x=>x&&x.data&&valid(x.data.date)&&typeof x.title==='string'&&typeof x.slug==='string'&&/^[a-z0-9][a-z0-9-]{0,179}$/.test(x.slug)).map(x=>({...x,data:{...x.data,end_date:valid(x.data.end_date)&&x.data.end_date>=x.data.date?x.data.end_date:x.data.date}})).sort((a,b)=>a.data.date.localeCompare(b.data.date)||String(a.data.time||'').localeCompare(String(b.data.time||''))||a.title.localeCompare(b.title,'de'));
+   if(mode==='month')render();
+  }
+  function matches(day){return items.filter(x=>x.data.date<=day&&x.data.end_date>=day)}
+  function kind(item){const s=String(item.data.status||'').toLowerCase();return /abgesagt|cancelled|absage/.test(s)?' cancelled':/voraussichtlich|vorläufig/.test(s)?' tentative':''}
+  function time(item){const d=item.data;return String(d.time||'')+(d.end_time?'–'+d.end_time:'')}
+  function drawDetail(){
+   detail.replaceChildren(make('h3','',fullDate.format(civil(selected))));
+   const rows=matches(selected);
+   if(!rows.length){detail.append(make('p','event-day-empty','Keine Vereinstermine an diesem Tag.'));return;}
+   for(const item of rows){
+    const row=make('div','event-day-row'+kind(item)),a=make('a','',item.title);a.href=eventLink(item);
+    const d=item.data;
+    const period=d.date===d.end_date?'':date(d.date)+' – '+date(d.end_date);
+    row.append(a,make('span','',[period,time(item),d.venue,d.status&&d.status!=='Bestätigt'?d.status:''].filter(Boolean).join(' · ')||'Termin ansehen'));
+    detail.append(row);
+   }
+  }
+  function selectDay(day){
+   selected=day;
+   if(day.slice(0,7)!==iso(current).slice(0,7)){current=civil(day.slice(0,7)+'-01');render();return;}
+   grid.querySelectorAll('[data-calendar-date]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.calendarDate===selected)));
+   drawDetail();
+  }
+  function render(){
+   title.textContent=monthDate.format(current);
+   const start=new Date(current),offset=(start.getUTCDay()+6)%7;
+   start.setUTCDate(start.getUTCDate()-offset);
+   const last=new Date(current);last.setUTCMonth(last.getUTCMonth()+1,0);
+   const count=Math.ceil((offset+last.getUTCDate())/7)*7;
+   grid.replaceChildren();
+   for(let i=0;i<count;i++){
+    const d=new Date(start);d.setUTCDate(d.getUTCDate()+i);
+    const day=iso(d),outside=d.getUTCMonth()!==current.getUTCMonth(),rows=matches(day);
+    const cell=make('div','event-calendar-cell'+(outside?' outside':'')+(day===today?' today':''));
+    const btn=make('button','event-calendar-date',d.getUTCDate());btn.type='button';btn.dataset.calendarDate=day;
+    btn.setAttribute('aria-label',fullDate.format(d)+', '+rows.length+' '+(rows.length===1?'Termin':'Termine'));
+    btn.setAttribute('aria-pressed',String(day===selected));if(day===today)btn.setAttribute('aria-current','date');
+    btn.addEventListener('click',()=>selectDay(day));cell.append(btn);
+    const links=make('div','event-calendar-links');
+    for(const item of rows){
+     const a=make('a','event-calendar-entry'+kind(item),item.title);a.href=eventLink(item);
+     a.title=[item.title,time(item),item.data.status].filter(Boolean).join(' · ');
+     if(item.data.date===day&&time(item))a.prepend(make('small','',time(item)+' '));
+     links.append(a);
+    }
+    cell.append(links);
+    if(rows.length){const dots=make('span','event-calendar-dots',rows.length>3?'••• +':'•'.repeat(rows.length));dots.setAttribute('aria-hidden','true');cell.append(dots);}
+    grid.append(cell);
+   }
+   drawDetail();
+  }
+  function move(amount){current=new Date(current);current.setUTCMonth(current.getUTCMonth()+amount);selected=iso(current);render()}
+  toolbar.querySelectorAll('[data-event-view]').forEach(b=>b.addEventListener('click',()=>{
+   mode=b.dataset.eventView;
+   list.hidden=mode!=='list';panel.hidden=mode!=='month';
+   toolbar.querySelectorAll('[data-event-view]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.eventView===mode)));
+   if(mode==='month')render();
+  }));
+  panel.querySelectorAll('[data-calendar-step]').forEach(b=>b.addEventListener('click',()=>move(Number(b.dataset.calendarStep))));
+  $('[data-calendar-today]',panel).addEventListener('click',()=>{current=civil(today.slice(0,7)+'-01');selected=today;render()});
+  toolbar.hidden=false;
+  // The rendered fallback is available immediately, including when the CMS cannot be reached.
+  update([...target.querySelectorAll('[data-event-date]')].map(r=>({slug:new URL(r.querySelector('.club-event-title').href,location.origin).searchParams.get('slug'),title:r.querySelector('.club-event-title').textContent,data:{date:r.dataset.eventDate,end_date:r.dataset.eventEnd,venue:r.querySelector('.club-event-meta')?.textContent||'',status:r.querySelector('.club-event-status')?.textContent||''}})));
+  return {update};
+ }
+
  async function events(){
   const target=$('[data-club-events]');if(!target)return;
   const compact=target.dataset.clubEvents==='compact';
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const calendar=compact?null:initEventCalendar(target,today);
   // Remove expired fallback rows even when the CMS is temporarily unavailable.
   target.querySelectorAll('[data-event-date]').forEach(x=>{if((x.dataset.eventEnd||x.dataset.eventDate)<today)x.remove()});
   try{
    const response=await fetch('/admin/?public=events',{credentials:'omit',cache:'no-cache'});
    if(!response.ok)throw Error('CMS unavailable');
    const payload=await response.json();if(!Array.isArray(payload.items))throw Error('Invalid event list');
+   calendar?.update(payload.items);
    const upcoming=payload.items.filter(x=>x.data&&typeof x.data.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.data.date)&&(x.data.end_date||x.data.date)>=today).sort((a,b)=>a.data.date.localeCompare(b.data.date)||String(a.data.time||'').localeCompare(String(b.data.time||'')));
    target.replaceChildren();
    for(const item of (compact?upcoming.slice(0,4):upcoming)){
@@ -74,7 +156,7 @@
     const linkEl=make('a','club-event-more','Details →');linkEl.href=eventLink(item);copy.append(linkEl);
     row.append(dt,copy);target.append(row)
    }
-  }catch{}
+  }catch{if(calendar){try{const r=await fetch('/event-fallback.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(Array.isArray(j.items))calendar.update(j.items)}}catch{}}}
   if(!target.children.length)target.append(make('p','club-event-empty','Zurzeit sind keine weiteren Vereinstermine eingetragen.'));
  }
 

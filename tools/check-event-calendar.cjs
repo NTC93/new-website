@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('jsdom');
+const html=fs.readFileSync('site/termine/index.html','utf8');
+(async()=>{
+ const dom=new JSDOM(html,{url:'https://neu.ntc93.de/termine/',runScripts:'outside-only'});
+ const v=dom.window,d=v.document,Native=v.Date;
+ v.Date=class extends Native{constructor(...a){super(...(a.length?a:['2027-06-15T12:00:00Z']))}};
+ const data=[{slug:'single',title:'Ein Tag',data:{date:'2027-06-15',time:'19:00'}},{slug:'multi',title:'Mehrere Tage',data:{date:'2027-06-29',end_date:'2027-07-02'}},{slug:'past',title:'Vergangener Termin',data:{date:'2027-05-01'}}];
+ v.fetch=async url=>({ok:true,json:async()=>({items:String(url).includes('public=events')?data:[]})});
+ v.eval(fs.readFileSync('site/cms-public.js','utf8'));await new Promise(r=>setTimeout(r,40));
+ const q=s=>d.querySelector(s),click=s=>q(s).click();
+ assert(!q('[data-event-view-toolbar]').hidden);assert(q('#event-month-panel').hidden);assert(!q('#event-list-panel').hidden);
+ click('[data-event-view=month]');assert(!q('#event-month-panel').hidden&&q('#event-list-panel').hidden);
+ assert.equal(q('[data-calendar-title]').textContent,'Juni 2027');
+ assert.equal(q('[data-calendar-date]').dataset.calendarDate,'2027-05-31');
+ assert.equal(q('[aria-current=date]').dataset.calendarDate,'2027-06-15');
+ assert(q('[data-calendar-day]').textContent.includes('Ein Tag'));
+ assert.equal(q('[data-calendar-date="2027-06-30"]').parentElement.querySelector('.event-calendar-entry').textContent,'Mehrere Tage');
+ click('[data-calendar-step="1"]');assert.equal(q('[data-calendar-title]').textContent,'Juli 2027');
+ assert(q('[data-calendar-day]').textContent.includes('Mehrere Tage'));
+ click('[data-calendar-step="-1"]');click('[data-calendar-step="-1"]');assert.equal(q('[data-calendar-title]').textContent,'Mai 2027');
+ assert(q('[data-calendar-day]').textContent.includes('Vergangener Termin'));
+ click('[data-calendar-today]');assert.equal(q('[data-calendar-title]').textContent,'Juni 2027');
+ click('[data-event-view=list]');assert(q('#event-month-panel').hidden&&!q('#event-list-panel').hidden);
+ assert.equal(d.querySelectorAll('#event-list-panel .club-event').length,2);
+ dom.window.close();console.log('Optional month view, previous/next, today, inclusive multi-day events, past events, and list fallback verified');
+})().catch(e=>{console.error(e);process.exitCode=1});
