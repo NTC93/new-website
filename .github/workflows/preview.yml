@@ -270,6 +270,10 @@ jobs:
           assert home.select_one('footer a[href="/admin/"][target="_blank"]')
           shop=home.select_one('header #nav > a[href="https://foerderverein-ntc-plus-e-v.sumupstore.com/"]')
           assert shop and shop.get_text(strip=True)=='Shop' and shop.get('target')=='_blank', 'Missing external club shop'
+          style=' '.join(s.get_text() for s in home.select('style'))
+          assert '@media(min-width:1101px)' in style and '@media(max-width:1100px)' in style, 'Wrong desktop/tablet navigation breakpoint'
+          assert '@media(min-width:1101px) and (max-width:1450px)' in style, 'Missing compact desktop navigation'
+          assert any('(min-width:1101px) and (hover:hover) and (pointer:fine)' in s.get_text() for s in home.select('script')), 'Hover and layout breakpoint mismatch'
           print('Shared scroll button assets and admin footer link verified on',count,'public pages')
           PY
       - name: Save downloaded media independently of deployment
