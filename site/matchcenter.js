@@ -160,11 +160,41 @@ function row(m,status,now=Date.now()){
  else{const t=el('div','match-time');t.append(el('strong','',scheduled.time||'–'),el('span','',scheduled.time?'Uhr':'offen'));if(Array.isArray(m.interim_score))t.append(el('span','match-interim',m.interim_score.join(':')),el('small','match-interim-label','Zwischenstand'));a.append(t)}
  return a;
 }
+function renderStats(rows,team){
+ const target=q('[data-match-stats]');if(!target)return;
+ let wins=0,draws=0,losses=0,open=0,cancelled=0;
+ for(const {match:m,status} of rows){
+  if(status==='cancelled'){cancelled++;continue;}
+  if(status!=='scored'){open++;continue;}
+  if(m.score[0]>m.score[1])wins++;
+  else if(m.score[0]<m.score[1])losses++;
+  else draws++;
+ }
+ const completed=wins+draws+losses,total=completed+open;
+ const metrics=[['total','Begegnungen',total],['win','Siege',wins],['draw','Remis',draws],['loss','Niederlagen',losses],['open','Offen',open],['rate','Siegquote',completed?Math.round(wins/completed*100)+' %':'–']];
+ const heading=el('div','match-stats-heading');
+ heading.append(el('strong','','Bilanz'),el('span','',[team||'Alle Mannschaften',mode==='home'?'Heim':mode==='away'?'Auswärts':'Alle Begegnungen'].join(' · ')));
+ const grid=el('div','match-stats-grid');
+ for(const [key,label,value] of metrics){
+  const cell=el('div','match-stat stat-'+key);cell.dataset.stat=key;
+  cell.append(el('strong','match-stat-value',String(value)),el('span','match-stat-label',label));
+  if(key==='open')cell.title='Noch nicht abgeschlossen: kommende, laufende, verlegte, unterbrochene Spiele und ausstehende Endergebnisse';
+  if(key==='rate')cell.title='Siege geteilt durch Begegnungen mit Endergebnis; offene Spiele nicht berücksichtigt';
+  grid.append(cell);
+ }
+ const bar=el('div','match-stats-bar');bar.setAttribute('aria-hidden','true');
+ for(const [cls,n] of [['win',wins],['draw',draws],['loss',losses],['open',open]]){
+  if(n){const segment=el('span','stat-'+cls);segment.style.flexGrow=String(n);bar.append(segment);}
+ }
+ const note=el('p','match-stats-note','Alle verfügbaren Begegnungen der Auswahl · Siegquote nur aus Endergebnissen'+(cancelled?' · '+cancelled+' abgesagt (nicht gewertet)':''));
+ target.replaceChildren(heading,grid,bar,note);
+}
 function display(){
  if(!data)return;
  const today=localDay(),now=Date.now();renderDay=today;statusKey=currentStates(now,today);
- const team=q('[data-team]')?.value||'',matches=data.matches.filter(m=>(mode!=='home'||m.home)&&(!team||m.team===team));
+ const team=q('[data-team]')?.value||'',matches=data.matches.filter(m=>(mode==='all'||(mode==='home'?m.home===true:m.home===false))&&(!team||m.team===team));
  const rows=matches.map(m=>({match:m,status:state(m,now,today)}));
+ renderStats(rows,team);
  const order=(a,b)=>{const x=scheduledMatch(a.match),y=scheduledMatch(b.match);return (x.date+(x.time||'')).localeCompare(y.date+(y.time||''))};
  // Partial results belong to the result column until a confirmed continuation
  // becomes an upcoming fixture. Never list the same encounter in both columns.
@@ -218,6 +248,7 @@ async function load(force=false){
  }catch(e){
   updateStamp(true);
   if(data){updateClock();return}
+  const stats=q('[data-match-stats]');if(stats)stats.replaceChildren(el('p','match-stats-loading','Bilanz derzeit nicht verfügbar.'));
   for(const target of ['[data-results]','[data-fixtures]']){
    const box=q(target);if(!box)continue;
    const a=el('a','match-empty','Begegnungen bei nuLiga öffnen ↗');external(a,source);box.replaceChildren(a);

@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('jsdom');
+const script=fs.readFileSync('site/matchcenter.js','utf8');
+(async()=>{
+ const dom=new JSDOM(fs.readFileSync('site/matchcenter/index.html','utf8'),{url:'https://neu.ntc93.de/matchcenter/',runScripts:'outside-only'});
+ const v=dom.window,d=v.document,Native=v.Date,now=Native.parse('2026-12-02T12:00:00+01:00');
+ v.Date=class extends Native{constructor(...a){super(...(a.length?a:[now]))}static now(){return now}};
+ v.AbortSignal=globalThis.AbortSignal;
+ const match=(team,home,score,date='2026-11-28',status)=>({team,home,score,date,time:'10:00',opponent:'Gast',league:'Test',status});
+ const matches=[match('Herren 30',true,[4,2]),match('Herren 30',false,[2,4]),match('Herren 30',false,[3,3]),match('Herren 30',true,null,'2026-12-05'),match('Herren 30',false,[3,2],'2026-11-29','interrupted'),match('Damen 40',true,[5,1]),match('Damen 40',false,null,'2026-11-29'),match('Damen 40',true,null,'2026-12-05','cancelled')];
+ v.fetch=async()=>({ok:true,json:async()=>({matches,updated:'2026-12-02T11:00:00+01:00'})});
+ v.eval(script);await new Promise(r=>setTimeout(r,40));
+ const read=()=>['total','win','draw','loss','open','rate'].map(k=>d.querySelector('[data-stat="'+k+'"] strong').textContent);
+ const check=(...a)=>assert.deepEqual(read(),a.map(String));
+ check(7,2,1,1,3,'50 %');
+ d.querySelector('[data-mode=away]').click();check(4,0,1,1,2,'0 %');
+ const team=d.querySelector('[data-team]');team.value='Herren 30';team.dispatchEvent(new v.Event('change'));check(3,0,1,1,1,'0 %');
+ d.querySelector('[data-mode=home]').click();check(2,1,0,0,1,'100 %');
+ team.value='Damen 40';team.dispatchEvent(new v.Event('change'));check(1,1,0,0,0,'100 %');
+ d.querySelector('[data-mode=away]').click();check(1,0,0,0,1,'–');
+ d.querySelector('[data-mode=all]').click();check(2,1,0,0,1,'100 %');
+ assert.equal(d.querySelector('[data-match-stats]').nextElementSibling.className,'match-columns');
+ dom.window.close();console.log('Match statistics: home/away/team filters, open and cancelled matches, result orientation and win rate OK');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -140,3 +140,21 @@
 .match-row.match-running:has(.has-interim){background:transparent}
 .match-running .has-interim .match-interim-label{color:#34434a;font-size:11px;font-weight:650;line-height:13px}
 .match-running .has-interim .match-interim{font-size:18px;line-height:20px;margin:2px 0 0;background:#e8ebed;color:#34434a}
+
+
+/* Compact result summary, driven by the very same filter and match-state logic as the list. */
+.match-stats{margin:0 0 17px;padding:10px 12px 8px;border:1px solid #d3e2d7;background:#f8fbf8;border-radius:6px;color:#173b36}
+.match-stats-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.match-stats-heading strong{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.match-stats-heading span,.match-stats-note,.match-stats-loading{font-size:11px;color:#527060;margin:0}
+.match-stats-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
+.match-stat{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;padding:2px 4px;gap:3px}
+.match-stat+.match-stat{border-left:1px solid #d9e4dc}
+.match-stat-value{font-size:clamp(19px,2.4vw,27px);line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}
+.match-stat-label{font-size:11px;font-weight:650;line-height:1.3}
+.stat-win .match-stat-value{color:#17603e}.stat-draw .match-stat-value{color:#82631b}.stat-loss .match-stat-value{color:#a03939}.stat-open .match-stat-value{color:#526963}.stat-rate .match-stat-value{color:#006668}
+.match-stats-bar{display:flex;height:5px;border-radius:8px;overflow:hidden;background:#e1e9e3;margin:10px 0 5px}
+.match-stats-bar span{flex-basis:0}
+.match-stats-bar .stat-win{background:#21834d}.match-stats-bar .stat-draw{background:#c9ab58}.match-stats-bar .stat-loss{background:#c65a52}.match-stats-bar .stat-open{background:#a9b9b1}
+.match-stats-note{line-height:1.4}
+@media(max-width:600px){.match-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:9px}.match-stat:nth-child(4){border-left:0}.match-stats-heading span{font-size:10px}.match-stats-note{font-size:10px}}
