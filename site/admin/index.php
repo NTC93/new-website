@@ -132,6 +132,19 @@ if(isset($_GET['calendar'])){
 require_once __DIR__.'/court-status.php';
 if (isset($_GET['public'])) {
  $kind=(string)$_GET['public'];
+ if($kind==='clubdisplay'){
+  require_once __DIR__.'/clubdisplay-feed.php';
+  try{
+   $events=$firstAdmin?run("SELECT slug,published_title AS title,published_data AS data,publish_at FROM cms_entries WHERE kind='events' AND state!='archived' AND published_data IS NOT NULL AND publish_at<=NOW()")->fetchAll():$eventSeed;
+   // Read only the published snapshot, never draft data or registration records.
+   $news=run("SELECT slug,published_title AS title,published_data AS data,publish_at,state FROM cms_entries WHERE kind='news'")->fetchAll();
+   $seedFile=__DIR__.'/private/content-seed.json';
+   $seed=is_file($seedFile)?json_decode(file_get_contents($seedFile),true,512,JSON_THROW_ON_ERROR):null;
+   if(!$news&&!is_array($seed))throw new RuntimeException('News seed unavailable');
+   $origin=strtolower((string)($_SERVER['HTTP_HOST']??''))==='neu.ntc93.de'?'https://neu.ntc93.de':'https://ntc93.de';
+   jsonout(cd_public_feed($events,$news,$seed['entries']??[],$origin,new DateTimeImmutable('now',new DateTimeZone('Europe/Berlin'))));
+  }catch(Throwable $ex){error_log('NTC ClubDisplay public feed unavailable');http_response_code(503);jsonout(['version'=>1,'status'=>'unavailable']);}
+ }
  if($kind==='court-status'){try{court_schema($db);jsonout(court_data());}catch(Throwable $ex){http_response_code(503);jsonout(['error'=>'Platzstatus derzeit nicht verfügbar']);}}
  if($kind==='managed'){
   $result=[];

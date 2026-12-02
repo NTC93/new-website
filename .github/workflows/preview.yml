@@ -110,6 +110,8 @@ jobs:
         run: |
           php -l site/weather-summary.php
           php tools/check-weather-summary.php
+          php -l site/admin/clubdisplay-feed.php
+          php tools/check-clubdisplay-feed.php
           php -l site/admin/court-status.php
           php tools/check-court-status.php
           node --check site/court-status.js
@@ -324,6 +326,7 @@ jobs:
           upload site/admin/editor.php admin/editor.php
           upload site/admin/editor.js admin/editor.js
           upload site/admin/import-content.php admin/import-content.php
+          upload site/admin/clubdisplay-feed.php admin/clubdisplay-feed.php
           upload site/admin/court-status.php admin/court-status.php
           upload site/admin/registrations.php admin/registrations.php
           upload site/admin/index.php admin/index.php
