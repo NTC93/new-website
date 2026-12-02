@@ -88,3 +88,16 @@
 .tp-report-button:hover .tp-score{text-decoration:underline;text-underline-offset:3px}
 .tp-report-button:focus-visible{outline:2px solid #006668;outline-offset:3px}
 .tp-placement-match>.tp-report-button{flex-shrink:0}
+
+
+/* Full group schedule, separate from the NTC-only report view. */
+.tp-group-schedule{min-width:660px}
+.tp-group-schedule th,.tp-group-schedule td{text-align:left;white-space:normal}
+.tp-group-schedule th:first-child,.tp-group-schedule td:first-child,.tp-group-schedule td:nth-child(2){white-space:nowrap}
+.tp-group-schedule th:last-child,.tp-group-schedule td:last-child{text-align:center;min-width:84px}
+.tp-group-schedule .tp-own-group-match td{background:#edf5ee}
+.tp-group-schedule .tp-group-own-name{font-weight:800;color:#145440}
+.tp-group-history{display:block;color:#526960;font-size:11px;line-height:1.35;margin:2px 0}
+.tp-group-report{display:inline-block}
+.tp-group-report:hover .tp-score{text-decoration:underline;text-underline-offset:3px}
+.tp-group-result .tp-muted{font-size:12px}

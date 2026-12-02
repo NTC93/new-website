@@ -1304,6 +1304,18 @@ if teams_file.is_file():
         if not re.fullmatch(r'[a-f0-9]{16}',tid):continue
         h=copy.deepcopy(teamhead);h.title.string=t['name']+' · '+t['season']+' | NTC 93'
         fallback='<div class="tp-detail-header"><a class="tp-back" href="/mannschaften/">← Alle Mannschaften</a><div class="tp-kicker">'+E(t['season'])+' · '+E(t['category'])+'</div><h1>'+E(t['name'])+'</h1><p class="tp-muted">'+E(t['group'])+'</p></div>'
+        if isinstance(t.get('group_matches'),list):
+            fallback+='<section class="tp-section tp-group-fixtures"><h2>Alle Paarungen der Gruppe</h2><p class="tp-muted">'+E(t['group'])+'</p><div class="tp-scroll" tabindex="0"><table class="tp-table tp-group-schedule"><thead><tr>'+''.join('<th scope="col">'+label+'</th>' for label in ('Datum','Uhrzeit','Heimmannschaft','Gastmannschaft','Ergebnis'))+'</tr></thead><tbody>'
+            for m in t['group_matches']:
+                d=(m.get('rescheduled_date') or m.get('date') or '').split('-')
+                date='.'.join(reversed(d)) if len(d)==3 else '–'
+                time=m.get('rescheduled_time') if m.get('rescheduled_date') else m.get('time')
+                state={'interrupted':'Unterbrochen','postponed':'Verlegt','cancelled':'Abgesagt','partial':'Zwischenstand','in_progress':'Laufend'}.get(m.get('status'),'')
+                score=m.get('score');interim=m.get('interim_score')
+                label=':'.join(map(str,score)) if isinstance(score,list) and any(score) and not state else state or 'Offen'
+                if state and isinstance(interim,list) and any(interim):label+=' · Zwischenstand '+':'.join(map(str,interim))
+                fallback+='<tr'+(' class="tp-own-group-match"' if m.get('own_home') or m.get('own_away') else '')+'><td>'+E(date)+'</td><td>'+E(time or '–')+'</td><td'+(' class="tp-group-own-name"' if m.get('own_home') else '')+'>'+E(m['home'])+'</td><td'+(' class="tp-group-own-name"' if m.get('own_away') else '')+'>'+E(m['away'])+'</td><td>'+E(label)+'</td></tr>'
+            fallback+='</tbody></table></div></section>'
         if t.get('rounds'):
             fallback+='<section class="tp-section tp-placement-summary" id="platzierungsspiele"><h2>Weitere Spiele</h2>'
             for r in t['rounds']:

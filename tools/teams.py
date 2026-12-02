@@ -60,7 +60,7 @@ def club_rows(soup):
             identity=hashlib.sha256((season+'|'+tid).encode()).hexdigest()[:16]
             name=text(a)
             if not name:continue
-            found[(identity,param(group_url,'group'))]={'id':identity,'team_id':tid,'name':name,'season':season_label(season),'championship':season,'category':category(name,season),'group':text(g),'group_url':group_url,'source':team_url,'rank':None,'points':'','table':[],'matches':[],'status':'pending','placement':is_placement(text(g)),'rounds':[]}
+            found[(identity,param(group_url,'group'))]={'id':identity,'team_id':tid,'name':name,'season':season_label(season),'championship':season,'category':category(name,season),'group':text(g),'group_url':group_url,'source':team_url,'rank':None,'points':'','table':[],'matches':[],'group_matches':None,'status':'pending','placement':is_placement(text(g)),'rounds':[]}
     if not found:raise ValueError('No grouped club teams found')
     return list(found.values())
 def headers(table):
@@ -170,6 +170,23 @@ def get_group(task):
             err=type(exc).__name__+': '+str(exc)[:160]
             if attempt<2:clock.sleep(1.5*(attempt+1))
     return url,None,err
+def public_group_matches(team,fixtures,mine):
+    """Keep the original home/away order; the separate NTC matches stay NTC-oriented."""
+    rows=[];seen=set()
+    for f in fixtures:
+        home=own(team,f['home'],f['home_id']);away=own(team,f['away'],f['away_id'])
+        if not home and not away and len(mine)==1:
+            home=f['home']==mine[0]['name'];away=f['away']==mine[0]['name']
+        m={k:f[k] for k in ('round_label','date','time','home','away','score','report','status','original_date','original_time','rescheduled_date','rescheduled_time','interim_score') if k in f}
+        m['own_home']=home;m['own_away']=away
+        if m.get('score')==[0,0]:m['score']=None
+        if m.get('status') in ('interrupted','postponed','partial','in_progress','cancelled'):
+            if m.get('score') is not None and m['status'] in ('interrupted','partial','in_progress'):m.setdefault('interim_score',m['score'])
+            m['score']=None
+        key=(m.get('date'),m.get('time'),m['home'],m['away'],m.get('round_label'),m.get('report'))
+        if key in seen:continue
+        seen.add(key);rows.append(m)
+    return sorted(rows,key=lambda m:(m.get('rescheduled_date') or m.get('date') or '9999',m.get('rescheduled_time') or m.get('time') or '',m['home'],m['away']))
 def previous_data():
     try:return json.loads(Path('site/teams-previous.json').read_text(encoding='utf-8'))
     except (OSError,ValueError):return {}
@@ -187,7 +204,7 @@ def merge_rounds(teams):
         parent=candidates[0]
         if parent['id']!=extra['id']:
             parent.setdefault('aliases',[]).append(extra['id'])
-        parent['rounds'].append({k:extra[k] for k in ('group','group_url','table','matches','status','placement')})
+        parent['rounds'].append({k:extra[k] for k in ('group','group_url','table','matches','status','placement','group_matches')})
         parent['rounds'][-1].update(team_id=extra['team_id'],championship=extra['championship'],data_updated=extra.get('data_updated',''))
         print('Placement round assigned:',extra['name'],extra['group'],'->',parent['group'],flush=True)
     return main
@@ -211,7 +228,7 @@ def main():
         if not result:
             saved=old.get(old_group_key(team))
             if saved:
-                for k in ('rank','points','table','matches','promotion_status','relegation_status'):
+                for k in ('rank','points','table','matches','group_matches','promotion_status','relegation_status'):
                     if k in saved:team[k]=saved[k]
                 team['status']='cached'
                 team['data_updated']=saved.get('data_updated') or previous.get('updated','')
@@ -249,6 +266,7 @@ def main():
         team['promotion_status']=mine[0]['promotion_status'] if len(mine)==1 else ''
         team['relegation_status']=mine[0]['relegation_status'] if len(mine)==1 else ''
         team['table']=table
+        team['group_matches']=public_group_matches(team,fixtures,mine)
         for f in fixtures:
             home=own(team,f['home'],f['home_id']);away=own(team,f['away'],f['away_id'])
             if not home and not away:
@@ -270,6 +288,7 @@ def main():
                 saved=old.get(old_group_key(team))
                 if saved and saved.get('matches'):
                     team['matches']=saved['matches']
+                    if saved.get('group_matches') is not None:team['group_matches']=saved['group_matches']
                     team['status']='cached'
                     team['data_updated']=saved.get('data_updated') or previous.get('updated','')
                 else:team['status']='unavailable'

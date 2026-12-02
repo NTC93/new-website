@@ -50,7 +50,7 @@
   return button
  }
  function fixtures(t,extra=false){
-  const section=el('section','tp-section');section.append(el('h2','',extra||t.placement?'Platzierungsspiele / weitere Runde':'Spielplan & Ergebnisse'));
+  const section=el('section','tp-section');section.append(el('h2','',extra||t.placement?'Platzierungsspiele / weitere Runde':'NTC-Spielplan & Ergebnisse'));
   if(extra||t.placement){
    section.classList.add('tp-placement-section');
    section.append(el('p','tp-muted',t.group+(t.table.length?'':' · keine eigene Gruppentabelle')));
@@ -64,6 +64,39 @@
   const tbody=el('tbody');
   for(const m of allMatches){const tr=el('tr',(!m.score&&m.date>=today()?'tp-upcoming ':'')+(m.placement?'tp-placement-row':''));if(extra||t.placement)tr.append(el('td','',m.phase||m.round_label||'Platzierungsspiel'));tr.append(el('td','',fmt(m.date)),el('td','',m.time||'–'),el('td','',m.home?'Heim':'Auswärts'),el('td','',(m.home?'gg. ':'bei ')+m.opponent));const td=el('td');if(Array.isArray(m.score)){const style=m.score[0]>m.score[1]?'win':m.score[0]<m.score[1]?'loss':'draw';const badge=el('span','tp-score '+style,m.score.join(':'));td.append(reportButton(t,m,badge))}else td.append(el('span','tp-muted','–'));tr.append(td);tbody.append(tr)}
   tab.append(tbody);scroll.append(tab);section.append(scroll);return section
+ }
+ function groupFixtures(t){
+  const section=el('section','tp-section tp-group-fixtures');section.append(el('h2','','Alle Paarungen der Gruppe'),el('p','tp-muted',t.group));
+  const rows=t.group_matches;
+  if(!Array.isArray(rows)){
+   section.append(el('p','tp-empty','Vollständiger Gruppenspielplan momentan nicht verfügbar.'),link('Alle Paarungen bei nuLiga ↗',t.group_url));return section;
+  }
+  if(!rows.length){section.append(el('p','tp-empty','Noch keine Gruppenpaarungen veröffentlicht.'),link('Spielplan bei nuLiga ↗',t.group_url));return section}
+  const scroll=el('div','tp-scroll');scroll.tabIndex=0;scroll.setAttribute('aria-label','Gruppenspielplan, horizontal scrollbar');
+  const tab=el('table','tp-table tp-group-schedule'),head=el('thead'),hr=el('tr');
+  for(const name of ['Datum','Uhrzeit','Heimmannschaft','Gastmannschaft','Ergebnis']){const th=el('th','',name);th.scope='col';hr.append(th)}
+  head.append(hr);tab.append(head);const tbody=el('tbody');
+  for(const m of rows){
+   const tr=el('tr',m.own_home||m.own_away?'tp-own-group-match':'');const date=m.rescheduled_date||m.date,time=m.rescheduled_date?m.rescheduled_time:m.time;
+   const dt=el('td','',fmt(date));if(m.original_date&&m.original_date!==date)dt.append(el('small','tp-group-history','Verlegt vom '+fmt(m.original_date)));
+   tr.append(dt,el('td','',time||'–'),el('td',m.own_home?'tp-group-own-name':'',m.home),el('td',m.own_away?'tp-group-own-name':'',m.away));
+   const result=el('td','tp-group-result');
+   const state={interrupted:'Unterbrochen',postponed:'Verlegt',cancelled:'Abgesagt',partial:'Zwischenstand',in_progress:'Laufend'}[m.status];
+   const final=Array.isArray(m.score)&&m.score.length===2&&m.score.some(Boolean)&&!state;
+   const interim=Array.isArray(m.interim_score)&&m.interim_score.some(Boolean);
+   if(final){
+    const color=m.own_home||m.own_away?(m.score[0]===m.score[1]?'draw':(m.own_home?m.score[0]>m.score[1]:m.score[1]>m.score[0])?'win':'loss'):'draw';
+    const badge=el('span','tp-score '+color,m.score.join(':'));
+    let report=null;try{const u=new URL(m.report);if(u.protocol==='https:'&&u.hostname==='tvbb.liga.nu'&&!u.username&&!u.password)report=u.href}catch{}
+    if(report){const a=link('',report,'tp-group-report');a.setAttribute('aria-label','Original-Spielbericht: '+m.home+' gegen '+m.away);a.append(badge);result.append(a)}else result.append(badge);
+   }else{
+    if(state)result.append(el('small','tp-group-history',state));
+    if(interim)result.append(el('span','tp-score draw',m.interim_score.join(':')),el('small','tp-group-history','Zwischenstand'));
+    else if(!state)result.append(el('span','tp-muted','Offen'));
+   }
+   tr.append(result);tbody.append(tr);
+  }
+  tab.append(tbody);scroll.append(tab);section.append(scroll,el('p','tp-legend',rows.length+' Paarungen · Ergebnisse in Heim-Gast-Reihenfolge. Die ausgewählte NTC-Mannschaft ist hervorgehoben.'));return section
  }
  function additional(t){
   const section=el('section','tp-section tp-placement-summary');section.id='platzierungsspiele';
@@ -85,7 +118,7 @@
     group.append(row);
    }
    if(!matches.length)group.append(el('p','tp-muted','Begegnungen vorübergehend nicht abrufbar.'),link('Original bei nuLiga ↗',r.group_url));
-   if(Array.isArray(r.table)&&r.table.length)group.append(table(r));
+   if(Array.isArray(r.table)&&r.table.length)group.append(table(r),groupFixtures(r));
    section.append(group);
   }
   return section
@@ -100,14 +133,14 @@
    document.title=t.name+' · '+t.season+' | NTC 93';
    const header=el('div','tp-detail-header');header.append(link('← Alle Mannschaften','/mannschaften/?saison='+encodeURIComponent(t.season),'tp-back'),el('div','tp-kicker',t.season+' · '+t.category),el('h1','',t.name),el('p','tp-muted',t.group));
    const metrics=el('div','tp-metrics');metrics.append(metric('Tabellenplatz',t.rank??'–'),metric('Tabellenpunkte',t.points||'–'),metric('Begegnungen',t.table.find(r=>r.own)?.played||'–'));
-   const mark=promotion(t.promotion_status),down=relegation(t.relegation_status);if(mark)header.append(mark);if(down)header.append(down);header.append(metrics);fragment.append(header,table(t),fixtures(t),additional(t),sourceLine(t));root.replaceChildren(fragment);return
+   const mark=promotion(t.promotion_status),down=relegation(t.relegation_status);if(mark)header.append(mark);if(down)header.append(down);header.append(metrics);fragment.append(header,table(t),groupFixtures(t),fixtures(t),additional(t),sourceLine(t));root.replaceChildren(fragment);return
   }
   if(!data.seasons.includes(season))season=data.seasons[0]||'';
   const pool=all.filter(t=>t.season===season);
   if(mode==='standings'){
    if(!pool.some(t=>t.id===selected))selected=pool[0]?.id||'';
    const filters=el('div','tp-filters');filters.append(select('Saison',data.seasons.map(value=>({value})),season,v=>{season=v;selected='';render()}),select('Mannschaft',pool.slice().sort(sort).map(t=>({value:t.id,label:t.name+' · '+t.group})),selected,v=>{selected=v;render()}));fragment.append(filters);
-   const t=pool.find(x=>x.id===selected);if(t){fragment.append(table(t),link('Zur Mannschaftsdetailseite →',teamURL(t),'tp-back'),sourceLine(t))}else fragment.append(el('p','tp-empty','Keine Tabellen verfügbar.'));
+   const t=pool.find(x=>x.id===selected);if(t){fragment.append(table(t),groupFixtures(t),link('Zur Mannschaftsdetailseite →',teamURL(t),'tp-back'),sourceLine(t))}else fragment.append(el('p','tp-empty','Keine Tabellen verfügbar.'));
    root.replaceChildren(fragment);return
   }
   const filters=el('div','tp-filters');filters.append(select('Saison',data.seasons.map(value=>({value})),season,v=>{season=v;render()}));

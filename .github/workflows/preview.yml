@@ -139,6 +139,7 @@ jobs:
           node --check site/matchcenter.js
           node --check site/teams.js
           python3 -m py_compile tools/teams.py tools/matchcenter.py tools/match_reports.py
+          python3 tools/check-group-fixtures.py
           python3 -m py_compile tools/import_pages.py tools/archive_import.py tools/localize.py tools/youth_editorial.py
           python3 tools/check-youth-layout.py
       - name: Restore downloaded public media
@@ -239,6 +240,7 @@ jobs:
           if [[ -f site/teams.json ]]; then
             npm install --prefix "$RUNNER_TEMP/ntc-team-test" --no-audit --no-fund jsdom@26.1.0
             NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-team-placement.cjs
+            NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-group-fixtures.cjs
             NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-matchcenter.cjs
             NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-back-top.cjs
             NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-hero.cjs
