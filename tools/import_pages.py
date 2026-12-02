@@ -581,7 +581,9 @@ def club_event_list(compact=False):
         meta=' · '.join(v for v in [(d.get('time','')+' Uhr') if d.get('time') else '',d.get('venue','')] if v)
         status=d.get('status','')
         esc=lambda v:html.escape(str(v),quote=True)
-        badge='<div class="club-event-date'+(' date-spanning' if len(dates)>1 else '')+'">'+''.join('<strong class="event-date-main">'+esc(v)+'</strong>' for v in dates)+'<span class="event-date-year">'+esc(year)+'</span></div>'
+        weekdays=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag']
+        weekday='<span class="event-date-weekday">'+weekdays[dt_date.fromisoformat(start).weekday()]+'</span>' if end==start else ''
+        badge='<div class="club-event-date'+(' date-spanning' if len(dates)>1 else '')+'">'+weekday+''.join('<strong class="event-date-main">'+esc(v)+'</strong>' for v in dates)+'<span class="event-date-year">'+esc(year)+'</span></div>'
         rows.append('<article class="club-event" data-event-date="'+esc(start)+'" data-event-end="'+esc(end)+'">'+badge+'<div class="club-event-copy"><h3><a class="club-event-title" href="/termine/detail/?slug='+esc(event['slug'])+'">'+esc(event['title'])+'</a></h3>'+('<span class="club-event-status">'+esc(status)+'</span>' if status and status!='Bestätigt' else '')+'<p class="club-event-meta">'+esc(meta)+'</p>'+('' if compact else '<p>'+esc(d.get('body',''))+'</p>')+'<a class="club-event-more" href="/termine/detail/?slug='+esc(event['slug'])+'">Details →</a>'+'</div></article>')
     if compact:rows=rows[:4]
     return '<div class="club-event-list" data-club-events="'+('compact' if compact else 'full')+'">'+''.join(rows)+'</div>'

@@ -62,6 +62,7 @@
      else{dates=[label(start)+' –',label(end)];if(end.slice(0,4)!==year)year+='–'+end.slice(0,4)}
     }
     const dt=make('div','club-event-date'+(dates.length>1?' date-spanning':''));
+    if(end===start)dt.append(make('span','event-date-weekday',new Intl.DateTimeFormat('de-DE',{weekday:'long',timeZone:'UTC'}).format(new Date(start+'T12:00:00Z'))));
     for(const text of dates)dt.append(make('strong','event-date-main',text));
     dt.append(make('span','event-date-year',year));
     const copy=make('div','club-event-copy'),heading=make('h3'),title=make('a','club-event-title',item.title);title.href=eventLink(item);heading.append(title);copy.append(heading);

@@ -11,6 +11,6 @@ const items=[['2099-04-24','2099-04-24',['24. Apr'],'2099'],['2099-06-15','2099-
  await new Promise(r=>setTimeout(r,35));
  const rows=[...v.document.querySelectorAll('.club-event-date')];
  assert.equal(rows.length,items.length);
- rows.forEach((row,i)=>{assert.deepEqual([...row.querySelectorAll('.event-date-main')].map(e=>e.textContent),items[i][2]);assert.equal(row.querySelector('.event-date-year').textContent,items[i][3])});
+ rows.forEach((row,i)=>{assert.deepEqual([...row.querySelectorAll('.event-date-main')].map(e=>e.textContent),items[i][2]);assert.equal(row.querySelector('.event-date-year').textContent,items[i][3]);const weekday=row.querySelector('.event-date-weekday');if(i===0){assert.equal(weekday.textContent,'Freitag');assert.equal(row.firstElementChild,weekday)}else assert.equal(weekday,null)});
  dom.window.close();
 }console.log('Single-day, multi-day, cross-month and cross-year event date badges verified')})().catch(e=>{console.error(e);process.exitCode=1});

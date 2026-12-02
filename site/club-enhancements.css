@@ -197,3 +197,8 @@ main:has(> .hero)>.quick>.quick-inner a{min-width:0;padding:12px clamp(8px,1.3vw
  .club-event-list .club-event-date .event-date-main{font-size:15px;letter-spacing:-.035em}
  .club-event-list .club-event-date .event-date-year{font-size:11px}
 }
+
+/* Weekday above the date for single-day events only. */
+.club-event-list .club-event-date{min-height:90px}
+.club-event-list .club-event-date .event-date-weekday{display:block;font-size:12px;line-height:1.2;font-weight:650}
+@media(max-width:680px){.club-event-list .club-event-date{min-height:80px}.club-event-list .club-event-date .event-date-weekday{font-size:11px}}
