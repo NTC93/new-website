@@ -53,11 +53,17 @@
    target.replaceChildren();
    for(const item of (compact?upcoming.slice(0,4):upcoming)){
     const row=make('article','club-event');row.dataset.eventDate=item.data.date;row.dataset.eventEnd=item.data.end_date||item.data.date;
-    const d=new Date(item.data.date+'T12:00:00Z');
-    const end=item.data.end_date||item.data.date;
-    const day=item.data.date.slice(8);
-    const range=end>item.data.date?(end.slice(0,7)===item.data.date.slice(0,7)?day+'–'+end.slice(8):day+'.'+item.data.date.slice(5,7)+'.–'+end.slice(8)+'.'+end.slice(5,7)+'.'):day;
-    const dt=make('div','club-event-date');dt.append(make('strong','',range),make('span','',new Intl.DateTimeFormat('de-DE',{month:'short',year:'numeric',timeZone:'Europe/Berlin'}).format(d)));
+    const start=item.data.date,end=item.data.end_date||start;
+    const months=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+    const label=v=>v.slice(8)+'. '+months[Number(v.slice(5,7))-1];
+    let dates=[label(start)],year=start.slice(0,4);
+    if(end>start){
+     if(end.slice(0,7)===start.slice(0,7))dates=[start.slice(8)+'.–'+end.slice(8)+'. '+months[Number(start.slice(5,7))-1]];
+     else{dates=[label(start)+' –',label(end)];if(end.slice(0,4)!==year)year+='–'+end.slice(0,4)}
+    }
+    const dt=make('div','club-event-date'+(dates.length>1?' date-spanning':''));
+    for(const text of dates)dt.append(make('strong','event-date-main',text));
+    dt.append(make('span','event-date-year',year));
     const copy=make('div','club-event-copy'),heading=make('h3'),title=make('a','club-event-title',item.title);title.href=eventLink(item);heading.append(title);copy.append(heading);
     if(item.data.status&&item.data.status.toLowerCase()!=='bestätigt')copy.append(make('span','club-event-status',item.data.status));
     const time=item.data.time?(item.data.time+(item.data.end_time?'–'+item.data.end_time:'')+(item.data.time.includes('Uhr')?'':' Uhr')):'';

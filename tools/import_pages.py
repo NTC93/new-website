@@ -570,14 +570,19 @@ def club_event_list(compact=False):
     for event in sorted(items,key=lambda x:x['data']['date']):
         d=event['data'];start=d['date'];end=d.get('end_date') or start
         if end<today:continue
-        day=start[8:10];month=months[int(start[5:7])-1]+' '+start[:4]
+        first=start[8:10]+'. '+months[int(start[5:7])-1]
+        year=start[:4]
+        dates=[first]
         if end>start:
-            if end[:7]==start[:7]:day+='–'+end[8:10]
-            else:day=start[8:10]+'.'+start[5:7]+'.–'+end[8:10]+'.'+end[5:7]+'.'
+            if end[:7]==start[:7]:dates=[start[8:10]+'.–'+end[8:10]+'. '+months[int(start[5:7])-1]]
+            else:
+                dates=[first+' –',end[8:10]+'. '+months[int(end[5:7])-1]]
+                if end[:4]!=start[:4]:year=start[:4]+'–'+end[:4]
         meta=' · '.join(v for v in [(d.get('time','')+' Uhr') if d.get('time') else '',d.get('venue','')] if v)
         status=d.get('status','')
         esc=lambda v:html.escape(str(v),quote=True)
-        rows.append('<article class="club-event" data-event-date="'+esc(start)+'" data-event-end="'+esc(end)+'"><div class="club-event-date"><strong>'+esc(day)+'</strong><span>'+esc(month)+'</span></div><div class="club-event-copy"><h3><a class="club-event-title" href="/termine/detail/?slug='+esc(event['slug'])+'">'+esc(event['title'])+'</a></h3>'+('<span class="club-event-status">'+esc(status)+'</span>' if status and status!='Bestätigt' else '')+'<p class="club-event-meta">'+esc(meta)+'</p>'+('' if compact else '<p>'+esc(d.get('body',''))+'</p>')+'<a class="club-event-more" href="/termine/detail/?slug='+esc(event['slug'])+'">Details →</a>'+'</div></article>')
+        badge='<div class="club-event-date'+(' date-spanning' if len(dates)>1 else '')+'">'+''.join('<strong class="event-date-main">'+esc(v)+'</strong>' for v in dates)+'<span class="event-date-year">'+esc(year)+'</span></div>'
+        rows.append('<article class="club-event" data-event-date="'+esc(start)+'" data-event-end="'+esc(end)+'">'+badge+'<div class="club-event-copy"><h3><a class="club-event-title" href="/termine/detail/?slug='+esc(event['slug'])+'">'+esc(event['title'])+'</a></h3>'+('<span class="club-event-status">'+esc(status)+'</span>' if status and status!='Bestätigt' else '')+'<p class="club-event-meta">'+esc(meta)+'</p>'+('' if compact else '<p>'+esc(d.get('body',''))+'</p>')+'<a class="club-event-more" href="/termine/detail/?slug='+esc(event['slug'])+'">Details →</a>'+'</div></article>')
     if compact:rows=rows[:4]
     return '<div class="club-event-list" data-club-events="'+('compact' if compact else 'full')+'">'+''.join(rows)+'</div>'
 club_events_css="""

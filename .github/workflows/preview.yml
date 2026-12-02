@@ -236,6 +236,7 @@ jobs:
             NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-hero.cjs
             NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-court-weather.cjs
             NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-fixed-nav.cjs
+            NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-event-dates.cjs
           else
             echo "::warning::No fresh team data available for placement display test."
           fi
