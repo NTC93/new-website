@@ -1,0 +1,497 @@
+{
+  "version": "2027-draft-1",
+  "modules": [
+    {
+      "code": "A01-S",
+      "group": "Anlage & Halle",
+      "title": "Sichtblende · Standardplätze",
+      "price": 590,
+      "kind": "annual",
+      "desc": "12 × 2 m außen; Hallenmaße nach Prüfung."
+    },
+    {
+      "code": "A02-S",
+      "group": "Anlage & Halle",
+      "title": "Werbeplane · Standardplätze",
+      "price": 249,
+      "kind": "annual",
+      "desc": "240 × 90 cm."
+    },
+    {
+      "code": "A03-S",
+      "group": "Anlage & Halle",
+      "title": "Netzwerbung · Standardplätze",
+      "price": 199,
+      "kind": "annual",
+      "desc": "Vorbehaltlich Wettkampfvorgaben."
+    },
+    {
+      "code": "A06-S",
+      "group": "Anlage & Halle",
+      "title": "Platzpatenschaft · Standardplätze",
+      "price": 990,
+      "kind": "annual",
+      "desc": "Sichtblende, Netzwerbung, Platzschild und digitale Platznennung."
+    },
+    {
+      "code": "A01-P",
+      "group": "Anlage & Halle",
+      "title": "Sichtblende · Premiumplätze 4/5",
+      "price": 790,
+      "kind": "annual",
+      "desc": "12 × 2 m außen; Hallenmaße nach Prüfung."
+    },
+    {
+      "code": "A02-P",
+      "group": "Anlage & Halle",
+      "title": "Werbeplane · Premiumplätze 4/5",
+      "price": 349,
+      "kind": "annual",
+      "desc": "240 × 90 cm."
+    },
+    {
+      "code": "A03-P",
+      "group": "Anlage & Halle",
+      "title": "Netzwerbung · Premiumplätze 4/5",
+      "price": 299,
+      "kind": "annual",
+      "desc": "Vorbehaltlich Wettkampfvorgaben."
+    },
+    {
+      "code": "A06-P",
+      "group": "Anlage & Halle",
+      "title": "Platzpatenschaft · Premiumplätze 4/5",
+      "price": 1290,
+      "kind": "annual",
+      "desc": "Sichtblende, Netzwerbung, Platzschild und digitale Platznennung."
+    },
+    {
+      "code": "A01-H",
+      "group": "Anlage & Halle",
+      "title": "Sichtblende · Tennishalle",
+      "price": 590,
+      "kind": "annual",
+      "desc": "12 × 2 m außen; Hallenmaße nach Prüfung."
+    },
+    {
+      "code": "A03-H",
+      "group": "Anlage & Halle",
+      "title": "Netzwerbung · Tennishalle",
+      "price": 249,
+      "kind": "annual",
+      "desc": "Vorbehaltlich Wettkampfvorgaben."
+    },
+    {
+      "code": "A06-H",
+      "group": "Anlage & Halle",
+      "title": "Platzpatenschaft · Tennishalle",
+      "price": 990,
+      "kind": "annual",
+      "desc": "Sichtblende, Netzwerbung, Platzschild und digitale Platznennung."
+    },
+    {
+      "code": "A04",
+      "group": "Anlage & Halle",
+      "title": "Spielerbank (außen / Halle)",
+      "price": null,
+      "kind": "individual",
+      "desc": "Ausschließlich Übernahme der Anschaffungskosten."
+    },
+    {
+      "code": "A05",
+      "group": "Anlage & Halle",
+      "title": "Schiedsrichterstuhl (außen)",
+      "price": null,
+      "kind": "individual",
+      "desc": "Ausschließlich Übernahme der Anschaffungskosten."
+    },
+    {
+      "code": "CD1",
+      "group": "ClubDisplay",
+      "title": "Banner",
+      "price": 99,
+      "kind": "annual",
+      "desc": "15 Sek.; Ziel 6 je Modusstunde; 2 Motivwechsel/Jahr.",
+      "cap": 10
+    },
+    {
+      "code": "CD2",
+      "group": "ClubDisplay",
+      "title": "Werbekachel",
+      "price": 199,
+      "kind": "annual",
+      "desc": "CD1 inklusive; 20 Sek.; Ziel 6 je Modusstunde; 4 Motivwechsel/Jahr.",
+      "cap": 8
+    },
+    {
+      "code": "CD3",
+      "group": "ClubDisplay",
+      "title": "Fullscreen",
+      "price": 349,
+      "kind": "annual",
+      "desc": "CD2 inklusive; 15 Sek.; Ziel 4 je Infomodusstunde; 12 Motivwechsel/Jahr.",
+      "cap": 4
+    },
+    {
+      "code": "CD4",
+      "group": "ClubDisplay",
+      "title": "Video",
+      "price": 499,
+      "kind": "annual",
+      "desc": "CD3 inklusive; bis 30 Sek.; Ziel 4 je Infomodusstunde; 12 Motivwechsel/Jahr.",
+      "cap": 3
+    },
+    {
+      "code": "CD5",
+      "group": "ClubDisplay",
+      "title": "Exklusiver Präsentationspartner",
+      "price": 990,
+      "kind": "annual",
+      "desc": "Dezente dauerhafte Namensnennung; weitere Formate zubuchbar.",
+      "cap": 1
+    },
+    {
+      "code": "CD6",
+      "group": "ClubDisplay · Zusatzmodule",
+      "title": "Aktionswerbung 7 Tage",
+      "price": 29,
+      "kind": "once",
+      "desc": "Nach Kapazität.",
+      "minimum": false
+    },
+    {
+      "code": "CD7",
+      "group": "ClubDisplay · Zusatzmodule",
+      "title": "Aktionswerbung 30 Tage",
+      "price": 79,
+      "kind": "once",
+      "desc": "Nach Kapazität.",
+      "minimum": false
+    },
+    {
+      "code": "CD8",
+      "group": "ClubDisplay · Zusatzmodule",
+      "title": "Zusätzlicher Motivwechsel",
+      "price": 19,
+      "kind": "once",
+      "desc": "Zusätzlich zum jeweiligen Paket.",
+      "minimum": false
+    },
+    {
+      "code": "CD9",
+      "group": "ClubDisplay · Zusatzmodule",
+      "title": "Werbegrafik",
+      "price": 49,
+      "kind": "once",
+      "desc": "Gestaltung nach Aufwand.",
+      "minimum": true
+    },
+    {
+      "code": "CD10",
+      "group": "ClubDisplay · Zusatzmodule",
+      "title": "Animierter Werbespot",
+      "price": 149,
+      "kind": "once",
+      "desc": "Gestaltung nach Aufwand.",
+      "minimum": true
+    },
+    {
+      "code": "CD11",
+      "group": "ClubDisplay · Zusatzmodule",
+      "title": "Priorisierte Ausspielung",
+      "price": 149,
+      "kind": "annual",
+      "desc": "Nur bei freier Kapazität.",
+      "minimum": false
+    },
+    {
+      "code": "W1",
+      "group": "Homepage",
+      "title": "Digitale Basispartnerschaft",
+      "price": 99,
+      "kind": "annual",
+      "desc": "Nur ohne weitere Werbebuchung.",
+      "cap": null
+    },
+    {
+      "code": "W2",
+      "group": "Homepage",
+      "title": "Prominente Startseitenanzeige",
+      "price": 299,
+      "kind": "annual",
+      "desc": "Zusätzlich zur enthaltenen Sponsorenleiste.",
+      "cap": null
+    },
+    {
+      "code": "W3",
+      "group": "Homepage",
+      "title": "Matchcenter-Partner",
+      "price": 499,
+      "kind": "annual",
+      "desc": "Exklusiv.",
+      "cap": 1
+    },
+    {
+      "code": "W4",
+      "group": "Homepage",
+      "title": "Kalenderpartner",
+      "price": 349,
+      "kind": "annual",
+      "desc": "Exklusiv.",
+      "cap": 1
+    },
+    {
+      "code": "W5",
+      "group": "Homepage",
+      "title": "News-Partner",
+      "price": 349,
+      "kind": "annual",
+      "desc": "Exklusiv.",
+      "cap": 1
+    },
+    {
+      "code": "W6",
+      "group": "Homepage",
+      "title": "Homepage-Präsentationspartner",
+      "price": 990,
+      "kind": "annual",
+      "desc": "Exklusiv.",
+      "cap": 1
+    },
+    {
+      "code": "SM01",
+      "group": "Social Media",
+      "title": "Sponsorenbeitrag",
+      "price": 79,
+      "kind": "once",
+      "desc": "Redaktionelle Abstimmung und Werbekennzeichnung.",
+      "cap": null
+    },
+    {
+      "code": "SM02",
+      "group": "Social Media",
+      "title": "Sponsorenstory",
+      "price": 39,
+      "kind": "once",
+      "desc": "Redaktionelle Abstimmung und Werbekennzeichnung.",
+      "cap": null
+    },
+    {
+      "code": "SM03",
+      "group": "Social Media",
+      "title": "Partnervorstellung",
+      "price": 99,
+      "kind": "once",
+      "desc": "Redaktionelle Abstimmung und Werbekennzeichnung.",
+      "cap": null
+    },
+    {
+      "code": "SM04",
+      "group": "Social Media",
+      "title": "Partner der Wochenendergebnisse",
+      "price": 499,
+      "kind": "annual",
+      "desc": "Redaktionelle Abstimmung und Werbekennzeichnung.",
+      "cap": 1
+    },
+    {
+      "code": "SM05",
+      "group": "Social Media",
+      "title": "Partner der Spieltagsvorschau",
+      "price": 399,
+      "kind": "annual",
+      "desc": "Redaktionelle Abstimmung und Werbekennzeichnung.",
+      "cap": 1
+    },
+    {
+      "code": "TP01",
+      "group": "Turnierpartner · mehrfach buchbar",
+      "title": "One-Point-Cup",
+      "price": 99,
+      "kind": "once",
+      "desc": "2 Wochen vor/nach Turnier; 3 Monate Basispräsenz."
+    },
+    {
+      "code": "TP02",
+      "group": "Turnierpartner · mehrfach buchbar",
+      "title": "Internes Vereinsturnier",
+      "price": 99,
+      "kind": "once",
+      "desc": "2 Wochen vor/nach; 3 Monate Basis; Sachpreise/Gutscheine optional."
+    },
+    {
+      "code": "TP03",
+      "group": "Turnierpartner · mehrfach buchbar",
+      "title": "LK-Einzelturnier",
+      "price": 199,
+      "kind": "once",
+      "desc": "4 Wochen vorher bis 2 Wochen danach; 3 Monate Basis."
+    },
+    {
+      "code": "TP04",
+      "group": "Turnierpartner · mehrfach buchbar",
+      "title": "LK-Serie Sommer & Winter",
+      "price": 399,
+      "kind": "once",
+      "desc": "Je 4 Wochen vor/nach; 12 Monate Basis."
+    },
+    {
+      "code": "TP05",
+      "group": "Turnierpartner · mehrfach buchbar",
+      "title": "Ranglistenturnier Aktive",
+      "price": null,
+      "kind": "individual",
+      "desc": "Individuell."
+    },
+    {
+      "code": "TP06",
+      "group": "Turnierpartner · mehrfach buchbar",
+      "title": "Ranglistenturnier Senioren",
+      "price": null,
+      "kind": "individual",
+      "desc": "Individuell."
+    },
+    {
+      "code": "TP07",
+      "group": "Turnierpartner · mehrfach buchbar",
+      "title": "Ranglistenturnier Jugend",
+      "price": null,
+      "kind": "individual",
+      "desc": "Individuell."
+    },
+    {
+      "code": "NR01",
+      "group": "Naming Rights · exklusiv",
+      "title": "LK-Einzelturnier",
+      "price": 250,
+      "kind": "once",
+      "desc": "4 Wochen vorher bis 2 Wochen danach; 3 Monate Basis.",
+      "minimum": false,
+      "exclusive": true
+    },
+    {
+      "code": "NR02",
+      "group": "Naming Rights · exklusiv",
+      "title": "LK-Serie Sommer & Winter",
+      "price": 750,
+      "kind": "once",
+      "desc": "Je 4 Wochen vor/nach; 12 Monate Basis.",
+      "minimum": false,
+      "exclusive": true
+    },
+    {
+      "code": "NR03",
+      "group": "Naming Rights · exklusiv",
+      "title": "Ranglistenturnier Aktive",
+      "price": 2500,
+      "kind": "once",
+      "desc": "8 Wochen vorher bis 6 Wochen danach; 12 Monate Basis.",
+      "minimum": true,
+      "exclusive": true
+    },
+    {
+      "code": "NR04",
+      "group": "Naming Rights · exklusiv",
+      "title": "Ranglistenturnier Senioren",
+      "price": 1500,
+      "kind": "once",
+      "desc": "8 Wochen vorher bis 6 Wochen danach; 12 Monate Basis.",
+      "minimum": true,
+      "exclusive": true
+    },
+    {
+      "code": "NR05",
+      "group": "Naming Rights · exklusiv",
+      "title": "Ranglistenturnier Jugend",
+      "price": 1500,
+      "kind": "once",
+      "desc": "8 Wochen vorher bis 6 Wochen danach; 12 Monate Basis.",
+      "minimum": true,
+      "exclusive": true
+    },
+    {
+      "code": "M01",
+      "group": "Mannschaften & Förderung",
+      "title": "Mannschaftssponsoring",
+      "price": null,
+      "kind": "individual",
+      "desc": "Damen, Herren, Senioren und Jugend: Teamkleidung, Ball-/Trainingspartner, Heimspielpartner oder Hauptpartner."
+    },
+    {
+      "code": "F01",
+      "group": "Mannschaften & Förderung",
+      "title": "Jugend- und Vereinsförderung",
+      "price": null,
+      "kind": "individual",
+      "desc": "Training, Feriencamps, Ausstattung, Nachwuchsturniere und Projekte; Spenden separat."
+    },
+    {
+      "code": "P01",
+      "group": "Kombipakete",
+      "title": "Digitalpartner",
+      "price": 199,
+      "kind": "package",
+      "desc": "Banner & Werbekachel.",
+      "parts": [
+        "CD2"
+      ],
+      "minimum": false
+    },
+    {
+      "code": "P02",
+      "group": "Kombipakete",
+      "title": "Bronze",
+      "price": 399,
+      "kind": "package",
+      "desc": "Werbeplane Standard + CD2.",
+      "parts": [
+        "A02-S",
+        "CD2"
+      ],
+      "minimum": false
+    },
+    {
+      "code": "P03",
+      "group": "Kombipakete",
+      "title": "Silber",
+      "price": 799,
+      "kind": "package",
+      "desc": "Sichtblende Standard + CD3.",
+      "parts": [
+        "A01-S",
+        "CD3"
+      ],
+      "minimum": false
+    },
+    {
+      "code": "P04",
+      "group": "Kombipakete",
+      "title": "Gold",
+      "price": 1290,
+      "kind": "package",
+      "desc": "Premium-Sichtblende + CD4 + Startseitenanzeige.",
+      "parts": [
+        "A01-P",
+        "CD4",
+        "W2"
+      ],
+      "minimum": false
+    },
+    {
+      "code": "P05",
+      "group": "Kombipakete",
+      "title": "Platin",
+      "price": 2990,
+      "kind": "package",
+      "desc": "Individuelle Hauptpartnerschaft.",
+      "parts": [],
+      "minimum": true
+    }
+  ],
+  "discounts": {
+    "1": 0,
+    "2": 5,
+    "3": 10,
+    "5": 15
+  }
+}

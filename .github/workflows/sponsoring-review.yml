@@ -1,0 +1,27 @@
+name: Sponsoring review checks
+on:
+  pull_request:
+    paths:
+      - 'site/sponsoring/**'
+      - 'site/admin/sponsoring.php'
+      - 'site/admin/private/sponsoring-lib.php'
+      - 'site/admin/index.php'
+      - 'site/cms-public.js'
+      - 'tools/check-sponsoring.php'
+      - '.github/workflows/sponsoring-review.yml'
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          php -l site/admin/private/sponsoring-lib.php
+          php -l site/admin/sponsoring.php
+          php -l site/admin/index.php
+          php -l site/sponsoring/index.php
+          php -l site/sponsoring/feed.php
+          php tools/check-sponsoring.php
+          node --check site/sponsoring/configurator.js
+          node --check site/cms-public.js

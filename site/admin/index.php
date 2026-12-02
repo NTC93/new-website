@@ -183,7 +183,7 @@ require_once __DIR__.'/registrations.php';
 function shell(string $title,string $content,?array $u=null): never {global $types;
  header('Content-Type: text/html; charset=utf-8');
  echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.e($title).' | NTC Redaktion</title><link rel="stylesheet" href="/admin/admin.css"><script src="/admin/editor.js" defer></script></head><body>';
- if($u){echo '<aside class="side"><a class="brand" href="/admin/"><strong>NTC 93</strong><small>Redaktion & Verwaltung</small></a><nav><a href="/admin/">Übersicht</a>';foreach($types as $key=>$t)echo '<a href="?area='.e($key).'">'.e($t[0]).'</a>';echo '<a href="?area=media">Medienbibliothek</a><a href="?area=matchcenter">Matchcenter</a>';if($u['role']!=='author')echo '<a href="?area=courts">Platz- &amp; Anlagenstatus</a>';if($u['role']==='admin')echo '<a href="?area=contact">Kontaktformular</a><a href="?area=users">Benutzer & Rechte</a><a href="?area=log">Änderungsprotokoll</a>';echo '</nav><a class="public" href="/" target="_blank" rel="noopener noreferrer">Website ansehen ↗</a></aside><main><header><div><span class="overline">NTC 93 · REDAKTION</span><h1>'.e($title).'</h1></div><form method="post">'.csrf().'<input type="hidden" name="action" value="logout"><span>'.e($u['name']).' · '.e($u['role']).'</span> <button class="secondary">Abmelden</button></form></header>';}
+ if($u){echo '<aside class="side"><a class="brand" href="/admin/"><strong>NTC 93</strong><small>Redaktion & Verwaltung</small></a><nav><a href="/admin/">Übersicht</a>';foreach($types as $key=>$t)echo '<a href="?area='.e($key).'">'.e($t[0]).'</a>';echo '<a href="?area=media">Medienbibliothek</a><a href="?area=matchcenter">Matchcenter</a>';if($u['role']!=='author')echo '<a href="?area=courts">Platz- &amp; Anlagenstatus</a>';if($u['role']==='admin')echo '<a href="?area=sponsoring">Sponsoring &amp; Werbung</a><a href="?area=contact">Kontaktformular</a><a href="?area=users">Benutzer & Rechte</a><a href="?area=log">Änderungsprotokoll</a>';echo '</nav><a class="public" href="/" target="_blank" rel="noopener noreferrer">Website ansehen ↗</a></aside><main><header><div><span class="overline">NTC 93 · REDAKTION</span><h1>'.e($title).'</h1></div><form method="post">'.csrf().'<input type="hidden" name="action" value="logout"><span>'.e($u['name']).' · '.e($u['role']).'</span> <button class="secondary">Abmelden</button></form></header>';}
  else echo '<main class="auth"><p><a href="/">← Zur Website</a></p><h1>'.e($title).'</h1>';
  echo $content.'</main></body></html>';exit;
 }
@@ -235,6 +235,7 @@ if($admin && $_SERVER['REQUEST_METHOD']==='GET' && is_file(__DIR__.'/import-cont
 
 if($action==='logout'){$_SESSION=[];session_destroy();redirect();}
 $area=(string)($_GET['area']??'');$id=(int)($_GET['id']??0);
+if($area==='sponsoring'||str_starts_with($action,'sp_')){require_once __DIR__.'/sponsoring.php';sp_admin($db,$u,$uid,$action);}
 if($area==='courts'||in_array($action,['court_save','facility_save'],true)){
  if(!$publish)stop(403,'Keine Berechtigung.');
  court_admin($uid,$u,$action);
