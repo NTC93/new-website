@@ -20,8 +20,8 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
  try{
   if(!$db||!$settings['enabled'])throw new InvalidArgumentException('Anfragen sind noch nicht freigeschaltet.');
   if((int)($_SERVER['CONTENT_LENGTH']??0)>30000||($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='cross-site'||!hash_equals($_SESSION['sp_token'],sp_input('token',100))||time()-$_SESSION['sp_started']<2||time()-$_SESSION['sp_started']>7200||sp_input('fax',200)!=='')throw new InvalidArgumentException('Bitte laden Sie das Formular erneut.');
-  $codes=$_POST['codes']??[];if(!is_array($codes)||array_filter($codes,fn($x)=>!is_string($x)))throw new InvalidArgumentException('Ungültige Auswahl.');
-  $years=(int)sp_input('years',2);$quote=sp_quote($codes,$years);
+  $rawCodes=$_POST['codes']??[];if(!is_array($rawCodes)||array_filter($rawCodes,fn($x)=>!is_string($x)))throw new InvalidArgumentException('Ungültige Auswahl.');$codes=array_values($rawCodes);
+  $term=sp_input('years',2);if(!in_array($term,['1','2','3','5'],true))throw new InvalidArgumentException('Ungültige Laufzeit.');$years=(int)$term;$quote=sp_quote($codes,$years);
   $company=sp_input('company',200);$contact=sp_input('contact',160);$email=sp_input('email',254);$message=sp_input('message',4000);
   if(!$company||!$contact||!filter_var($email,FILTER_VALIDATE_EMAIL)||(!$codes&&!$message)||sp_input('privacy',1)!=='1')throw new InvalidArgumentException('Bitte Pflichtfelder, E-Mail, Auswahl und Datenschutzhinweis prüfen.');
   $secret=(string)($config['setup_token']??$config['db_password']??'');if(strlen($secret)<16)throw new RuntimeException('rate secret');

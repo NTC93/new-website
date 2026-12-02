@@ -125,6 +125,12 @@ jobs:
           node --check site/hero.js
           php -l site/admin/import-content.php
           php -l site/admin/private/contact-routing.php
+          php -l site/admin/private/sponsoring-lib.php
+          php -l site/admin/sponsoring.php
+          php -l site/sponsoring/index.php
+          php -l site/sponsoring/feed.php
+          php tools/check-sponsoring.php
+          node --check site/sponsoring/configurator.js
           php -l site/contact-api.php
           node --check site/contact.js
           python3 -m py_compile tools/export_cms.py
@@ -331,6 +337,8 @@ jobs:
           upload site/admin/clubdisplay-feed.php admin/clubdisplay-feed.php
           upload site/admin/court-status.php admin/court-status.php
           upload site/admin/registrations.php admin/registrations.php
+          upload site/admin/private/sponsoring-lib.php admin/private/sponsoring-lib.php
+          upload site/admin/sponsoring.php admin/sponsoring.php
           upload site/admin/index.php admin/index.php
           if [[ -n "$CMS_DB_NAME" && -n "$CMS_DB_USER" && -n "$CMS_DB_PASSWORD" && ${#CMS_SETUP_TOKEN} -ge 32 ]]; then
             # Verify Apache blocks the private config directory before provisioning credentials.
@@ -500,6 +508,7 @@ jobs:
           status=$(curl --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' "https://neu.ntc93.de/admin/private/private-check.txt?run=$GITHUB_RUN_ID")
           [[ "$status" == 403 ]] || { echo 'Private directory not protected; CMS content seed not uploaded.'; exit 1; }
           upload site/admin/private/contact-routing.php admin/private/contact-routing.php
+          upload site/admin/private/sponsoring-lib.php admin/private/sponsoring-lib.php
           upload site/admin/private/content-seed.json admin/private/content-seed.json
           # Verify form initialization without sending a test email.
           curl --fail --silent --show-error --max-time 30 'https://neu.ntc93.de/contact-api.php' -o "$RUNNER_TEMP/contact-init.json"

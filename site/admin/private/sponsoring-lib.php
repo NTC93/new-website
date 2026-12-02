@@ -41,7 +41,12 @@ function sp_schema(PDO $db):void{
  $db->exec("INSERT IGNORE INTO ntc_sp_settings(id) VALUES(1)");
  $db->exec("CREATE TABLE IF NOT EXISTS ntc_sp_limits (fingerprint CHAR(64) PRIMARY KEY, tries INT NOT NULL, window_start INT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
-function sp_url(string $v):bool{return $v===''|| (str_starts_with($v,'/')&&!str_starts_with($v,'//')&&!preg_match('~[\\\\\x00-\x20]~',$v)) || (filter_var($v,FILTER_VALIDATE_URL)!==false&&in_array(parse_url($v,PHP_URL_SCHEME),['https','http'],true)&&!preg_match('/[\x00-\x20]/',$v));}
+function sp_url(string $v):bool{
+ if($v==='')return true;
+ if(str_contains($v,chr(92))||preg_match('/[\x00-\x20]/',$v))return false;
+ if(str_starts_with($v,'/'))return !str_starts_with($v,'//');
+ return filter_var($v,FILTER_VALIDATE_URL)!==false&&in_array(parse_url($v,PHP_URL_SCHEME),['https','http'],true);
+}
 function sp_date(string $s):bool{$d=DateTimeImmutable::createFromFormat('!Y-m-d',$s);return $d&&$d->format('Y-m-d')===$s;}
 function sp_input(string $key,int $max=1000):string{
  $v=$_POST[$key]??'';if(!is_string($v)||strlen($v)>$max||!preg_match('//u',$v)||str_contains($v,"\0"))throw new InvalidArgumentException('Ungültiges Feld.');
@@ -72,12 +77,12 @@ function sp_conflict(array $candidate,array $existing):?string{
  return null;
 }
 function sp_feed(PDO $db):array{
- if(!sp_settings($db)['enabled'])return ['version'=>1,'partners'=>[],'campaigns'=>[]];
+ if(!sp_settings($db)['enabled'])return ['version'=>1,'enabled'=>false,'partners'=>[],'campaigns'=>[]];
  $rows=sp_stmt($db,"SELECT p.id,p.company,p.logo,p.website,p.category,b.code,b.target,b.start_on,b.end_on,b.creative FROM ntc_sp_partners p JOIN ntc_sp_bookings b ON b.partner_id=p.id WHERE p.published=1 AND b.status='active' AND CURRENT_DATE BETWEEN b.start_on AND b.end_on ORDER BY p.id,b.id")->fetchAll(PDO::FETCH_ASSOC);
  $partners=[];$campaigns=[];
  foreach($rows as $r){
   $id=(int)$r['id'];$partners[$id]=['id'=>$id,'name'=>$r['company'],'logo'=>$r['logo'],'website'=>$r['website'],'category'=>$r['category']];
   foreach(sp_parts($r['code']) as $part)if(preg_match('/^CD[1-7]$/D',$part))$campaigns[]=['partner_id'=>$id,'module'=>$part,'creative'=>$r['creative'],'start'=>$r['start_on'],'end'=>$r['end_on']];
  }
- return ['version'=>1,'partners'=>array_values($partners),'campaigns'=>$campaigns];
+ return ['version'=>1,'enabled'=>true,'partners'=>array_values($partners),'campaigns'=>$campaigns];
 }
