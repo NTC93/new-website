@@ -1296,6 +1296,30 @@ for route_path,(title,category) in team_routes.items():
     out.write_text('<!doctype html><html lang="de">'+str(h)+'<body>'+header+'<main class="subpage detail-page">'+content+'</main>'+footer+'<script>'+menu_js+'</script></body></html>',encoding='utf-8')
 # Give every imported team a real detail URL and visible server-built fallback.
 # This works even if a browser serves an old script or the JSON refresh fails.
+def static_group_schedule(t):
+    rows=t.get('group_matches')
+    if not isinstance(rows,list):
+        name=next((x['name'] for x in t.get('table',[]) if x.get('own')),t.get('name','NTC 93'))
+        rows=[]
+        for m in t.get('matches',[]):
+            row=dict(m,home=name if m.get('home') else m['opponent'],away=m['opponent'] if m.get('home') else name,own_home=bool(m.get('home')),own_away=not m.get('home'))
+            if not m.get('home'):
+                for key in ('score','interim_score'):
+                    if isinstance(row.get(key),list):row[key]=row[key][::-1]
+            rows.append(row)
+    out=''
+    out+='<section class="tp-section tp-group-fixtures"><h2>Alle Paarungen der Gruppe</h2><p class="tp-muted">'+E(t['group'])+'</p><div class="tp-scroll" tabindex="0"><table class="tp-table tp-group-schedule"><thead><tr>'+''.join('<th scope="col">'+label+'</th>' for label in ('Datum','Uhrzeit','Heimmannschaft','Gastmannschaft','Ergebnis'))+'</tr></thead><tbody>'
+    for m in rows:
+        d=(m.get('rescheduled_date') or m.get('date') or '').split('-')
+        date='.'.join(reversed(d)) if len(d)==3 else '–'
+        time=m.get('rescheduled_time') if m.get('rescheduled_date') else m.get('time')
+        state={'interrupted':'Unterbrochen','postponed':'Verlegt','cancelled':'Abgesagt','partial':'Zwischenstand','in_progress':'Laufend'}.get(m.get('status'),'')
+        score=m.get('score');interim=m.get('interim_score')
+        label=':'.join(map(str,score)) if isinstance(score,list) and any(score) and not state else state or 'Offen'
+        if state and isinstance(interim,list) and any(interim):label+=' · Zwischenstand '+':'.join(map(str,interim))
+        out+='<tr'+(' class="tp-own-group-match"' if m.get('own_home') or m.get('own_away') else '')+'><td>'+E(date)+'</td><td>'+E(time or '–')+'</td><td'+(' class="tp-group-own-name"' if m.get('own_home') else '')+'>'+E(m['home'])+'</td><td'+(' class="tp-group-own-name"' if m.get('own_away') else '')+'>'+E(m['away'])+'</td><td>'+E(label)+'</td></tr>'
+    out+='</tbody></table></div></section>'
+    return out
 teams_file=ROOT/'teams.json'
 if teams_file.is_file():
     team_snapshot=json.loads(teams_file.read_text(encoding='utf-8'))
@@ -1304,30 +1328,12 @@ if teams_file.is_file():
         if not re.fullmatch(r'[a-f0-9]{16}',tid):continue
         h=copy.deepcopy(teamhead);h.title.string=t['name']+' · '+t['season']+' | NTC 93'
         fallback='<div class="tp-detail-header"><a class="tp-back" href="/mannschaften/">← Alle Mannschaften</a><div class="tp-kicker">'+E(t['season'])+' · '+E(t['category'])+'</div><h1>'+E(t['name'])+'</h1><p class="tp-muted">'+E(t['group'])+'</p></div>'
-        if isinstance(t.get('group_matches'),list):
-            fallback+='<section class="tp-section tp-group-fixtures"><h2>Alle Paarungen der Gruppe</h2><p class="tp-muted">'+E(t['group'])+'</p><div class="tp-scroll" tabindex="0"><table class="tp-table tp-group-schedule"><thead><tr>'+''.join('<th scope="col">'+label+'</th>' for label in ('Datum','Uhrzeit','Heimmannschaft','Gastmannschaft','Ergebnis'))+'</tr></thead><tbody>'
-            for m in t['group_matches']:
-                d=(m.get('rescheduled_date') or m.get('date') or '').split('-')
-                date='.'.join(reversed(d)) if len(d)==3 else '–'
-                time=m.get('rescheduled_time') if m.get('rescheduled_date') else m.get('time')
-                state={'interrupted':'Unterbrochen','postponed':'Verlegt','cancelled':'Abgesagt','partial':'Zwischenstand','in_progress':'Laufend'}.get(m.get('status'),'')
-                score=m.get('score');interim=m.get('interim_score')
-                label=':'.join(map(str,score)) if isinstance(score,list) and any(score) and not state else state or 'Offen'
-                if state and isinstance(interim,list) and any(interim):label+=' · Zwischenstand '+':'.join(map(str,interim))
-                fallback+='<tr'+(' class="tp-own-group-match"' if m.get('own_home') or m.get('own_away') else '')+'><td>'+E(date)+'</td><td>'+E(time or '–')+'</td><td'+(' class="tp-group-own-name"' if m.get('own_home') else '')+'>'+E(m['home'])+'</td><td'+(' class="tp-group-own-name"' if m.get('own_away') else '')+'>'+E(m['away'])+'</td><td>'+E(label)+'</td></tr>'
-            fallback+='</tbody></table></div></section>'
+        fallback+=static_group_schedule(t)
         if t.get('rounds'):
             fallback+='<section class="tp-section tp-placement-summary" id="platzierungsspiele"><h2>Weitere Spiele</h2>'
             for r in t['rounds']:
                 fallback+='<div class="tp-placement-group"><h3 class="tp-placement-group-title">'+E(r['group'])+'</h3>'
-                for m in r.get('matches',[]):
-                    d=(m.get('date') or '').split('-')
-                    date='.'.join(reversed(d)) if len(d)==3 else '–'
-                    score=m.get('score')
-                    label=':'.join(map(str,score)) if isinstance(score,list) and len(score)==2 else 'Ergebnis offen'
-                    style=('win' if score[0]>score[1] else 'loss' if score[0]<score[1] else 'draw') if isinstance(score,list) and len(score)==2 else ''
-                    fallback+='<div class="tp-placement-match"><div class="tp-placement-info"><span class="tp-placement-meta">'+E(date+' · '+('Heim' if m.get('home') else 'Auswärts'))+'</span><strong>'+E(('gg. ' if m.get('home') else 'bei ')+m['opponent'])+'</strong></div><span class="tp-score '+style+'">'+E(label)+'</span></div>'
-                if not r.get('matches'):fallback+='<p class="tp-muted">Begegnungen vorübergehend nicht abrufbar.</p>'
+                fallback+=static_group_schedule(dict(r,name=t['name']))
                 fallback+='</div>'
             fallback+='</section>'
         fallback+='<p class="tp-empty">Weitere Mannschaftsdaten werden geladen …</p>'

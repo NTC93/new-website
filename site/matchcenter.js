@@ -85,13 +85,14 @@ function showReport(m,trigger){
  m=normalizeScore(m);
  if(!reportDialog)reportDialog=makeDialog();
  const content=reportDialog.querySelector('.mc-report-content');content.replaceChildren();
- const scheduled=scheduledMatch(m);
- const meta=el('div','mc-report-meta',[germanDate(scheduled.date),scheduled.time?scheduled.time+' Uhr':'',m.league,m.home?'Heimspiel':'Auswärtsspiel'].filter(Boolean).join(' · '));
+ const scheduled=scheduledMatch(m),groupReport=m.groupReport===true,ownSide=groupReport?m.groupOwnSide:(m.home?'home':'away'),neutral=groupReport&&!ownSide;
+ const colorFor=values=>neutral?'draw':groupReport&&ownSide==='away'?reportOutcome([...values].reverse()):reportOutcome(values);
+ const meta=el('div','mc-report-meta',[germanDate(scheduled.date),scheduled.time?scheduled.time+' Uhr':'',m.league,groupReport?'Gruppenspiel':m.home?'Heimspiel':'Auswärtsspiel'].filter(Boolean).join(' · '));
  const scoreboard=el('div','mc-report-scoreboard');
- const our=el('div','mc-report-team ntc');our.append(el('small','',m.home?'Heim · NTC 93':'Auswärts · NTC 93'),el('strong','',m.team));
- const other=el('div','mc-report-team opponent');other.append(el('small','',m.home?'Auswärts':'Heim'),el('strong','',m.opponent));
+ const our=el('div','mc-report-team'+(!groupReport||ownSide==='home'?' ntc':''));our.append(el('small','',groupReport?'Heim'+(ownSide==='home'?' · NTC 93':''):m.home?'Heim · NTC 93':'Auswärts · NTC 93'),el('strong','',m.team));
+ const other=el('div','mc-report-team '+(groupReport&&ownSide==='away'?'ntc':'opponent'));other.append(el('small','',groupReport?'Gast'+(ownSide==='away'?' · NTC 93':''):m.home?'Auswärts':'Heim'),el('strong','',m.opponent));
  const scored=Array.isArray(m.score)&&m.score.some(n=>n>0)&&!['interrupted','postponed','in_progress','partial','cancelled'].includes(m.status),orient=values=>m.home?values:[...values].reverse(),result=scored?orient(m.score).join(':'):Array.isArray(m.interim_score)?orient(m.interim_score).join(':'):'–';
- const score=el('div','mc-report-total'+(scored?(m.score[0]>m.score[1]?' win':m.score[0]<m.score[1]?' loss':' draw'):' interim'),result);
+ const score=el('div','mc-report-total'+(scored?' '+colorFor(m.score):' interim'),result);
  scoreboard.append(m.home?our:other,score,m.home?other:our);content.append(meta,scoreboard);
  if(!scored){const label=m.status==='interrupted'?'Unterbrochen · '+continuation(m):m.status==='postponed'?'Verschoben · '+continuation(m):m.status==='cancelled'?'Abgesagt':Array.isArray(m.interim_score)?'Zwischenstand · noch kein Endergebnis':'Das Endergebnis wurde bei nuLiga noch nicht eingetragen.';content.append(el('p','mc-report-empty',label));if(m.interim_sets||m.interim_games)content.append(el('p','mc-report-meta',[m.interim_sets?'Sätze: '+(m.home?m.interim_sets:m.interim_sets.split(':').reverse().join(':')):'',m.interim_games?'Spiele: '+(m.home?m.interim_games:m.interim_games.split(':').reverse().join(':')):''].filter(Boolean).join(' · ')))}
  if(!m.details?.sections?.length)content.append(el('p','mc-report-empty','Die Einzelergebnisse sind noch nicht verfügbar oder konnten nicht übernommen werden.'));
@@ -100,24 +101,24 @@ function showReport(m,trigger){
    if(!Array.isArray(section.games)||!section.games.length)continue;
    const group=el('section','mc-report-section'),head=el('div','mc-report-section-head');
    head.append(el('h3','',section.kind==='Doppel'?'Doppelspiele':'Einzelspiele'));
-   const total=section.games.reduce((a,g)=>Array.isArray(g.point)?[a[0]+g.point[0],a[1]+g.point[1]]:a,[0,0]);head.append(el('strong','mc-report-subtotal '+(scored?reportOutcome(total):'interim'),orient(total).join(':')));group.append(head);
-   const labels=el('div','mc-game-labels');labels.append(el('span','',m.home?'NTC 93':'Heim'),el('span','','Satzstände'),el('span','',m.home?'Gast':'NTC 93'));group.append(labels);
+   const total=section.games.reduce((a,g)=>Array.isArray(g.point)?[a[0]+g.point[0],a[1]+g.point[1]]:a,[0,0]);head.append(el('strong','mc-report-subtotal '+(scored?colorFor(total):'interim'),orient(total).join(':')));group.append(head);
+   const labels=el('div','mc-game-labels');labels.append(el('span','',groupReport?'Heim':m.home?'NTC 93':'Heim'),el('span','','Satzstände'),el('span','',groupReport?'Gast':m.home?'Gast':'NTC 93'));group.append(labels);
    section.games.forEach((g,i)=>{
-    const line=el('div','mc-game'),left=el('div','mc-game-side left '+(m.home?'ntc':'opponent')),right=el('div','mc-game-side right '+(m.home?'opponent':'ntc')),middle=el('div','mc-game-middle');
+    const line=el('div','mc-game'),left=el('div','mc-game-side left '+(ownSide==='home'?'ntc':'opponent')),right=el('div','mc-game-side right '+(ownSide==='away'?'ntc':'opponent')),middle=el('div','mc-game-middle');
     const names=(node,value)=>{const list=Array.isArray(value)?value:String(value||'–').split(' / ');for(const n of list)node.append(el('span','mc-player-name',String(n||'–')))};
     names(left,m.home?g.ntc:g.opponent);names(right,m.home?g.opponent:g.ntc);
-    if(Array.isArray(g.point)){const p=orient(g.point),outcome=reportOutcome(g.point);if(p[0]>p[1])left.classList.add('winner');else if(p[0]<p[1])right.classList.add('winner');(m.home?left:right).classList.add('ntc-'+outcome)}
+    if(Array.isArray(g.point)){const p=orient(g.point),outcome=reportOutcome(g.point);if(p[0]>p[1])left.classList.add('winner');else if(p[0]<p[1])right.classList.add('winner');if(ownSide)(ownSide==='home'?left:right).classList.add('ntc-'+colorFor(g.point))}
     middle.append(el('small','',String(i+1)+'. '+section.kind));
     const setline=el('div','mc-game-sets');
-    for(const set of Array.isArray(g.sets)?g.sets:[]){setline.append(el('span','mc-set '+(scored||Array.isArray(g.point)&&g.point.some(n=>n>0)?setOutcome(set):'interim'),m.home?set:String(set).split(':').reverse().join(':')))}
+    for(const set of Array.isArray(g.sets)?g.sets:[]){setline.append(el('span','mc-set '+(scored||Array.isArray(g.point)&&g.point.some(n=>n>0)?(neutral?'draw':groupReport&&ownSide==='away'?setOutcome(String(set).split(':').reverse().join(':')):setOutcome(set)):'interim'),m.home?set:String(set).split(':').reverse().join(':')))}
     if(!setline.children.length)setline.append(el('span','','–'));
-    middle.append(setline);if(Array.isArray(g.point)){const p=orient(g.point),point=el('span','mc-game-point '+(g.point.some(n=>n>0)?reportOutcome(g.point):'interim'),p.join(':'));point.setAttribute('aria-label','Matchpunkte '+p.join(' zu '));middle.append(point)}line.append(left,middle,right);group.append(line);
+    middle.append(setline);if(Array.isArray(g.point)){const p=orient(g.point),point=el('span','mc-game-point '+(g.point.some(n=>n>0)?colorFor(g.point):'interim'),p.join(':'));point.setAttribute('aria-label','Matchpunkte '+p.join(' zu '));middle.append(point)}line.append(left,middle,right);group.append(line);
    });content.append(group);
   }
   content.append(el('p','mc-report-note','Spielbericht in Heim-Gast-Reihenfolge: Heim links, Gast rechts.'));
  }
  const foot=el('div','mc-report-foot');foot.append(el('span','','Quelle: nuLiga / TVBB'));
- if(m.report){const a=el('a','','Original-Spielbericht ↗');external(a,m.report);foot.append(a)}
+ if(m.report&&!m.hideOriginalReport){const a=el('a','','Original-Spielbericht ↗');external(a,m.report);foot.append(a)}
  content.append(foot);
  reportTrigger=trigger;oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
  reportDialog.showModal();reportDialog.querySelector('.mc-report-close').focus();

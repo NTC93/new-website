@@ -1,5 +1,5 @@
 """Public nuLiga team groups, standings and club fixtures. No player/private contacts."""
-import json,re,hashlib,time as clock
+import json,re,hashlib,copy,time as clock
 from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -187,6 +187,49 @@ def public_group_matches(team,fixtures,mine):
         if key in seen:continue
         seen.add(key);rows.append(m)
     return sorted(rows,key=lambda m:(m.get('rescheduled_date') or m.get('date') or '9999',m.get('rescheduled_time') or m.get('time') or '',m['home'],m['away']))
+def flip_report(details):
+    """Convert a report between NTC-relative and original home/guest order."""
+    out=copy.deepcopy(details)
+    for sec in out.get('sections',[]):
+        for g in sec.get('games',[]):
+            g['ntc'],g['opponent']=g.get('opponent','–'),g.get('ntc','–')
+            g['point']=g['point'][::-1]
+            g['sets']=[':'.join(v.split(':')[::-1]) for v in g.get('sets',[])]
+    return out
+def report_id(m):
+    return param(report_url(m.get('report','')),'meeting')
+def group_adapters(records):
+    for t in records:
+        for group in [t,*t.get('rounds',[])]:
+            for m in group.get('group_matches') or []:
+                a={**m,'home':True,'team':t['name'],'league':group['group'],'championship':t['championship']}
+                yield m,a
+def enrich_group_reports(teams,previous,own_results):
+    # Reuse reports already downloaded for the club, reversing away matches.
+    own_by_id={}
+    for m in own_results:
+        mid=report_id(m)
+        if mid and m.get('details',{}).get('sections'):own_by_id[mid]=m
+    old=[a for _,a in group_adapters(previous)]
+    pending=[];pairs=list(group_adapters(teams))
+    for row,a in pairs:
+        m=own_by_id.get(report_id(a))
+        if m:
+            same_score=(m.get('score') if m['home'] or m.get('score') is None else m['score'][::-1])==a.get('score')
+            own_interim=m.get('interim_score')
+            if not m['home'] and isinstance(own_interim,list):own_interim=own_interim[::-1]
+            if same_score and (a.get('score') is not None or own_interim==a.get('interim_score')):
+                a['details']=m['details'] if m['home'] else flip_report(m['details'])
+                for k in ('status','expected_points','details_status'):
+                    if k in m:a[k]=m[k]
+                if own_interim is not None:a['interim_score']=own_interim
+                continue
+        pending.append(a)
+    enrich(pending,previous=old)
+    for row,a in pairs:
+        for k in ('score','interim_score','status','expected_points','details','details_status','original_date','original_time','rescheduled_date','rescheduled_time'):
+            if k in a:row[k]=a[k]
+    print('Group reports available:',sum(bool(r.get('details',{}).get('sections')) for r,_ in pairs),'of',sum(isinstance(r.get('score'),list) for r,_ in pairs),'scored group fixtures',flush=True)
 def previous_data():
     try:return json.loads(Path('site/teams-previous.json').read_text(encoding='utf-8'))
     except (OSError,ValueError):return {}
@@ -301,6 +344,7 @@ def main():
         return [m for t in records for group in [t,*t.get('rounds',[])] for m in group.get('matches',[]) if isinstance(m.get('score'),list) and any(m['score'])]
     all_results=meetings(teams)
     enrich(all_results,previous=meetings(previous.get('teams',[])))
+    enrich_group_reports(teams,previous.get('teams',[]),all_results)
     for season in sorted({t['season'] for t in teams}):
         rows=meetings([t for t in teams if t['season']==season])
         print('Team report coverage:',season,sum(bool(m.get('details',{}).get('sections')) for m in rows),'of',len(rows),'results',flush=True)

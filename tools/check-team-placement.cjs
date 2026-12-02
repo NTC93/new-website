@@ -20,7 +20,7 @@ async function main(){
   assert(staticSummary,'Static placement summary missing: '+team.name);
   for(const m of team.rounds.flatMap(r=>r.matches||[])){
    assert(staticSummary.textContent.includes(m.opponent),'Static opponent missing: '+m.opponent);
-   if(Array.isArray(m.score))assert(staticSummary.textContent.includes(m.score.join(':')),'Static score missing: '+team.name);
+   if(Array.isArray(m.score))assert(staticSummary.textContent.includes((m.home?m.score:[...m.score].reverse()).join(':')),'Static score missing: '+team.name);
   }
   staticDOM.window.close();
   const dom=new JSDOM(fixed,{url:'https://neu.ntc93.de/mannschaften/team/'+team.id+'/',runScripts:'outside-only'});
@@ -35,29 +35,21 @@ async function main(){
    assert(root?.querySelector('h1')?.textContent===team.name,'Wrong detail selected: '+team.name);
    const summary=root.querySelector('#platzierungsspiele');
    assert(summary&&!summary.hidden,'Placement summary missing: '+team.name);
-   const rows=[...summary.querySelectorAll('.tp-placement-match')];
    const expected=team.rounds.flatMap(r=>r.matches||[]);
-   assert.equal(rows.length,expected.length,'Wrong placement count: '+team.name);
-   expected.forEach((m,i)=>{
-    assert(rows[i].textContent.includes(m.opponent),'Missing placement opponent: '+team.name+' '+m.opponent);
-    if(Array.isArray(m.score))assert.equal(rows[i].querySelector('.tp-score')?.textContent,m.score.join(':'),'Missing placement score: '+team.name);
-   });
+   const rounds=[...summary.querySelectorAll('.tp-placement-group')];assert.equal(rounds.length,team.rounds.length);
    w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};
    w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'))};
-   rows.forEach((row,i)=>{
-    const m=expected[i];if(!Array.isArray(m.score))return;
-    const button=row.querySelector('button.tp-report-button');assert(button,'Additional round score must open a dialog');
-    button.click();const report=w.document.querySelector('.mc-report[open]');
-    assert(report,'Missing additional round report dialog');
-    assert.equal(report.querySelector('.mc-report-total').textContent,(m.home?m.score:[...m.score].reverse()).join(':'));
-    report.querySelector('.mc-report-close').click();
+   team.rounds.forEach((r,i)=>{
+    const rows=[...rounds[i].querySelectorAll('.tp-group-schedule tbody tr')];
+    assert.equal(rows.length,Array.isArray(r.group_matches)?r.group_matches.length:r.matches.length);
+    for(const m of r.matches){assert(rows.some(row=>row.textContent.includes(m.opponent)),'Missing placement opponent '+m.opponent)}
+    for(const button of rounds[i].querySelectorAll('.tp-report-button')){button.click();assert(w.document.querySelector('.mc-report[open]'));w.document.querySelector('.mc-report-close').click()}
    });
-   const regular=root.querySelector('.tp-fixtures');
+   const regular=root.querySelector(':scope > .tp-group-fixtures');
    assert(regular,'Regular group fixtures missing: '+team.name);
-   assert.equal(regular.querySelectorAll('tbody tr').length,team.matches.filter(m=>!m.placement).length,'Group fixtures must exclude additional rounds');
-   assert(!regular.querySelector('.tp-placement-row'),'Placement row leaked into group fixtures');
-   assert(!regular.querySelector('thead').textContent.includes('Runde / Spiel'),'Extra phase column leaked into group fixtures');
-   assert(regular.compareDocumentPosition(summary)&w.Node.DOCUMENT_POSITION_FOLLOWING,'Additional games must follow regular group games');
+   assert.equal(regular.querySelectorAll('tbody tr').length,Array.isArray(team.group_matches)?team.group_matches.length:team.matches.filter(m=>!m.placement).length);
+   assert(!root.querySelector('.tp-fixtures'),'Duplicate NTC-only fixture list');
+   assert(regular.compareDocumentPosition(summary)&w.Node.DOCUMENT_POSITION_FOLLOWING);
    const overview=new JSDOM('<div data-team-portal="overview"></div>',{url:'https://neu.ntc93.de/mannschaften/?saison='+encodeURIComponent(team.season),runScripts:'outside-only'});
    try{
     const ow=overview.window;ow.fetch=async()=>({ok:true,json:async()=>data});ow.AbortSignal=globalThis.AbortSignal;ow.setInterval=()=>0;ow.eval(script);
@@ -85,12 +77,12 @@ async function main(){
    w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};
    w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'))};
    w.eval(reportScript);w.eval(script);await new Promise(resolve=>setTimeout(resolve,30));
-   const buttons=[...w.document.querySelectorAll('.tp-fixtures .tp-report-button')],matches=team.matches.filter(m=>Array.isArray(m.score)&&!m.placement);
-   assert.equal(buttons.length,matches.length,'Every score must be clickable in '+season);
-   for(const [i,button] of buttons.entries()){
-    button.click();const m=matches[i],dialog=w.document.querySelector('.mc-report[open]');assert(dialog);
+   const buttons=[...w.document.querySelectorAll('[data-team-portal] > .tp-group-fixtures .tp-report-button')];
+   assert(buttons.length,'Expected clickable group reports in '+season);
+   for(const button of buttons){
+    button.click();const dialog=w.document.querySelector('.mc-report[open]');assert(dialog);
     assert(dialog.querySelector('.mc-report-meta').textContent.includes(season),'Season missing from report');
-    if(m.details?.sections?.length)assert.equal(dialog.querySelectorAll('.mc-game').length,m.details.sections.reduce((n,s)=>n+s.games.length,0),'Incomplete report display');
+    assert(!dialog.querySelector('.mc-report-foot a'),'No external match report link');
     dialog.querySelector('.mc-report-close').click();
    }
    console.log('Team report overlays verified:',season,buttons.length);

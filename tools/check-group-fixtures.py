@@ -15,3 +15,9 @@ assert by_home['Club C']['own_away'] and by_home['Club C']['score'] is None and 
 assert by_home['Club D']['score'] is None
 assert all('home_id' not in r and 'away_id' not in r for r in rows)
 print('Complete group schedule: foreign fixtures, home-away scores, deduplication and interim results verified')
+
+from teams import flip_report
+report={'sections':[{'kind':'Einzel','games':[{'ntc':'Gast','opponent':'Heim','point':[0,1],'sets':['4:6','3:6']}]}]}
+flipped=flip_report(report)
+assert flipped['sections'][0]['games'][0]=={'ntc':'Heim','opponent':'Gast','point':[1,0],'sets':['6:4','6:3']}
+assert flip_report(flipped)==report

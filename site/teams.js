@@ -49,28 +49,27 @@
   button.addEventListener('click',()=>window.ntcShowMatchReport({...m,team:t.name,league:[t.season,league].filter(Boolean).join(' · ')},button));
   return button
  }
- function fixtures(t,extra=false){
-  const section=el('section','tp-section');section.append(el('h2','',extra||t.placement?'Platzierungsspiele / weitere Runde':'NTC-Spielplan & Ergebnisse'));
-  if(extra||t.placement){
-   section.classList.add('tp-placement-section');
-   section.append(el('p','tp-muted',t.group+(t.table.length?'':' · keine eigene Gruppentabelle')));
-   if(t.status==='cached')section.append(el('p','tp-muted','Letzter erfolgreicher Datenabruf; Aktualisierung vorübergehend nicht verfügbar.'));
-  }
-  if(extra&&t.table.length)section.append(table(t));
-  const allMatches=(t.matches||[]).filter(m=>extra||t.placement||!m.placement);
-  if(!allMatches.length){section.append(el('p','tp-empty',t.status==='unavailable'?'Begegnungen vorübergehend nicht abrufbar.':'Noch keine Begegnungen verfügbar.'),link('Spielplan bei nuLiga ↗',t.group_url));return section}
-  const scroll=el('div','tp-scroll');scroll.tabIndex=0;const tab=el('table','tp-table tp-fixtures'),h=el('thead'),hr=el('tr');
-  for(const x of [...(extra||t.placement?['Runde / Spiel']:[]),'Datum','Uhrzeit','Spielort','Gegner','Ergebnis']){const th=el('th','',x);th.scope='col';hr.append(th)}h.append(hr);tab.append(h);
-  const tbody=el('tbody');
-  for(const m of allMatches){const tr=el('tr',(!m.score&&m.date>=today()?'tp-upcoming ':'')+(m.placement?'tp-placement-row':''));if(extra||t.placement)tr.append(el('td','',m.phase||m.round_label||'Platzierungsspiel'));tr.append(el('td','',fmt(m.date)),el('td','',m.time||'–'),el('td','',m.home?'Heim':'Auswärts'),el('td','',(m.home?'gg. ':'bei ')+m.opponent));const td=el('td');if(Array.isArray(m.score)){const style=m.score[0]>m.score[1]?'win':m.score[0]<m.score[1]?'loss':'draw';const badge=el('span','tp-score '+style,m.score.join(':'));td.append(reportButton(t,m,badge))}else td.append(el('span','tp-muted','–'));tr.append(td);tbody.append(tr)}
-  tab.append(tbody);scroll.append(tab);section.append(scroll);return section
+ // Fallback for older cached groups: display known NTC fixtures once, not as a second list.
+ function groupRows(t){
+  if(Array.isArray(t.group_matches))return t.group_matches;
+  const name=t.table?.find(x=>x.own)?.name||t.name||'NTC 93';
+  return (t.matches||[]).filter(m=>t.placement||!m.placement).map(m=>{
+   const reverse=v=>Array.isArray(v)?[...v].reverse():v;
+   const details=m.home?m.details:m.details?{...m.details,sections:(m.details.sections||[]).map(s=>({...s,games:s.games.map(g=>({...g,ntc:g.opponent,opponent:g.ntc,point:reverse(g.point),sets:(g.sets||[]).map(v=>String(v).split(':').reverse().join(':'))}))}))}:undefined;
+   return {...m,home:m.home?name:m.opponent,away:m.home?m.opponent:name,own_home:!!m.home,own_away:!m.home,score:m.home?m.score:reverse(m.score),interim_score:m.home?m.interim_score:reverse(m.interim_score),details};
+  });
+ }
+ function groupReport(t,m,badge){
+  const button=el('button','tp-report-button');button.type='button';button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-label','Spielbericht: '+m.home+' gegen '+m.away);button.append(badge);
+  button.addEventListener('click',()=>{
+   // Group data is always stored in original home/guest orientation.
+   window.ntcShowMatchReport({...m,home:true,team:m.home,opponent:m.away,league:[t.season,t.group].filter(Boolean).join(' · '),groupReport:true,groupOwnSide:m.own_home?'home':m.own_away?'away':null,hideOriginalReport:true},button);
+  });return button
  }
  function groupFixtures(t){
   const section=el('section','tp-section tp-group-fixtures');section.append(el('h2','','Alle Paarungen der Gruppe'),el('p','tp-muted',t.group));
-  const rows=t.group_matches;
-  if(!Array.isArray(rows)){
-   section.append(el('p','tp-empty','Vollständiger Gruppenspielplan momentan nicht verfügbar.'),link('Alle Paarungen bei nuLiga ↗',t.group_url));return section;
-  }
+  const rows=groupRows(t);
+  if(!Array.isArray(t.group_matches))section.append(el('p','tp-muted','Vollständiger Gruppenspielplan derzeit nicht verfügbar; angezeigt werden die bekannten NTC-Begegnungen.'));
   if(!rows.length){section.append(el('p','tp-empty','Noch keine Gruppenpaarungen veröffentlicht.'),link('Spielplan bei nuLiga ↗',t.group_url));return section}
   const scroll=el('div','tp-scroll');scroll.tabIndex=0;scroll.setAttribute('aria-label','Gruppenspielplan, horizontal scrollbar');
   const tab=el('table','tp-table tp-group-schedule'),head=el('thead'),hr=el('tr');
@@ -87,11 +86,10 @@
    if(final){
     const color=m.own_home||m.own_away?(m.score[0]===m.score[1]?'draw':(m.own_home?m.score[0]>m.score[1]:m.score[1]>m.score[0])?'win':'loss'):'draw';
     const badge=el('span','tp-score '+color,m.score.join(':'));
-    let report=null;try{const u=new URL(m.report);if(u.protocol==='https:'&&u.hostname==='tvbb.liga.nu'&&!u.username&&!u.password)report=u.href}catch{}
-    if(report){const a=link('',report,'tp-group-report');a.setAttribute('aria-label','Original-Spielbericht: '+m.home+' gegen '+m.away);a.append(badge);result.append(a)}else result.append(badge);
+    result.append(groupReport(t,m,badge));
    }else{
     if(state)result.append(el('small','tp-group-history',state));
-    if(interim)result.append(el('span','tp-score draw',m.interim_score.join(':')),el('small','tp-group-history','Zwischenstand'));
+    if(interim)result.append(groupReport(t,m,el('span','tp-score draw',m.interim_score.join(':'))),el('small','tp-group-history','Zwischenstand'));
     else if(!state)result.append(el('span','tp-muted','Offen'));
    }
    tr.append(result);tbody.append(tr);
@@ -105,20 +103,9 @@
   section.append(el('h2','','Weitere Spiele'));
   for(const r of rounds){
    const group=el('div','tp-placement-group');group.append(el('h3','tp-placement-group-title',r.group));
-   const matches=Array.isArray(r.matches)?r.matches:[];
-   for(const m of matches){
-    const row=el('div','tp-placement-match'),info=el('div','tp-placement-info');
-    info.append(el('span','tp-placement-meta',[fmt(m.date),m.time?m.time+' Uhr':'',m.home?'Heim':'Auswärts',m.round_label&&m.round_label!=='Platzierungsspiel'?m.round_label:''].filter(Boolean).join(' · ')));
-    info.append(el('strong','',(m.home?'gg. ':'bei ')+m.opponent));row.append(info);
-    if(Array.isArray(m.score)){
-     const color=m.score[0]>m.score[1]?'win':m.score[0]<m.score[1]?'loss':'draw';
-     const score=el('span','tp-score '+color,m.score.join(':'));
-     row.append(reportButton(t,m,score,r.group));
-    }else row.append(el('span','tp-muted','Ergebnis offen'));
-    group.append(row);
-   }
-   if(!matches.length)group.append(el('p','tp-muted','Begegnungen vorübergehend nicht abrufbar.'),link('Original bei nuLiga ↗',r.group_url));
-   if(Array.isArray(r.table)&&r.table.length)group.append(table(r),groupFixtures(r));
+   if(Array.isArray(r.table)&&r.table.length)group.append(table(r));
+   group.append(groupFixtures({...r,name:t.name,season:t.season}));
+
    section.append(group);
   }
   return section
@@ -133,7 +120,7 @@
    document.title=t.name+' · '+t.season+' | NTC 93';
    const header=el('div','tp-detail-header');header.append(link('← Alle Mannschaften','/mannschaften/?saison='+encodeURIComponent(t.season),'tp-back'),el('div','tp-kicker',t.season+' · '+t.category),el('h1','',t.name),el('p','tp-muted',t.group));
    const metrics=el('div','tp-metrics');metrics.append(metric('Tabellenplatz',t.rank??'–'),metric('Tabellenpunkte',t.points||'–'),metric('Begegnungen',t.table.find(r=>r.own)?.played||'–'));
-   const mark=promotion(t.promotion_status),down=relegation(t.relegation_status);if(mark)header.append(mark);if(down)header.append(down);header.append(metrics);fragment.append(header,table(t),groupFixtures(t),fixtures(t),additional(t),sourceLine(t));root.replaceChildren(fragment);return
+   const mark=promotion(t.promotion_status),down=relegation(t.relegation_status);if(mark)header.append(mark);if(down)header.append(down);header.append(metrics);fragment.append(header,table(t),groupFixtures(t),additional(t),sourceLine(t));root.replaceChildren(fragment);return
   }
   if(!data.seasons.includes(season))season=data.seasons[0]||'';
   const pool=all.filter(t=>t.season===season);
