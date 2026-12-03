@@ -119,8 +119,8 @@
   return {update};
  }
 
- // Independent promotion in the hero. Use Berlin civil dates rather than UTC day boundaries.
- const heroEvent=$('[data-hero-event]');
+ // Dynamic event slide. Use Berlin civil dates rather than UTC day boundaries.
+ const heroEvent=$('.hero .slides');
  const berlinDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'});
  const berlinTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  const dayLabel=new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
@@ -128,7 +128,8 @@
  const civil=s=>new Date(s+'T12:00:00Z');
  const validDay=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(civil(s).getTime())&&civil(s).toISOString().slice(0,10)===s;
  const validTime=s=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(s||''));
- let heroRows=[],heroRefreshBusy=false;
+ let heroRows=[],heroRefreshBusy=false,lastHeroEvent='';
+ function publishHeroEvent(value){const key=JSON.stringify(value);if(key===lastHeroEvent)return;lastHeroEvent=key;window.ntcHeroEvent=value;document.dispatchEvent(new CustomEvent('ntc-hero-event',{detail:value}));}
  function renderHeroEvent(){
   if(!heroEvent)return;
   const now=new Date(),today=berlinDay.format(now),time=berlinTime.format(now),limit=civil(today);
@@ -138,16 +139,12 @@
    return {...x,start:d.date,end:validDay(d.end_date)&&d.end_date>=d.date?d.end_date:d.date,startTime:range?.[1]||'',endTime:validTime(d.end_time)?d.end_time:range?.[2]||''};
   }).filter(x=>x.start<=last&&x.end>=today&&!(x.end===today&&x.endTime&&time>=x.endTime)).sort((a,b)=>a.start.localeCompare(b.start)||a.startTime.localeCompare(b.startTime)||a.title.localeCompare(b.title,'de'));
   const next=candidates[0];
-  heroEvent.hidden=!next;heroEvent.closest('.hero')?.classList.toggle('has-next-event',!!next);
-  if(!next){heroEvent.removeAttribute('href');return;}
+  if(!next){publishHeroEvent(null);return;}
   const tentative=/voraussichtlich|vorläufig/i.test(String(next.data.status||''));
   const label=next.start<today?'Laufender Termin':next.start===today?'Heute':'Nächster Termin';
   const dateText=next.start===next.end?dayLabel.format(civil(next.start)):shortDate.format(civil(next.start))+' – '+shortDate.format(civil(next.end));
   const when=next.startTime?next.startTime+(next.endTime&&next.start===next.end?'–'+next.endTime:'')+' Uhr':'';
-  $('[data-hero-event-kicker]',heroEvent).textContent=label+(tentative?' · Voraussichtlich':'');
-  $('[data-hero-event-title]',heroEvent).textContent=next.title;
-  $('[data-hero-event-meta]',heroEvent).textContent=[dateText,when].filter(Boolean).join(' · ');
-  heroEvent.href=eventLink(next);heroEvent.setAttribute('aria-label',label+': '+next.title+', '+dateText+(when?', '+when:'')+(tentative?', voraussichtlich':'')+'. Details ansehen');
+  publishHeroEvent({slug:next.slug,title:next.title,kicker:label+(tentative?' · Voraussichtlich':''),body:[dateText,when,next.data.venue].filter(Boolean).join(' · '),dateLabel:dateText,link:eventLink(next),image:typeof next.data.image==='string'?next.data.image:''});
  }
  function setHeroEvents(rows){if(heroEvent){heroRows=rows;renderHeroEvent()}}
  async function refreshHeroEvent(){
