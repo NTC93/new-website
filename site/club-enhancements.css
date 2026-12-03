@@ -250,3 +250,27 @@ main:has(> .hero)>.quick>.quick-inner a{min-width:0;padding:12px clamp(8px,1.3vw
 
 /* Match the narrower laptop navigation in expanded and fixed compact states. */
 @media(min-width:1101px) and (max-width:1450px){:root{--ntc-nav-expanded:88px;--ntc-nav-compact:64px}html.ntc-fixed-nav body>header.ntc-nav-compact .brand img{width:42px;height:42px}html.ntc-fixed-nav body>header.ntc-nav-compact .brand strong{font-size:22px}html.ntc-fixed-nav body>header.ntc-nav-compact .brand small{font-size:9px}}
+
+
+/* Upcoming event: independent of the rotating hero slides, never in the sticky nav. */
+.hero .hero-next-event[hidden]{display:none!important}
+.hero .hero-next-event{position:absolute;z-index:3;top:24px;right:max(var(--ntc-home-gutter),calc((100% - 1320px)/2));width:min(350px,34%);box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:14px 16px;background:#fff;color:#073e40;border-radius:6px;border-left:4px solid #e7c927;box-shadow:0 6px 24px #082d2540;text-decoration:none}
+.hero .hero-next-event:hover,.hero .hero-next-event:focus-visible{background:#fff9dd;color:#073e40}
+.hero-event-icon{width:26px;height:26px;flex:none;color:#087172}
+.hero-event-copy{display:grid;min-width:0;gap:4px;flex:1}
+.hero-event-kicker{font-size:10px;font-weight:800;letter-spacing:.085em;text-transform:uppercase;color:#527060}
+.hero-event-copy strong{font-size:17px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.hero-event-meta{font-size:12px;line-height:1.35;color:#355647}
+.hero-event-arrow{font-size:20px;line-height:1;color:#087172;flex:none}
+@media(min-width:1001px){.hero.has-next-event .hero-copy{max-width:min(650px,60%)}}
+@media(max-width:1000px){
+ .hero .hero-next-event{top:16px;left:var(--ntc-home-gutter);right:var(--ntc-home-gutter);width:auto;max-width:none;padding:11px 13px}
+ .hero.has-next-event{min-height:570px}
+ .hero.has-next-event .hero-inner{padding-top:120px;padding-bottom:78px}
+}
+@media(max-width:650px){
+ .hero.has-next-event{min-height:570px}
+ .hero .hero-next-event{gap:9px;padding:10px 12px}
+ .hero-event-copy strong{font-size:15px}.hero-event-meta{font-size:11px}.hero-event-icon{width:22px;height:22px}
+ .hero.has-next-event .hero-inner{padding-top:135px;padding-bottom:90px}
+}

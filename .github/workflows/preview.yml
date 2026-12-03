@@ -248,6 +248,7 @@ jobs:
             NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-fixed-nav.cjs
             NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-event-dates.cjs
             NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-event-calendar.cjs
+            NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-hero-event.cjs
             NODE_PATH="$RUNNER_TEMP/ntc-team-test/node_modules" node tools/check-match-stats.cjs
           else
             echo "::warning::No fresh team data available for placement display test."

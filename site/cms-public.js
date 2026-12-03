@@ -119,6 +119,47 @@
   return {update};
  }
 
+ // Independent promotion in the hero. Use Berlin civil dates rather than UTC day boundaries.
+ const heroEvent=$('[data-hero-event]');
+ const berlinDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'});
+ const berlinTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ const dayLabel=new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+ const shortDate=new Intl.DateTimeFormat('de-DE',{day:'numeric',month:'short',timeZone:'UTC'});
+ const civil=s=>new Date(s+'T12:00:00Z');
+ const validDay=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(civil(s).getTime())&&civil(s).toISOString().slice(0,10)===s;
+ const validTime=s=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(s||''));
+ let heroRows=[],heroRefreshBusy=false;
+ function renderHeroEvent(){
+  if(!heroEvent)return;
+  const now=new Date(),today=berlinDay.format(now),time=berlinTime.format(now),limit=civil(today);
+  limit.setUTCDate(limit.getUTCDate()+7);const last=limit.toISOString().slice(0,10);
+  const candidates=heroRows.filter(x=>x&&x.data&&validDay(x.data.date)&&typeof x.title==='string'&&x.title.trim()&&typeof x.slug==='string'&&/^[a-z0-9][a-z0-9-]{0,179}$/.test(x.slug)&&!/absag|abgesagt|entfällt|entfaellt|cancel/i.test(String(x.data.status||''))).map(x=>{
+   const d=x.data,range=String(d.time||'').trim().match(/^((?:[01]\d|2[0-3]):[0-5]\d)(?:\s*[–—-]\s*((?:[01]\d|2[0-3]):[0-5]\d))?/u);
+   return {...x,start:d.date,end:validDay(d.end_date)&&d.end_date>=d.date?d.end_date:d.date,startTime:range?.[1]||'',endTime:validTime(d.end_time)?d.end_time:range?.[2]||''};
+  }).filter(x=>x.start<=last&&x.end>=today&&!(x.end===today&&x.endTime&&time>=x.endTime)).sort((a,b)=>a.start.localeCompare(b.start)||a.startTime.localeCompare(b.startTime)||a.title.localeCompare(b.title,'de'));
+  const next=candidates[0];
+  heroEvent.hidden=!next;heroEvent.closest('.hero')?.classList.toggle('has-next-event',!!next);
+  if(!next){heroEvent.removeAttribute('href');return;}
+  const tentative=/voraussichtlich|vorläufig/i.test(String(next.data.status||''));
+  const label=next.start<today?'Laufender Termin':next.start===today?'Heute':'Nächster Termin';
+  const dateText=next.start===next.end?dayLabel.format(civil(next.start)):shortDate.format(civil(next.start))+' – '+shortDate.format(civil(next.end));
+  const when=next.startTime?next.startTime+(next.endTime&&next.start===next.end?'–'+next.endTime:'')+' Uhr':'';
+  $('[data-hero-event-kicker]',heroEvent).textContent=label+(tentative?' · Voraussichtlich':'');
+  $('[data-hero-event-title]',heroEvent).textContent=next.title;
+  $('[data-hero-event-meta]',heroEvent).textContent=[dateText,when].filter(Boolean).join(' · ');
+  heroEvent.href=eventLink(next);heroEvent.setAttribute('aria-label',label+': '+next.title+', '+dateText+(when?', '+when:'')+(tentative?', voraussichtlich':'')+'. Details ansehen');
+ }
+ function setHeroEvents(rows){if(heroEvent){heroRows=rows;renderHeroEvent()}}
+ async function refreshHeroEvent(){
+  if(!heroEvent||heroRefreshBusy)return;heroRefreshBusy=true;
+  try{const r=await fetch('/admin/?public=events',{credentials:'omit',cache:'no-cache'});if(!r.ok)throw Error('events unavailable');const p=await r.json();if(!Array.isArray(p.items))throw Error('invalid events');setHeroEvents(p.items)}
+  catch{setHeroEvents([])}finally{heroRefreshBusy=false}
+ }
+ if(heroEvent){
+  setInterval(renderHeroEvent,60000);
+  setInterval(refreshHeroEvent,300000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderHeroEvent();refreshHeroEvent()}});
+ }
  async function events(){
   const target=$('[data-club-events]');if(!target)return;
   const compact=target.dataset.clubEvents==='compact';
@@ -130,6 +171,7 @@
    const response=await fetch('/admin/?public=events',{credentials:'omit',cache:'no-cache'});
    if(!response.ok)throw Error('CMS unavailable');
    const payload=await response.json();if(!Array.isArray(payload.items))throw Error('Invalid event list');
+   setHeroEvents(payload.items);
    calendar?.update(payload.items);
    const upcoming=payload.items.filter(x=>x.data&&typeof x.data.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.data.date)&&(x.data.end_date||x.data.date)>=today).sort((a,b)=>a.data.date.localeCompare(b.data.date)||String(a.data.time||'').localeCompare(String(b.data.time||'')));
    target.replaceChildren();
@@ -156,7 +198,7 @@
     const linkEl=make('a','club-event-more','Details →');linkEl.href=eventLink(item);copy.append(linkEl);
     row.append(dt,copy);target.append(row)
    }
-  }catch{if(calendar){try{const r=await fetch('/event-fallback.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(Array.isArray(j.items))calendar.update(j.items)}}catch{}}}
+  }catch{setHeroEvents([]);if(calendar){try{const r=await fetch('/event-fallback.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(Array.isArray(j.items))calendar.update(j.items)}}catch{}}}
   if(!target.children.length)target.append(make('p','club-event-empty','Zurzeit sind keine weiteren Vereinstermine eingetragen.'));
  }
 
