@@ -262,3 +262,126 @@ main:has(> .hero)>.quick>.quick-inner a{min-width:0;padding:12px clamp(8px,1.3vw
 .hero.hero-event-active h1{font-size:clamp(38px,4.7vw,72px);overflow-wrap:anywhere}
 .hero.hero-event-active p{max-width:620px}
 @media(max-width:850px){.hero-event-slide .hero-event-art{opacity:.17;right:4%;width:43%}.hero-event-slide .hero-event-art span{display:none}.hero.hero-event-active .hero-copy{max-width:100%}.hero.hero-event-active h1{font-size:clamp(36px,6.1vw,54px)}}
+
+/* NTC design system v1 — see DESIGN-GUIDE.md. Public editorial and shared UI.
+   Preserve navigation geometry, match-row heights and all semantic status colors. */
+:root {
+  --ntc-font: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  --ntc-text: #19332f;
+  --ntc-muted: #526963;
+  --ntc-brand: #006668;
+  --ntc-deep: #073e40;
+  --ntc-accent: #f6dd3b;
+  --ntc-border: #dbe4dc;
+  --ntc-radius: 6px;
+  --ntc-space-1: 8px;
+  --ntc-space-2: 16px;
+  --ntc-space-3: 24px;
+  --ntc-space-4: 32px;
+  --ntc-space-5: 48px;
+  --ntc-heading-1: clamp(30px, 3.6vw, 48px);
+  --ntc-heading-2: clamp(24px, 2.5vw, 32px);
+  --ntc-heading-3: clamp(18px, 1.8vw, 22px);
+}
+body:has(>header>.nav) {
+  font-family: var(--ntc-font);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ntc-text);
+}
+body:has(>header>.nav) :is(h1,h2,h3,h4,h5,h6) {
+  font-family: var(--ntc-font);
+  text-wrap: pretty;
+}
+body:has(>header>.nav) :is(button,input,select,textarea) {font-family: var(--ntc-font)}
+body:has(>header>.nav) :is(.pagetitle,.news-heading h1,.article-heading h1,.detail-mast h1,.youth-heading .detail-mast h1) {
+  font-size: var(--ntc-heading-1);
+  font-weight: 750;
+  line-height: 1.14;
+  letter-spacing: -.035em;
+}
+body:has(>header>.nav) .hero h1 {
+  font-family: var(--ntc-font);
+  font-weight: 780;
+  letter-spacing: -.04em;
+  line-height: 1.08;
+}
+body:has(>header>.nav) .hero h1 span,
+body:has(>header>.nav) .intro h2 em {font-family: inherit}
+body:has(>header>.nav) .hero p {line-height: 1.55}
+body:has(>header>.nav) :is(.intro h2,.news h2,.sponsor-head h2,.content h2,.article-content h2,.youth-story h2,.court-status h2,.match-title h2) {
+  font-size: var(--ntc-heading-2);
+  font-weight: 730;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+body:has(>header>.nav) :is(.content h3,.article-content h3,.youth-link-card h3) {
+  font-size: var(--ntc-heading-3);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -.015em;
+}
+body:has(>header>.nav) :is(.content,.article-content,.article-reading,.intro p) {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+body:has(>header>.nav) :is(.content,.article-content) > :is(p,ul,ol) {
+  max-inline-size: 75ch;
+}
+body:has(>header>.nav) :is(.content,.article-content) > :is(h2,h3) {
+  margin-block-start: var(--ntc-space-4);
+  margin-block-end: 12px;
+}
+body:has(>header>.nav) :is(.content,.article-content) a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+body:has(>header>.nav) :is(.breadcrumbs,.content figcaption,.newsrow time,.archive-item time,.archive-item p,.youth-link-card p) {
+  font-size: 14px;
+  line-height: 1.5;
+}
+body:has(>header>.nav) :is(.breadcrumbs,.content figcaption,.newsrow time,.archive-item time) {color: var(--ntc-muted)}
+body:has(>header>.nav) :is(.eyebrow,.section-label,.news-kicker,.detail-kicker,.court-status-kicker) {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  line-height: 1.4;
+}
+body:has(>header>.nav) :is(.newsrow strong,.archive-item h2) {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+body:has(>header>.nav) :is(.booking,.hero-link,.court-group-book .court-book,.event-view-switch,.event-month-nav button,.sponsor-controls button) {
+  border-radius: var(--ntc-radius);
+}
+body:has(>header>.nav) :is(.booking,.hero-link,.court-group-book .court-book) {font-weight: 700}
+body:has(>header>.nav) :is(.nav-dropdown,.youth-story,.youth-link-card,.youth-contact,.arrival-map-card,.court-status-shell,.sponsor-logo,.match-stats) {
+  border-radius: var(--ntc-radius);
+}
+body:has(>header>.nav) :is(.nav-dropdown,.arrival-map-card) {box-shadow: 0 4px 14px #19332f14}
+body:has(>header>.nav) .youth-link-card:hover {transform: none}
+body:has(>header>.nav) .sponsor-logo img {object-fit: contain;filter: none}
+body:has(>header>.nav) .content :is(th,td) {font-variant-numeric: tabular-nums}
+body:has(>header>.nav) :is(.match-score,.match-interim,.match-stat-value,.club-event-date,.court-count) {font-variant-numeric: tabular-nums}
+body:has(>header>.nav) .event-calendar-cell.outside .event-calendar-date {color: #526963}
+body:has(>header>.nav) :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible {
+  outline: 2px solid #073e40;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #fff;
+}
+body:has(>header>.nav) :is(.hero-controls button,.menu) {min-height: 44px}
+body:has(>header>.nav) .hero-controls button {min-width: 44px}
+@media(min-width: 801px) {
+  body:has(>header>.nav) :is(.subpage,.news-page) {padding-block-start: var(--ntc-space-4);padding-block-end: 64px}
+  body:has(>header>.nav) .home-layout {gap: var(--ntc-space-5)}
+}
+@media(max-width: 680px) {
+  body:has(>header>.nav) :is(.content,.article-content,.article-reading,.intro p) {line-height: 1.65}
+  body:has(>header>.nav) .home-layout {gap: var(--ntc-space-3)}
+  body:has(>header>.nav) :is(.content,.article-content) > :is(h2,h3) {margin-block-start: var(--ntc-space-3)}
+  body:has(>header>.nav) .hero .caption {bottom: 70px}
+}
+@media(prefers-reduced-motion: reduce) {
+  body:has(>header>.nav) :is(.youth-link-card,.nav-trigger:after,.hero-controls button) {transition: none}
+}

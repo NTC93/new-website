@@ -1,0 +1,66 @@
+// Verify shared design CSS and responsive rendering on generated preview pages.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const crypto = require('node:crypto');
+const { chromium } = require('playwright');
+const root = path.resolve('site');
+const css = fs.readFileSync(path.join(root,'club-enhancements.css'),'utf8');
+const hash = crypto.createHash('sha256').update(css).digest('hex').slice(0,12);
+assert.match(css,/--ntc-font:/);
+assert.match(css,/--ntc-heading-1:/);
+assert.ok(!/@font-face\s*\{|@import\s+url/i.test(css),'No external font imports in shared design CSS');
+const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp'};
+const server=http.createServer((req,res)=>{
+  try {
+    let pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+    let file=path.resolve(root,'.'+pathname);
+    if(file!==root&&!file.startsWith(root+path.sep)) throw Error('invalid path');
+    if(fs.existsSync(file)&&fs.statSync(file).isDirectory()) file=path.join(file,'index.html');
+    if(!fs.existsSync(file)||!fs.statSync(file).isFile()||file.endsWith('.php')) {res.writeHead(404);res.end();return;}
+    res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});
+    fs.createReadStream(file).pipe(res);
+  } catch {res.writeHead(404);res.end();}
+});
+(async()=>{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  let browser;
+  try {
+    browser=await chromium.launch({headless:true});
+    const origin='http://127.0.0.1:'+server.address().port;
+    const routes=['/','/matchcenter/','/mannschaften/','/jugendteams/','/trainingskonzept/','/termine/','/news/','/beitraege/','/ntc-informationen/','/sponsoren/','/gastronomie/','/anfahrt/','/tennishalle/','/vorstand/'];
+    const widths=[390,768,1280,1440];
+    const overflows=[];
+    let checked=0;
+    for(const width of widths){
+      const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+      await ctx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+      for(const route of routes){
+        const file=path.join(root,route.slice(1),'index.html');
+        if(!fs.existsSync(file)){console.log('Route not generated:',route);continue;}
+        const page=await ctx.newPage();
+        const response=await page.goto(origin+route,{waitUntil:'domcontentloaded'});
+        assert.equal(response.status(),200,route);
+        await page.locator('link[href="/club-enhancements.css?v='+hash+'"]').waitFor({state:'attached'});
+        const s=await page.evaluate(()=>{
+          const style=getComputedStyle(document.body);
+          return {nav:!!document.querySelector('body>header>.nav'),font:style.fontFamily,size:style.fontSize,
+            width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
+            hasMain:!!document.querySelector('main')};
+        });
+        if(s.nav){assert.match(s.font,/Segoe UI/);assert.equal(s.size,'16px',route+' '+width);}
+        assert.ok(s.hasMain,route+' missing main');
+        if(s.scroll>s.width+2) overflows.push({route,width,scroll:s.scroll});
+        checked++;
+        await page.close();
+      }
+      await ctx.close();
+    }
+    assert.ok(checked>=widths.length*10,'Insufficient representative pages');
+    console.log('Responsive computed typography and cache hash verified:',checked,'page/viewport combinations.');
+    // Report pre-existing or new overflow transparently rather than masking it with overflow:hidden.
+    if(overflows.length) console.log('::warning::Horizontal overflow requires visual review: '+JSON.stringify(overflows));
+    else console.log('No document-level horizontal overflow on sampled routes.');
+  } finally {if(browser)await browser.close();server.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

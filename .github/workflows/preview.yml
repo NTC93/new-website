@@ -279,6 +279,14 @@ jobs:
           assert any('(min-width:1101px) and (hover:hover) and (pointer:fine)' in s.get_text() for s in home.select('script')), 'Hover and layout breakpoint mismatch'
           print('Shared scroll button assets and admin footer link verified on',count,'public pages')
           PY
+      - name: Verify responsive NTC design and versioned shared CSS
+        if: github.event_name != 'schedule'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/ntc-design-test" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/ntc-design-test/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/ntc-design-test/node_modules" node tools/check-design.cjs
       - name: Save downloaded media independently of deployment
         if: github.event_name != 'schedule'
         uses: actions/cache/save@v4
