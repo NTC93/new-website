@@ -38,8 +38,9 @@ jobs:
           done
           # Each file is imported independently; a failed importer never replaces good remote data.
           failed=0
-          python3 tools/matchcenter.py || { rm -f site/matches.json; failed=1; }
+          # Matchcenter merges fixtures from the freshly generated team snapshot.
           python3 tools/teams.py || { rm -f site/teams.json; failed=1; }
+          python3 tools/matchcenter.py || { rm -f site/matches.json; failed=1; }
           echo "IMPORT_FAILED=$failed" >> "$GITHUB_ENV"
           [[ -s site/matches.json || -s site/teams.json ]]
       - name: Verify isolated FTPS target and publish data only
