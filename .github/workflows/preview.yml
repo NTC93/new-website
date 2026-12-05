@@ -3,10 +3,6 @@ on:
   push:
     branches: [main]
     paths: ['site/**', 'tools/**', '.github/workflows/preview.yml']
-  schedule:
-    # Matchdays: half-hourly during European daytime/evening, lighter overnight.
-    - cron: '7,37 6-22 * * *'
-    - cron: '17 2 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
       FTP_SERVER: ${{ secrets.FTP_SERVER }}

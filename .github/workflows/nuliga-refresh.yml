@@ -1,0 +1,75 @@
+name: nuLiga – Ergebnisse und Tabellen
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/nuliga-refresh.yml']
+  schedule:
+    # Backup if external scheduler fails; UTC, every two hours.
+    - cron: '17 */2 * * *'
+permissions:
+  contents: read
+concurrency:
+  # Serialize with full deployments to prevent older data overwriting newer files.
+  group: ntc93-preview
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install public data import dependencies
+        run: python3 -m pip install --disable-pip-version-check beautifulsoup4 requests
+      - name: Refresh and test nuLiga data
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'rm -f site/teams-previous.json site/matches-previous.json' EXIT
+          python3 tools/check-match-reports.py
+          python3 tools/check-group-fixtures.py
+          python3 tools/check-result-timestamps.py
+          for kind in matches teams; do
+            curl -fsS --connect-timeout 8 --max-time 40 "https://neu.ntc93.de/$kind.json?previous=$GITHUB_RUN_ID" -o "site/$kind-previous.json" || rm -f "site/$kind-previous.json"
+          done
+          # Each file is imported independently; a failed importer never replaces good remote data.
+          failed=0
+          python3 tools/matchcenter.py || { rm -f site/matches.json; failed=1; }
+          python3 tools/teams.py || { rm -f site/teams.json; failed=1; }
+          echo "IMPORT_FAILED=$failed" >> "$GITHUB_ENV"
+          [[ -s site/matches.json || -s site/teams.json ]]
+      - name: Verify isolated FTPS target and publish data only
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "$FTP_SERVER" && -n "$FTP_USERNAME" && -n "$FTP_PASSWORD" ]]
+          [[ "$FTP_SERVER" =~ ^[a-zA-Z0-9.-]+(:[0-9]+)?$ ]]
+          upload() {
+            curl --fail --silent --show-error --ssl-reqd --ftp-create-dirs \
+              --connect-timeout 20 --max-time 120 --user "$FTP_USERNAME:$FTP_PASSWORD" \
+              --upload-file "$1" "ftp://$FTP_SERVER/$2"
+          }
+          probe="ntc93-preview-check-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.txt"
+          printf '%s' "$(openssl rand -hex 32)" > "$RUNNER_TEMP/probe.txt"
+          upload "$RUNNER_TEMP/probe.txt" "$probe"
+          curl -fsS --connect-timeout 15 --max-time 30 "https://neu.ntc93.de/$probe" -o "$RUNNER_TEMP/received.txt"
+          cmp -s "$RUNNER_TEMP/probe.txt" "$RUNNER_TEMP/received.txt" || { echo 'Preview target not verified. No data uploaded.'; exit 1; }
+          failed="$IMPORT_FAILED"
+          for kind in matches teams; do
+            if [[ ! -s "site/$kind.json" ]]; then
+              echo "::error::$kind import unavailable. Previous server data retained."
+              failed=1
+              continue
+            fi
+            if upload "site/$kind.json" "$kind.json" && curl -fsS --max-time 40 "https://neu.ntc93.de/$kind.json?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -o "$RUNNER_TEMP/$kind-verified.json" && cmp -s "site/$kind.json" "$RUNNER_TEMP/$kind-verified.json"; then
+              echo "$kind refreshed and verified."
+            else
+              echo "::error::$kind upload verification failed."
+              failed=1
+            fi
+          done
+          exit "$failed"
