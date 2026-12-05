@@ -49,9 +49,12 @@ def club_rows(soup):
     for table in soup.find_all('table'):
         for tr in table.find_all('tr'):
             cs=cells(tr)
-            if len(cs)<3:continue
-            a=next((x for x in cs[0].select('a[href]') if param(href(x),'team')),None)
-            g=next((x for c in cs[1:] for x in c.select('a[href]') if param(href(x),'group') and 'groupPage' in urlsplit(href(x)).path),None)
+            links=[link for cell in cs for link in cell.select('a[href]') if link.find_parent('tr') is tr]
+            team_links={href(x):x for x in links if param(href(x),'team') and text(x)}
+            group_links={group_link(href(x)):x for x in links if param(href(x),'group') and urlsplit(href(x)).path.endswith('/groupPage')}
+            if len(team_links)!=1 or len(group_links)!=1:continue
+            a=next(iter(team_links.values()))
+            g=next(iter(group_links.values()))
             if not a or not g:continue
             team_url,group_url=href(a),group_link(href(g))
             season=param(group_url,'championship') or param(team_url,'championship')
@@ -251,10 +254,41 @@ def merge_rounds(teams):
         parent['rounds'][-1].update(team_id=extra['team_id'],championship=extra['championship'],data_updated=extra.get('data_updated',''))
         print('Placement round assigned:',extra['name'],extra['group'],'->',parent['group'],flush=True)
     return main
+def discover_teams(previous):
+    for attempt in range(3):
+        try:
+            return club_rows(fetch(CLUB))
+        except (requests.RequestException, ValueError) as error:
+            print('::warning::Club team index unavailable:', str(error)[:150], flush=True)
+            if attempt < 2:
+                clock.sleep(2 ** attempt)
+    # Reuse only known group identities. Standings and fixtures are fetched again.
+    teams = []
+    for parent in previous.get('teams', []):
+        for group in [parent, *parent.get('rounds', [])]:
+            url = group.get('group_url', '')
+            parts = urlsplit(url)
+            championship = param(url, 'championship')
+            tid = str(group.get('team_id') or parent['team_id'])
+            if (parts.scheme != 'https' or parts.netloc != HOST or
+                    not parts.path.endswith('/groupPage') or not param(url, 'group').isdigit() or
+                    championship != parent['championship'] or not tid.isdigit()):
+                raise ValueError('Invalid saved group identity')
+            identity = hashlib.sha256((championship+'|'+tid).encode()).hexdigest()[:16]
+            team = {key: parent[key] for key in ('name','category','season','championship','source')}
+            team.update(id=identity, team_id=tid, group=group['group'], group_url=group_link(url),
+                        placement=group.get('placement',False), rank=None, points='', table=[],
+                        matches=[], group_matches=None, rounds=[], status='pending')
+            teams.append(team)
+    if not teams:
+        raise ValueError('No valid club index or previous group list')
+    print('Refreshing known nuLiga groups from previous index:', len(teams), flush=True)
+    return teams
+
 def main():
-    teams=club_rows(fetch(CLUB))
-    urls=sorted({t['group_url']:t['placement'] for t in teams}.items())
     previous=previous_data()
+    teams=discover_teams(previous)
+    urls=sorted({t['group_url']:t['placement'] for t in teams}.items())
     old={}
     for t in previous.get('teams',[]):
         if not isinstance(t,dict):continue
@@ -275,7 +309,7 @@ def main():
                     if k in saved:team[k]=saved[k]
                 team['status']='cached'
                 team['data_updated']=saved.get('data_updated') or previous.get('updated','')
-                if team['table']:ok+=1
+                # Cached groups retain their timestamp and do not count as a fresh import.
                 print('::warning::Group refresh failed, last valid data retained:',team['name'],team['group'],err)
             else:
                 team['status']='unavailable'
