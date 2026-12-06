@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{
     browser=await chromium.launch({headless:true});
     const origin='http://127.0.0.1:'+server.address().port;
     const routes=['/','/matchcenter/','/mannschaften/','/jugendteams/','/trainingskonzept/','/termine/','/news/','/beitraege/','/ntc-informationen/','/sponsoren/','/gastronomie/','/anfahrt/','/tennishalle/','/vorstand/'];
-    const widths=[390,768,1280,1440];
+    const widths=[320,390,768,1280,1440];
     const overflows=[];
     let checked=0;
     for(const width of widths){
@@ -49,6 +49,10 @@ const server=http.createServer((req,res)=>{
             width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
             hasMain:!!document.querySelector('main')};
         });
+        if(route==='/'){
+          const layout=await page.evaluate(()=>{const card=document.querySelector('[data-matchcenter="home"] .match-shell'),link=card.querySelector('.match-link'),a=card.getBoundingClientRect(),b=link.getBoundingClientRect();return {inside:b.left>=a.left-1&&b.right<=a.right+1&&b.top>=a.top&&b.bottom<=a.bottom,buttons:document.querySelectorAll('.hero-controls button').length}});
+          assert.ok(layout.inside,'Matchcenter link outside card at '+width);assert.equal(layout.buttons,3,'Duplicate hero animation controls');
+        }
         if(s.nav){assert.match(s.font,/Segoe UI/);assert.equal(s.size,'16px',route+' '+width);}
         assert.ok(s.hasMain,route+' missing main');
         if(s.scroll>s.width+2) overflows.push({route,width,scroll:s.scroll});

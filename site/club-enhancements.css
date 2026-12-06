@@ -125,8 +125,8 @@ footer .footlinks a:hover,footer .footlinks a:focus-visible{color:#ffe87a}
 @media(min-width:601px){.ntc-mw-credit-row{padding-right:max(88px,calc(5vw + 54px))}}
 @media(max-width:600px){.ntc-mw-credit-row{padding-right:72px}.ntc-mw-credit{font-size:10px;gap:10px}.ntc-mw-credit img{width:76px;height:auto}}
 
-/* Video playback is independent of the slideshow pause control. */
-.hero-controls .hero-video-play{background:#ffffff18;color:#fff}.hero-controls button[hidden]{display:none!important}.hero-controls .hero-video-play:hover{background:#ffffff36}
+/* One animation control for both the slideshow and its video. */
+.hero-controls button[hidden]{display:none!important}
 
 /* Independent weather tile between outdoor and indoor groups. */
 .court-status-shell .ntc-weather{align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;min-width:0;min-height:132px;padding:10px 8px;border:1px solid #d5e4d9;border-radius:8px;background:linear-gradient(150deg,#fff,#edf5f1);color:#183e30}

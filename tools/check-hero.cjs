@@ -13,12 +13,13 @@ async function test(reduced,blocked){
  w.eval(script);
  await Promise.resolve();await Promise.resolve();
  assert(video.classList.contains('active'),'Drone is first even with reduced motion');
- const play=w.document.querySelector('.hero-video-play');assert(!play.hidden);
+ const play=w.document.querySelector('#pause');assert(!play.hidden);assert.equal(w.document.querySelectorAll('.hero-controls button').length,3);
  if(reduced){assert.equal(plays,0);play.click();assert.equal(plays,1)}
  else if(blocked){assert.equal(plays,1);play.click();assert.equal(plays,2)}
  else{assert.equal(plays,1);assert.equal(pauses,0);assert(playing)}
  assert(video.muted&&video.playsInline&&video.getAttribute('src')==='/media/drone.mp4');
- w.document.querySelector('#next').click();assert(play.hidden);assert(!playing);
+ assert.equal(play.textContent,'Ⅱ');play.click();assert(!playing);assert.equal(play.textContent,'▶');play.click();assert(playing);
+ w.document.querySelector('#next').click();assert(!play.hidden);assert(!playing);
  dom.window.close();
 }
 (async()=>{await test(false,false);await test(true,false);await test(false,true);console.log('Drone header playback verified: automatic, reduced-motion manual start, autoplay refusal recovery and slide switch')})().catch(e=>{console.error(e);process.exitCode=1});

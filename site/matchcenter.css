@@ -158,3 +158,11 @@
 .match-stats-bar .stat-win{background:#21834d}.match-stats-bar .stat-draw{background:#c9ab58}.match-stats-bar .stat-loss{background:#c65a52}.match-stats-bar .stat-open{background:#a9b9b1}
 .match-stats-note{line-height:1.4}
 @media(max-width:600px){.match-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:9px}.match-stat:nth-child(4){border-left:0}.match-stats-heading span{font-size:10px}.match-stats-note{font-size:10px}}
+
+/* Keep the homepage matchcenter heading and its link inside the card. */
+.matchcenter[data-matchcenter="home"] .match-top{flex-wrap:wrap;min-width:0}
+.matchcenter[data-matchcenter="home"] .match-title{min-width:0;max-width:100%}
+.matchcenter[data-matchcenter="home"] .match-title svg{flex-shrink:0}
+.matchcenter[data-matchcenter="home"] .match-title>div{min-width:0;overflow-wrap:anywhere}
+.matchcenter[data-matchcenter="home"] .match-link{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:720px){.matchcenter[data-matchcenter="home"] .match-top{flex-direction:column;align-items:flex-start;gap:8px}.matchcenter[data-matchcenter="home"] .match-link{align-self:flex-end;text-align:right}}

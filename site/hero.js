@@ -6,32 +6,23 @@
  const defaults=[...hero.querySelectorAll('.slide')].map((element,i)=>({slug:element.dataset.cmsSlug||'slider-'+(i+1),element,title:element.dataset.title||'',body:element.dataset.body||'',button:element.dataset.button||'Weitere Informationen',link:element.dataset.link||'/',caption:element.dataset.caption||element.getAttribute('alt')||'',position:i}));
  const eyebrow=root.querySelector('.hero-inner .eyebrow'),defaultEyebrow=eyebrow?.textContent||'Neuenhagener TC 93 e.V.';
  let regular=[...defaults],eventSlide=null,eventKey='',slides=[...defaults],index=0,paused=motion.matches||saveData,timer,playing=null,attempt=0,manualVideo=null;
- const playButton=document.createElement('button');playButton.type='button';playButton.className='hero-video-play';playButton.textContent='▶';playButton.title='Drohnenvideo abspielen';playButton.setAttribute('aria-label','Video abspielen');playButton.hidden=true;root.querySelector('.hero-controls').insertBefore(playButton,pause);
  const safe=v=>{try{if(!v)return '';const u=new URL(v,location.origin);return ['http:','https:'].includes(u.protocol)&&!['ntc93.com','www.ntc93.com'].includes(u.hostname.toLowerCase())?u.href:''}catch{return ''}};
  function media(force=false){
   const active=slides[index]?.element;
   for(const item of slides){const s=item.element;if(s.tagName==='VIDEO'&&s!==active&&!s.paused)s.pause()}
   if(active?.tagName!=='VIDEO'){
-   if(playing){attempt++;playing=null}manualVideo=null;playButton.hidden=true;return
+   if(playing){attempt++;playing=null}manualVideo=null;return
   }
-  playButton.hidden=false;
   const allowed=!document.hidden&&(force||manualVideo===active||(!paused&&!motion.matches&&!saveData));
-  if(!allowed){if(playing===active){attempt++;playing=null}if(!active.paused)active.pause();playButton.textContent='▶';playButton.setAttribute('aria-label','Video abspielen');return}
+  if(!allowed){if(playing===active){attempt++;playing=null}if(!active.paused)active.pause();return}
   if(playing===active&&!force)return;
   const n=++attempt;playing=active;
   active.defaultMuted=true;active.muted=true;active.playsInline=true;
   active.setAttribute('muted','');active.setAttribute('playsinline','');
   if(!active.getAttribute('src')&&active.dataset.src)active.setAttribute('src',active.dataset.src);
-  playButton.textContent='Ⅱ';playButton.setAttribute('aria-label','Video pausieren');
-  const rejected=()=>{if(attempt!==n)return;playing=null;playButton.textContent='▶';playButton.setAttribute('aria-label','Video abspielen')};
+  const rejected=()=>{if(attempt!==n)return;playing=null;manualVideo=null;paused=true;clearTimeout(timer);renderControls()};
   try{Promise.resolve(active.play()).catch(rejected)}catch{rejected()}
  }
- playButton.addEventListener('click',()=>{
-  const active=slides[index]?.element;if(active?.tagName!=='VIDEO')return;
-  clearTimeout(timer);
-  if(!active.paused){manualVideo=null;paused=true;attempt++;playing=null;active.pause();state();return}
-  paused=true;manualVideo=active;media(true);state()
- });
  function show(n){
   if(!slides.length)return;
   const nextIndex=(n+slides.length)%slides.length;
@@ -42,10 +33,11 @@
   root.querySelector('#photoCaption').textContent=item.caption;
   root.querySelector('#slideTitle').textContent=item.title;root.querySelector('#slideText').textContent=item.body;
   const a=root.querySelector('#slideLink'),link=safe(item.link);a.hidden=!link;if(link){a.href=link;a.textContent=item.button+' ↗'}
-  media()
+  renderControls();media()
  }
  function schedule(){clearTimeout(timer);media();if(slides.length>1&&!paused&&!document.hidden)timer=setTimeout(()=>{show(index+1);schedule()},slides[index]?.element.tagName==='VIDEO'?16000:slides[index]?.event?8500:6500)}
- function state(){pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-pressed',String(paused));pause.setAttribute('aria-label',paused?'Bildwechsel fortsetzen':'Bildwechsel pausieren');for(const b of [pause,prev,next])b.hidden=slides.length<=1;schedule()}
+ function renderControls(){pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-pressed',String(paused));pause.setAttribute('aria-label',paused?'Animation fortsetzen':'Animation pausieren');pause.title=paused?'Animation fortsetzen':'Animation pausieren';for(const b of [prev,next])b.hidden=slides.length<=1;pause.hidden=slides.length<=1&&slides[index]?.element.tagName!=='VIDEO'}
+ function state(){renderControls();schedule()}
  prev.onclick=()=>{show(index-1);schedule()};next.onclick=()=>{show(index+1);schedule()};pause.onclick=()=>{paused=!paused;manualVideo=null;if(!paused){const active=slides[index]?.element;if(active?.tagName==='VIDEO')manualVideo=active}state()};document.addEventListener('visibilitychange',schedule);
  motion.addEventListener?.('change',()=>{paused=motion.matches||saveData;manualVideo=null;state()});
  function rebuild(preferEvent=false){
