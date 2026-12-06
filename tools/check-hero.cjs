@@ -11,11 +11,12 @@ async function test(reduced,blocked){
  video.pause=()=>{pauses++;playing=false};
  w.setTimeout=()=>1;w.clearTimeout=()=>{};
  w.eval(script);
- await Promise.resolve();await Promise.resolve();
+ // Allow the cross-realm play() promise rejection to settle before user interaction.
+ await new Promise(resolve=>setImmediate(resolve));
  assert(video.classList.contains('active'),'Drone is first even with reduced motion');
  const play=w.document.querySelector('#pause');assert(!play.hidden);assert.equal(w.document.querySelectorAll('.hero-controls button').length,3);
  if(reduced){assert.equal(plays,0);play.click();assert.equal(plays,1)}
- else if(blocked){assert.equal(plays,1);play.click();assert.equal(plays,2)}
+ else if(blocked){assert.equal(plays,1);assert.equal(play.textContent,'▶');assert.equal(play.getAttribute('aria-pressed'),'true');play.click();assert.equal(plays,2)}
  else{assert.equal(plays,1);assert.equal(pauses,0);assert(playing)}
  assert(video.muted&&video.playsInline&&video.getAttribute('src')==='/media/drone.mp4');
  assert.equal(play.textContent,'Ⅱ');play.click();assert(!playing);assert.equal(play.textContent,'▶');play.click();assert(playing);
