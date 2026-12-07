@@ -33,6 +33,7 @@ jobs:
           python3 tools/check-match-reports.py
           python3 tools/check-group-fixtures.py
           python3 tools/check-result-timestamps.py
+          python3 tools/check-matchcenter-fetch.py
           for kind in matches teams; do
             curl -fsS --connect-timeout 8 --max-time 40 "https://neu.ntc93.de/$kind.json?previous=$GITHUB_RUN_ID" -o "site/$kind-previous.json" || rm -f "site/$kind-previous.json"
           done

@@ -1,5 +1,5 @@
 """Read the public nuLiga club meeting table, without accessing member data."""
-import re, json
+import re, json, time
 from datetime import datetime,timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -183,10 +183,20 @@ def stamp_results(rows,now,previous=None):
                 recent.append({'team':m['team'],'date':m['date'],'score':m['score'],'first_seen':m['result_first_seen']})
     print('Result timestamps retained or assigned:',marked,flush=True)
     print('Matchcenter NEW results:',json.dumps(recent,ensure_ascii=False),flush=True)
+def fetch_club_fixtures():
+    """Retry both transport errors and unusable HTTP 200 responses."""
+    for attempt in range(1,4):
+        try:
+            response=requests.get(URL,timeout=(12,40),headers={'User-Agent':'NTC93 club website / public match schedule','Cache-Control':'no-cache'})
+            response.raise_for_status()
+            return parse(BeautifulSoup(response.content,'html.parser'))
+        except (requests.RequestException, ValueError) as exc:
+            print(f'::warning::Club schedule attempt {attempt}/3 failed: {type(exc).__name__}',flush=True)
+            if attempt==3:raise
+            time.sleep(5 if attempt==1 else 15)
+
 def main():
-    response=requests.get(URL,timeout=(12,40),headers={'User-Agent':'NTC93 club website / public match schedule'})
-    response.raise_for_status()
-    rows=parse(BeautifulSoup(response.content,'html.parser'))
+    rows=fetch_club_fixtures()
     rows=merge_team_fixtures(rows)
     now=datetime.now(ZoneInfo('Europe/Berlin'))
     for row in rows:
