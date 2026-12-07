@@ -159,9 +159,54 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
           ffmpeg -version | sed -n '1p'
+      - name: Restore or capture approved December news supplement
+        if: github.event_name != 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=legacy-news-20261202
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release download "$tag" --pattern news-supplement.tar.gz --pattern news-supplement.sha256
+            sha256sum -c news-supplement.sha256
+            tar -xzf news-supplement.tar.gz
+          else
+            python3 tools/capture-news-20261202.py
+            sha256sum news-supplement.tar.gz > news-supplement.sha256
+            echo "NTC_NEW_NEWS_SUPPLEMENT=1" >> "$GITHUB_ENV"
+          fi
       - name: Build public subpages
         if: github.event_name != 'schedule'
         run: python3 tools/import_pages.py
+      - name: Verify approved news and freeze supplemental source
+        if: github.event_name != 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+          import json
+          root=Path('site')
+          slug='/geballte-herren-power/'
+          report=json.loads((root/'migration-report.json').read_text())
+          assert report['archive']['imported']>=359 and slug in report['imported']
+          for file,selector in [('index.html','.newsrow'),('news/index.html','.archive-item')]:
+              soup=BeautifulSoup((root/file).read_text(),'html.parser')
+              links=soup.select(selector)
+              assert links[0]['href']==slug and sum(a['href']==slug for a in links)==1
+          article=BeautifulSoup((root/slug.strip('/')/'index.html').read_text(),'html.parser')
+          assert article.h1.get_text(strip=True)=='Geballte Herren-Power'
+          assert article.select_one('.article-featured img')
+          assert len(article.select_one('main').get_text(' ',strip=True))>100
+          for im in article.select('main img'):
+              src=im.get('src','')
+              assert src.startswith('/media/') and (root/src.lstrip('/')).is_file(),src
+          PY
+          if [[ "${NTC_NEW_NEWS_SUPPLEMENT:-0}" == 1 ]]; then
+            gh release create legacy-news-20261202 news-supplement.tar.gz news-supplement.sha256 --target "$GITHUB_SHA" --title 'Public news supplement 2026-12-02' --notes 'Approved article and local media, independent of immutable base archive.' --latest=false
+          fi
       - name: Verify and publish the one-time source snapshot
         if: github.event_name != 'schedule' && env.NTC_LEGACY_MODE == 'record'
         env:
