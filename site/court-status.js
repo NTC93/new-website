@@ -8,17 +8,20 @@
  function render(data){
   if(data.version!==1||!Array.isArray(data.courts)||data.courts.length!==9)throw Error('invalid court data');
   const rendered=[];
+  const hour=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Europe/Berlin'}).format(new Date()));
+  const hallClosed=hour<6||hour>=22;
   for(const [group,title] of [['outdoor','Außenplätze'],['indoor','Tennishalle']]){
    const courts=data.courts.filter(c=>c.group===group);
    if(courts.length!==(group==='outdoor'?7:2))throw Error('incomplete court data');
    const section=groups.querySelector('[data-court-group="'+group+'"] [data-court-content]'),head=el('div','court-group-head');if(!section)throw Error('missing court group');
-   head.append(el('h3','',title),el('span','court-count',courts.filter(c=>c.status==='open').length+' / '+courts.length+' ohne Sperrmeldung'));
+   head.append(el('h3','',title),el('span','court-count',courts.filter(c=>c.status==='open'&&!(group==='indoor'&&hallClosed)).length+' / '+courts.length+(group==='indoor'&&hallClosed?' buchbar (06–22 Uhr)':' ohne Sperrmeldung')));
    const list=el('div','court-list');
    for(const c of courts){
-    const status=Object.hasOwn(labels,c.status)?c.status:'unknown';
+    const outsideHours=group==='indoor'&&hallClosed;
+    const status=outsideHours?'closed':Object.hasOwn(labels,c.status)?c.status:'unknown';
     const item=el('div','court-tile court-'+status),line=el('div','court-tile-line');
     const mark=el('span','court-dot');mark.setAttribute('aria-hidden','true');
-    line.append(mark,el('strong','',c.label));item.append(line,el('span','court-state',c.source==='ebusy'&&status==='open'?'Keine eBuSy-Sperre':labels[status]));
+    line.append(mark,el('strong','',c.label));item.append(line,el('span','court-state',outsideHours?'Geschlossen (06–22 Uhr)':c.source==='ebusy'&&status==='open'?'Keine eBuSy-Sperre':labels[status]));
     if(c.source==='ebusy'||c.source==='both')item.append(el('small','court-until',c.source==='both'?'eBuSy + manuell':'eBuSy'));if(c.note)item.append(el('small','court-reason',c.note));
     if(c.valid_until)item.append(el('small','court-until','Bis '+date(c.valid_until)+' Uhr'));
     list.append(item);
