@@ -41,6 +41,46 @@ jobs:
               except Exception as e: print('Page attempt:',str(e)[:200])
           if not any(out.iterdir()): raise SystemExit('No source retrieved')
           PY
+      - name: Compare live NTC archive and CMS
+        run: |
+          python - <<'PY'
+          import requests,json,pathlib,re,unicodedata,time
+          from bs4 import BeautifulSoup
+          from urllib.parse import urlsplit,unquote
+          out=pathlib.Path('news-check')
+          posts=json.loads((out/'posts.json').read_text())
+          base='https://neu.ntc93.de'
+          def get(path):
+              r=requests.get(base+path,headers={'Cache-Control':'no-cache'},timeout=30)
+              r.raise_for_status()
+              return r
+          def norm(s):
+              return re.sub(r'[^a-z0-9]','',unicodedata.normalize('NFKD',s.casefold()).encode('ascii','ignore').decode())
+          def pathkey(s):
+              return unquote(urlsplit(s).path).strip('/')
+          archive=BeautifulSoup(get('/news/').content,'html.parser')
+          static=[{'path':pathkey(a['href']),'title':a.select_one('h2').get_text(' ',strip=True)} for a in archive.select('a.archive-item[href]') if a.select_one('h2')]
+          if not static: raise ValueError('Empty static archive')
+          news=get('/admin/?public=news').json()['items']
+          managed=[x for x in get('/admin/?public=managed').json()['items'] if x.get('kind')=='news']
+          print('STATIC',len(static),'CMS',len(news),'MANAGED',len(managed))
+          results=[]
+          for p in posts:
+              title=BeautifulSoup(p['title']['rendered'],'html.parser').get_text(' ',strip=True)
+              key=pathkey(p['link'])
+              def matches(x):
+                  d=x.get('data') or {}
+                  return key in [x.get('slug'),x.get('path'),pathkey(d.get('source_path') or '')] or norm(title)==norm(x.get('title') or '')
+              a=[x for x in static if matches(x)]
+              n=[x for x in news if matches(x)]
+              m=[x for x in managed if matches(x)]
+              archived=any(x.get('state')=='archived' for x in m)
+              status='ARCHIVED' if archived else 'PRESENT' if a or n or m else 'MISSING'
+              row={'title':title,'date':p['date'],'status':status,'static':a,'cms':[x['slug'] for x in n],'managed':[{'slug':x['slug'],'state':x.get('state')} for x in m]}
+              results.append(row)
+              print(json.dumps(row,ensure_ascii=False))
+          (out/'comparison.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: public-news-source
