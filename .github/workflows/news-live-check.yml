@@ -1,88 +1,24 @@
-name: Read current public WordPress news
+name: Check live facility status
 on:
   push:
     branches: [news-live-check-20261207]
 permissions:
   contents: read
 jobs:
-  read:
+  check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
-      - run: pip install requests beautifulsoup4
-      - name: Fetch current public news
+      - name: Read public status endpoints
         run: |
           python - <<'PY'
-          import requests, json, time, pathlib
-          from bs4 import BeautifulSoup
-          from urllib.parse import urljoin, urlsplit
-          base='https://ntc93.com/'
-          out=pathlib.Path('news-check');out.mkdir()
-          headers={'User-Agent':'NTC93 website migration (public archive)','Cache-Control':'no-cache'}
-          for endpoint in ['wp-json/wp/v2/posts','?rest_route=/wp/v2/posts']:
+          import urllib.request,json, time, concurrent.futures
+          urls=['https://neu.ntc93.de/admin/?public=court-status','https://clubdisplay.ntc93.de/ebusy-court-status.php']
+          def check(url):
               try:
-                  r=requests.get(urljoin(base,endpoint),params={'per_page':10,'orderby':'date','order':'desc','_embed':1,'_':int(time.time())},headers=headers,timeout=25)
-                  r.raise_for_status()
-                  posts=r.json()
-                  if not isinstance(posts,list) or not posts: raise ValueError('No posts')
-                  (out/'posts.json').write_text(json.dumps(posts,ensure_ascii=False),encoding='utf-8')
-                  for p in posts:
-                      print(p['date'],BeautifulSoup(p['title']['rendered'],'html.parser').get_text(),p['link'])
-                  break
-              except Exception as e: print('REST attempt:',str(e)[:200])
-          for path in ['', 'news/']:
-              try:
-                  r=requests.get(urljoin(base,path),params={'_':int(time.time())},headers=headers,timeout=25);r.raise_for_status()
-                  soup=BeautifulSoup(r.content,'html.parser')
-                  (out/('archive.html' if path else 'home.html')).write_bytes(r.content)
-                  print('PAGE',r.url)
-                  for a in soup.select('article h2 a[href],article h3 a[href],.elementor-post__title a[href],.elementor-loop-container a[href],h2 a[href],h3 a[href],a.elementor-post__read-more')[:60]:
-                      print(a.get_text(' ',strip=True)[:150],a['href'])
-              except Exception as e: print('Page attempt:',str(e)[:200])
-          if not any(out.iterdir()): raise SystemExit('No source retrieved')
+                  with urllib.request.urlopen(urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'NTC status check'}),timeout=30) as r:
+                      d=json.load(r)
+                      print(url, r.status, json.dumps(d,ensure_ascii=False),flush=True)
+              except Exception as e: print(url,repr(e),flush=True)
+          with concurrent.futures.ThreadPoolExecutor() as ex: list(ex.map(check,urls))
           PY
-      - name: Compare live NTC archive and CMS
-        run: |
-          python - <<'PY'
-          import requests,json,pathlib,re,unicodedata,time
-          from bs4 import BeautifulSoup
-          from urllib.parse import urlsplit,unquote
-          out=pathlib.Path('news-check')
-          posts=json.loads((out/'posts.json').read_text())
-          base='https://neu.ntc93.de'
-          def get(path):
-              r=requests.get(base+path,headers={'Cache-Control':'no-cache'},timeout=30)
-              r.raise_for_status()
-              return r
-          def norm(s):
-              return re.sub(r'[^a-z0-9]','',unicodedata.normalize('NFKD',s.casefold()).encode('ascii','ignore').decode())
-          def pathkey(s):
-              return unquote(urlsplit(s).path).strip('/')
-          archive=BeautifulSoup(get('/news/').content,'html.parser')
-          static=[{'path':pathkey(a['href']),'title':a.select_one('h2').get_text(' ',strip=True)} for a in archive.select('a.archive-item[href]') if a.select_one('h2')]
-          if not static: raise ValueError('Empty static archive')
-          news=get('/admin/?public=news').json()['items']
-          managed=[x for x in get('/admin/?public=managed').json()['items'] if x.get('kind')=='news']
-          print('STATIC',len(static),'CMS',len(news),'MANAGED',len(managed))
-          results=[]
-          for p in posts:
-              title=BeautifulSoup(p['title']['rendered'],'html.parser').get_text(' ',strip=True)
-              key=pathkey(p['link'])
-              def matches(x):
-                  d=x.get('data') or {}
-                  return key in [x.get('slug'),x.get('path'),pathkey(d.get('source_path') or '')] or norm(title)==norm(x.get('title') or '')
-              a=[x for x in static if matches(x)]
-              n=[x for x in news if matches(x)]
-              m=[x for x in managed if matches(x)]
-              archived=any(x.get('state')=='archived' for x in m)
-              status='ARCHIVED' if archived else 'PRESENT' if a or n or m else 'MISSING'
-              row={'title':title,'date':p['date'],'status':status,'static':a,'cms':[x['slug'] for x in n],'managed':[{'slug':x['slug'],'state':x.get('state')} for x in m]}
-              results.append(row)
-              print(json.dumps(row,ensure_ascii=False))
-          (out/'comparison.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: public-news-source
-          path: news-check/
-          retention-days: 7
