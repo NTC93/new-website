@@ -878,13 +878,16 @@ for heading,entries in YOUTH_GROUPS:
 for group,paths in groups.items():
     if group.strip().casefold()=='jugend':YOUTH_ROUTES.update(paths)
 def youth_links(path,overview=False):
-    sections=[]
+    sections=[];seen=set()
     for group,entries in YOUTH_GROUPS:
+        if path=='/jugend/' and group=='Erlebnisse & Entwicklung':
+            entries=[('Jugendangebote','/jugend-angebote/','Camps, Turniere und weitere Aktivitäten')]+entries
         cards=[]
         for label,fallback,desc in entries:
             target=youth_target(label,fallback)
-            if not target or target==path:continue
+            if not target or target==path or target in seen:continue
             if not overview and group!='Training' and path in ('/minitennis/','/trainingskonzept/','/breitensporttraining/','/teamsporttraining/'):continue
+            seen.add(target)
             image=''
             if overview and target in loaded and loaded[target][1] is not None:
                 image=first_photo(loaded[target][1],loaded[target][2])
@@ -892,6 +895,9 @@ def youth_links(path,overview=False):
         if cards:
             sections.append('<section class="youth-links-section"><h2>'+E(group)+'</h2><div class="youth-link-grid">'+''.join(cards)+'</div></section>')
     return '<div class="youth-links">'+''.join(sections)+'</div>'
+
+def youth_nav_key(label):
+    return re.sub(r'[\s\-–]+','',label).casefold()
 
 def youth_content_blocks(clean,path=''):
     # Flatten only layout wrappers. Keep the semantic elements, their ordering,
@@ -907,7 +913,7 @@ def youth_content_blocks(clean,path=''):
         if not isinstance(node,Tag):continue
         if node.name in ('h2','h3','h4','h5','h6') and len(node.get_text(' ',strip=True))>160:
             node.name='p'
-        if node.name in ('h2','h3','h4','h5','h6') and current and any(t.name not in ('h2','h3','h4','h5','h6') for t in current):
+        if node.name in ('h2','h3','h4','h5','h6') and current and (path=='/jugend/' or any(t.name not in ('h2','h3','h4','h5','h6') for t in current)):
             blocks.append(current);current=[]
         current.append(node)
     if current:blocks.append(current)
@@ -924,6 +930,16 @@ def youth_content_blocks(clean,path=''):
                 media.append(str(tag))
             else:text.append(str(tag))
         if not heading and not text and not media:continue
+        # The landing page already provides these destinations in the grouped
+        # card grid. Do not duplicate the old image-only navigation or empty
+        # linked headings. Keep genuine editorial paragraphs and galleries.
+        if path=='/jugend/' and heading:
+            label_key=youth_nav_key(BeautifulSoup(heading,'html.parser').get_text(' ',strip=True))
+            navigation_labels={youth_nav_key(label) for _,entries in YOUTH_GROUPS for label,_,_ in entries}
+            navigation_labels.add(youth_nav_key('Jugendangebote'))
+            body_text=BeautifulSoup(''.join(text),'html.parser').get_text(' ',strip=True)
+            if label_key in navigation_labels and (not body_text or youth_nav_key(body_text)==label_key):
+                continue
         if media and text:
             inner='<div class="youth-section-copy">'+heading+''.join(text)+'</div><div class="youth-media-grid">'+''.join(media)+'</div>'
             rendered.append('<section class="youth-story content youth-split'+(' youth-reverse' if index%2 else '')+'">'+inner+'</section>')
@@ -1427,6 +1443,17 @@ for youth_path in (*YOUTH_TITLES, '/jugendteams/'):
     youth_doc=BeautifulSoup(youth_file.read_text(encoding='utf-8'),'html.parser')
     if not youth_doc.select_one('main .youth-page .youth-heading'):
         raise RuntimeError('Missing youth layout: '+youth_path)
+    if youth_path=='/jugend/':
+        cards=youth_doc.select('.youth-links .youth-link-card')
+        hrefs=[a['href'] for a in cards]
+        labels=[youth_nav_key(a.h3.get_text(' ',strip=True)) for a in cards]
+        assert len(hrefs)==len(set(hrefs)), 'Duplicate youth card destination'
+        assert len(labels)==len(set(labels)), 'Duplicate youth card title'
+        for title in ('Trainingskonzept','Jugendteams','Jugendangebote','Förderungskonzept'):
+            key=youth_nav_key(title)
+            assert labels.count(key)==1, 'Missing or duplicate youth overview card: '+title
+            for heading in youth_doc.select('.youth-stories > .youth-story > h2'):
+                assert youth_nav_key(heading.get_text(' ',strip=True))!=key, 'Duplicate legacy youth navigation: '+title
     if youth_path=='/trainingskonzept/':verify_training_sections(youth_doc)
 print('Verified youth layouts:',len(YOUTH_TITLES)+1)
 migration=localize(ROOT)
