@@ -604,9 +604,9 @@ club_events_css="""
 """
 source.head.style.append(club_events_css)
 event_section=BeautifulSoup('<section class="club-events-home"><div class="club-events-heading"><div><div class="eyebrow section-label">Vereinsleben</div><h2>Nächste Termine</h2></div><a class="textlink" href="/termine/">Alle Termine →</a></div>'+club_event_list(True)+'</section>','html.parser')
-news_section=source.select_one('.home-layout')
-if news_section:news_section.insert_after(event_section)
-else:source.main.append(event_section)
+intro_section=source.select_one('.home-layout .intro')
+if intro_section: intro_section.parent.insert_after(event_section)
+else: source.main.append(event_section)
 
 # Shared contact and arrival links.
 footlinks=source.select_one('.footlinks')
