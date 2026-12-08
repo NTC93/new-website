@@ -846,6 +846,20 @@ head.style.append("""
 .youth-stories{display:grid;gap:20px;margin-bottom:32px}.youth-story{padding:clamp(20px,3vw,34px);background:#fff;border:1px solid #dce5df;border-radius:10px;overflow:hidden}.youth-story:nth-child(even){background:#f4f8f3}.youth-story h2{margin:0 0 15px;font-size:clamp(22px,2.7vw,32px);line-height:1.2;color:#144a43}.youth-story p:last-child{margin-bottom:0}.youth-story ul,.youth-story ol{padding-left:22px;margin:12px 0}.youth-story li{margin:7px 0}.youth-story li::marker{color:#14705f}.youth-split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:clamp(18px,3vw,35px)}.youth-reverse .youth-section-copy{order:2}.youth-media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;align-items:start}.youth-media-grid>img,.youth-media-grid img{display:block;width:100%;height:auto;max-height:340px;object-fit:contain;background:#eef3ed;border-radius:7px;margin:0}.youth-media-grid a,.youth-media-grid figure{display:block;margin:0}.youth-media-grid figure figcaption{padding:6px 0;font-size:12px}.youth-story .download-link{display:inline-block;background:#e5efe7;padding:8px 12px;border-radius:5px;font-weight:650}
 .youth-links-section{margin:30px 0}.youth-links-section>h2{font-size:clamp(21px,2.5vw,29px);margin:0 0 14px;letter-spacing:-.03em}.youth-link-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.youth-link-card{min-width:0;background:#f0f6ee;border:1px solid #d8e6d9;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;transition:background .18s,transform .18s}.youth-link-card:hover{background:#e2eee3;transform:translateY(-2px)}.youth-link-card .youth-card-photo{width:100%;height:145px;object-fit:cover;display:block;margin:0}.youth-link-card>div{padding:17px;position:relative;flex:1}.youth-link-card h3{margin:0 24px 6px 0;font-size:18px;line-height:1.25;color:#174e45}.youth-link-card p{margin:0 20px 0 0;font-size:13px;color:#51665e;line-height:1.45}.youth-link-card span{position:absolute;right:15px;top:17px;color:#14705f;font-size:20px}.youth-more{margin:30px 0;border:1px solid #dce5df;border-radius:8px;padding:17px}.youth-more summary{cursor:pointer;font-size:15px;font-weight:750;color:#17665b}.youth-contact{margin-top:32px;background:#e9f2e9;padding:clamp(20px,3vw,34px);border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:22px}.youth-contact h2{margin:0 0 8px;font-size:25px}.youth-contact p{margin:0;color:#51665e;font-size:14px}.youth-contact .detail-actions{margin:0;flex-shrink:0}.youth-team-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
 @media(max-width:980px){.youth-link-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.youth-contact{align-items:flex-start;flex-direction:column}}@media(max-width:680px){.youth-heading .detail-mast.has-photo,.youth-split{grid-template-columns:1fr}.youth-heading .detail-photo{min-height:0;max-height:230px}.youth-reverse .youth-section-copy{order:0}.youth-link-grid{grid-template-columns:1fr}.youth-link-card .youth-card-photo{height:170px}.youth-story{padding:18px}.youth-contact .detail-actions{flex-shrink:1}.youth-media-grid{gap:8px}}
+/* Compact editorial navigation on the youth landing page only. */
+.youth-stories.youth-overview-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+.youth-overview-grid>.youth-story{grid-column:1/-1}
+.youth-overview-grid>.youth-story.youth-overview-card{grid-column:auto;display:flex;flex-direction:column;min-width:0;padding:0;background:#fff;border:1px solid #dce5df;border-radius:9px;overflow:hidden;gap:0}
+.youth-overview-grid>.youth-overview-card>h2{order:2;padding:14px 16px 16px;margin:0;font-size:clamp(17px,1.6vw,22px);line-height:1.3}
+.youth-overview-card>h2 a{display:block;color:inherit;text-decoration:none}
+.youth-overview-card>h2 a:hover{text-decoration:underline}
+.youth-overview-grid>.youth-overview-card>.youth-media-grid{order:1;display:block;margin:0;padding:0;min-width:0;background:transparent}
+.youth-overview-card .youth-media-grid img{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:none;object-fit:cover;object-position:center;background:transparent;border-radius:0;margin:0}
+.youth-overview-card .youth-media-grid a,.youth-overview-card .youth-media-grid p,.youth-overview-card .youth-media-grid figure{display:block;margin:0;padding:0}
+.youth-overview-card .youth-media-grid figcaption{padding:8px 14px}
+.youth-overview-card:hover{border-color:#91b3a5}
+@media(max-width:980px){.youth-stories.youth-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.youth-stories.youth-overview-grid{grid-template-columns:1fr}}
 """)
 YOUTH_GROUPS=[
     ('Training',[('Trainingskonzept','/trainingskonzept/','Unser Trainingsangebot im Überblick'),('Teamsporttraining','/teamsporttraining/','Gemeinsam trainieren und im Team spielen'),('Breitensporttraining','/breitensporttraining/','Tennis mit Freude und Bewegung'),('Minitennis','/minitennis/','Die ersten Schritte auf dem Tennisplatz')]),
@@ -914,10 +928,12 @@ def youth_content_blocks(clean,path=''):
             inner='<div class="youth-section-copy">'+heading+''.join(text)+'</div><div class="youth-media-grid">'+''.join(media)+'</div>'
             rendered.append('<section class="youth-story content youth-split'+(' youth-reverse' if index%2 else '')+'">'+inner+'</section>')
         elif media:
-            rendered.append('<section class="youth-story content">'+heading+'<div class="youth-media-grid">'+''.join(media)+'</div></section>')
+            # Only short, image-led navigation sections become compact overview cards.
+            compact = path=='/jugend/' and bool(heading) and len(media)==1
+            rendered.append('<section class="youth-story content'+(' youth-overview-card' if compact else '')+'">'+heading+'<div class="youth-media-grid">'+''.join(media)+'</div></section>')
         else:
             rendered.append('<section class="youth-story content">'+heading+''.join(text)+'</section>')
-    return '<div class="youth-stories">'+''.join(rendered)+'</div>'
+    return '<div class="youth-stories'+(' youth-overview-grid' if path=='/jugend/' else '')+'">'+''.join(rendered)+'</div>'
 
 def youth_layout(path,title,clean,node,url):
     clean=proofread_youth(clean)
