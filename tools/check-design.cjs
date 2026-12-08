@@ -29,7 +29,7 @@ const server=http.createServer((req,res)=>{
   try {
     browser=await chromium.launch({headless:true});
     const origin='http://127.0.0.1:'+server.address().port;
-    const routes=['/','/matchcenter/','/mannschaften/','/jugendteams/','/trainingskonzept/','/termine/','/news/','/beitraege/','/ntc-informationen/','/sponsoren/','/gastronomie/','/anfahrt/','/tennishalle/','/vorstand/'];
+    const routes=['/','/matchcenter/','/mannschaften/','/jugend/','/jugendteams/','/trainingskonzept/','/termine/','/news/','/beitraege/','/ntc-informationen/','/sponsoren/','/gastronomie/','/anfahrt/','/tennishalle/','/vorstand/'];
     const widths=[320,390,768,1280,1440];
     const overflows=[];
     let checked=0;
@@ -52,6 +52,27 @@ const server=http.createServer((req,res)=>{
         if(route==='/'){
           const layout=await page.evaluate(()=>{const card=document.querySelector('[data-matchcenter="home"] .match-shell'),link=card.querySelector('.match-link'),a=card.getBoundingClientRect(),b=link.getBoundingClientRect();return {inside:b.left>=a.left-1&&b.right<=a.right+1&&b.top>=a.top&&b.bottom<=a.bottom,buttons:document.querySelectorAll('.hero-controls button').length}});
           assert.ok(layout.inside,'Matchcenter link outside card at '+width);assert.equal(layout.buttons,3,'Duplicate hero animation controls');
+        }
+        if(route==='/jugend/'){
+          const actions=await page.evaluate(()=>{
+            const button=(selector)=>{
+              const a=document.querySelector(selector);
+              if(!a)return null;
+              const css=getComputedStyle(a);
+              return {arrow:a.textContent.includes('↗'),radius:css.borderTopLeftRadius,height:a.getBoundingClientRect().height};
+            };
+            return {
+              training:button('.detail-mast .detail-action[href="/trainingskonzept/"]'),
+              contact:button('.youth-contact .detail-action[href="/anfahrt/"]'),
+              booking:button('header .booking[href^="https://ntc93v8.ebusy.de/"]')
+            };
+          });
+          for(const [name,action] of Object.entries(actions)){
+            assert.ok(action,'Missing '+name+' action at '+width);
+            assert.equal(action.arrow,name==='booking',name+' arrow at '+width);
+            assert.equal(action.radius,'6px',name+' radius at '+width);
+            if(name!=='booking'||action.height>0) assert.ok(action.height>=44,name+' height at '+width);
+          }
         }
         if(s.nav){assert.match(s.font,/Segoe UI/);assert.equal(s.size,'16px',route+' '+width);}
         assert.ok(s.hasMain,route+' missing main');
