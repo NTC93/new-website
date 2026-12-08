@@ -896,6 +896,7 @@ def youth_links(path,overview=False):
             sections.append('<section class="youth-links-section"><h2>'+E(group)+'</h2><div class="youth-link-grid">'+''.join(cards)+'</div></section>')
     return '<div class="youth-links">'+''.join(sections)+'</div>'
 
+# Normalize legacy labels so spacing and hyphenation cannot hide duplicate navigation.
 def youth_nav_key(label):
     return re.sub(r'[\s\-–]+','',label).casefold()
 
