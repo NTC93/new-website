@@ -844,7 +844,7 @@ def news_picture_layout(clean,featured,photos,title):
 head.style.append("""
 .youth-page{--youth-accent:#d9ce42}.youth-heading .detail-mast{border-left:0;border-bottom:4px solid #e4d84d;border-radius:12px;background:#e8f2e9;min-height:220px}.youth-heading .detail-mast.has-photo{grid-template-columns:1fr 1.15fr}.youth-heading .detail-photo{max-height:350px;min-height:270px;object-fit:cover}.youth-heading .detail-mast-copy{padding:clamp(24px,4vw,48px)}.youth-heading .detail-mast h1{font-size:clamp(30px,4.2vw,52px)}.youth-heading .detail-kicker{color:#17665b}
 .youth-stories{display:grid;gap:20px;margin-bottom:32px}.youth-story{padding:clamp(20px,3vw,34px);background:#fff;border:1px solid #dce5df;border-radius:10px;overflow:hidden}.youth-story:nth-child(even){background:#f4f8f3}.youth-story h2{margin:0 0 15px;font-size:clamp(22px,2.7vw,32px);line-height:1.2;color:#144a43}.youth-story p:last-child{margin-bottom:0}.youth-story ul,.youth-story ol{padding-left:22px;margin:12px 0}.youth-story li{margin:7px 0}.youth-story li::marker{color:#14705f}.youth-split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:clamp(18px,3vw,35px)}.youth-reverse .youth-section-copy{order:2}.youth-media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;align-items:start}.youth-media-grid>img,.youth-media-grid img{display:block;width:100%;height:auto;max-height:340px;object-fit:contain;background:#eef3ed;border-radius:7px;margin:0}.youth-media-grid a,.youth-media-grid figure{display:block;margin:0}.youth-media-grid figure figcaption{padding:6px 0;font-size:12px}.youth-story .download-link{display:inline-block;background:#e5efe7;padding:8px 12px;border-radius:5px;font-weight:650}
-.youth-links-section{margin:30px 0}.youth-links-section>h2{font-size:clamp(21px,2.5vw,29px);margin:0 0 14px;letter-spacing:-.03em}.youth-link-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.youth-link-card{min-width:0;background:#f0f6ee;border:1px solid #d8e6d9;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;transition:background .18s,transform .18s}.youth-link-card:hover{background:#e2eee3;transform:translateY(-2px)}.youth-link-card .youth-card-photo{width:100%;height:145px;object-fit:cover;display:block;margin:0}.youth-link-card>div{padding:17px;position:relative;flex:1}.youth-link-card h3{margin:0 24px 6px 0;font-size:18px;line-height:1.25;color:#174e45}.youth-link-card p{margin:0 20px 0 0;font-size:13px;color:#51665e;line-height:1.45}.youth-link-card span{position:absolute;right:15px;top:17px;color:#14705f;font-size:20px}.youth-more{margin:30px 0;border:1px solid #dce5df;border-radius:8px;padding:17px}.youth-more summary{cursor:pointer;font-size:15px;font-weight:750;color:#17665b}.youth-contact{margin-top:32px;background:#e9f2e9;padding:clamp(20px,3vw,34px);border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:22px}.youth-contact h2{margin:0 0 8px;font-size:25px}.youth-contact p{margin:0;color:#51665e;font-size:14px}.youth-contact .detail-actions{margin:0;flex-shrink:0}.youth-team-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.youth-links-section{margin:30px 0}.youth-links-section>h2{font-size:clamp(21px,2.5vw,29px);margin:0 0 14px;letter-spacing:-.03em}.youth-link-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.youth-link-card{min-width:0;background:#f0f6ee;border:1px solid #d8e6d9;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;transition:background .18s,transform .18s}.youth-link-card:hover{background:#e2eee3;transform:translateY(-2px)}.youth-link-card .youth-card-photo{width:100%;height:145px;object-fit:cover;display:block;flex-shrink:0;margin:0}.youth-link-card .youth-card-placeholder{background:#16564d}.youth-link-card>div{padding:17px;position:relative;flex:1}.youth-link-card h3{margin:0 24px 6px 0;font-size:18px;line-height:1.25;color:#174e45}.youth-link-card p{margin:0 20px 0 0;font-size:13px;color:#51665e;line-height:1.45}.youth-link-card span{position:absolute;right:15px;top:17px;color:#14705f;font-size:20px}.youth-more{margin:30px 0;border:1px solid #dce5df;border-radius:8px;padding:17px}.youth-more summary{cursor:pointer;font-size:15px;font-weight:750;color:#17665b}.youth-contact{margin-top:32px;background:#e9f2e9;padding:clamp(20px,3vw,34px);border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:22px}.youth-contact h2{margin:0 0 8px;font-size:25px}.youth-contact p{margin:0;color:#51665e;font-size:14px}.youth-contact .detail-actions{margin:0;flex-shrink:0}.youth-team-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
 @media(max-width:980px){.youth-link-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.youth-contact{align-items:flex-start;flex-direction:column}}@media(max-width:680px){.youth-heading .detail-mast.has-photo,.youth-split{grid-template-columns:1fr}.youth-heading .detail-photo{min-height:0;max-height:230px}.youth-reverse .youth-section-copy{order:0}.youth-link-grid{grid-template-columns:1fr}.youth-link-card .youth-card-photo{height:170px}.youth-story{padding:18px}.youth-contact .detail-actions{flex-shrink:1}.youth-media-grid{gap:8px}}
 /* Compact editorial navigation on the youth landing page only. */
 .youth-stories.youth-overview-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
@@ -877,6 +877,34 @@ for heading,entries in YOUTH_GROUPS:
         if target:YOUTH_ROUTES.add(target)
 for group,paths in groups.items():
     if group.strip().casefold()=='jugend':YOUTH_ROUTES.update(paths)
+def youth_landing_photo(label):
+    # Reuse the original youth landing-page photo for the matching topic
+    # when the linked page has no suitable image of its own.
+    entry=loaded.get('/jugend/')
+    if not entry or entry[1] is None:return ''
+    _,node,url,_=entry
+    for heading in node.find_all(['h2','h3','h4','h5','h6']):
+        if youth_nav_key(heading.get_text(' ',strip=True))!=youth_nav_key(label):continue
+        for item in heading.next_elements:
+            if getattr(item,'name',None) in ('h1','h2','h3','h4','h5','h6'):break
+            if getattr(item,'name',None)=='img':
+                src=image_url(item,url)
+                if src and not re.search(r'logo|icon|avatar|placeholder|wappen',src,re.I):return src
+    return ''
+
+def youth_card_image(image):
+    if image:return photo(image,'','youth-card-photo')
+    # Decorative, locally rendered NTC-style fallback. No external stock images.
+    return ('<svg class="youth-card-photo youth-card-placeholder" viewBox="0 0 640 280" '
+            'preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">'
+            '<rect width="640" height="280" fill="#16564d"/>'
+            '<path d="M56 32H584V248H56Z M56 70H584 M56 210H584 M320 32V248 M188 70V210 M452 70V210 M188 140H452" '
+            'fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/>'
+            '<circle cx="320" cy="140" r="52" fill="#d9ce42" stroke="#f4efae" stroke-width="2"/>'
+            '<path d="M285 102C312 123 312 157 285 178 M355 102C328 123 328 157 355 178" '
+            'fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'
+            '</svg>')
+
 def youth_links(path,overview=False):
     sections=[];seen=set()
     for group,entries in YOUTH_GROUPS:
@@ -889,9 +917,10 @@ def youth_links(path,overview=False):
             if not overview and group!='Training' and path in ('/minitennis/','/trainingskonzept/','/breitensporttraining/','/teamsporttraining/'):continue
             seen.add(target)
             image=''
-            if overview and target in loaded and loaded[target][1] is not None:
+            if target in loaded and loaded[target][1] is not None:
                 image=first_photo(loaded[target][1],loaded[target][2])
-            cards.append('<a class="youth-link-card" href="'+E(target)+'">'+(photo(image,'','youth-card-photo') if image else '')+'<div><h3>'+E(label)+'</h3><p>'+E(desc)+'</p><span aria-hidden="true">→</span></div></a>')
+            if not image:image=youth_landing_photo(label)
+            cards.append('<a class="youth-link-card" href="'+E(target)+'">'+youth_card_image(image)+'<div><h3>'+E(label)+'</h3><p>'+E(desc)+'</p><span aria-hidden="true">→</span></div></a>')
         if cards:
             sections.append('<section class="youth-links-section"><h2>'+E(group)+'</h2><div class="youth-link-grid">'+''.join(cards)+'</div></section>')
     return '<div class="youth-links">'+''.join(sections)+'</div>'
@@ -1444,6 +1473,9 @@ for youth_path in (*YOUTH_TITLES, '/jugendteams/'):
     youth_doc=BeautifulSoup(youth_file.read_text(encoding='utf-8'),'html.parser')
     if not youth_doc.select_one('main .youth-page .youth-heading'):
         raise RuntimeError('Missing youth layout: '+youth_path)
+    for card in youth_doc.select('.youth-links .youth-link-card'):
+        visual=card.find(['img','svg'],class_='youth-card-photo',recursive=False)
+        assert visual and (visual.name=='svg' or visual.get('src')), 'Missing youth card visual: '+card.get('href','')
     if youth_path=='/jugend/':
         cards=youth_doc.select('.youth-links .youth-link-card')
         hrefs=[a['href'] for a in cards]
