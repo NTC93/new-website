@@ -982,8 +982,25 @@ def layout_detail(path,title,node,url,body,sidebar,original):
         top=masthead('Mitgliedschaft','Vereinsservice','Informationen zur Mitgliedschaft, Beiträgen und zum Einstieg in den NTC.','')
         notice='<aside class="membership-notice"><div class="detail-kicker">Wichtiger Hinweis</div><h2>Vorübergehender Aufnahmestopp</h2><p>Aufgrund der derzeitigen Auslastung können wir aktuell keine neuen Mitglieder regulär aufnehmen. Sobald eine Aufnahme wieder möglich ist, informiert der Verein.</p><a class="detail-textlink" href="mailto:info@ntc93.de">Kontakt zum Verein →</a></aside>'
         links=section_links(node,[('Beiträge','/beitraege/','Informationen zu den Mitgliedsbeiträgen'),('Satzung','/satzung/','Grundlagen der Mitgliedschaft'),('Persönlicher Bereich',matching_link(home,'Persönlicher Bereich') or 'https://ntc93app.de/','Digitale Vereinsservices'),('Platzordnung','/platzordnung/','Regeln für die Nutzung unserer Anlage')],url)
-        # Keep the original membership details accessible below the important notice.
-        return crumb+top+notice+'<section class="detail-section"><h2>Mitgliederservice</h2>'+links+'</section><div class="subgrid'+('' if sidebar else ' solo')+'"><article class="content">'+str(clean)+original+'</article>'+sidebar+'</div>'
+        # Separate the introductory training offer from the trial membership.
+        membership_details = (
+            '<h2>Mitglied beim NTC werden</h2>'
+            '<p>Die aktive Mitgliedschaft umfasst die freie Spielberechtigung auf unseren sieben Außenplätzen während der Freiluftsaison (in der Regel Mitte April bis Ende Oktober). Bei entsprechender Spielstärke besteht die Möglichkeit, am Mannschaftsspielbetrieb teilzunehmen. Turniere und gemeinsame Veranstaltungen gehören ganzjährig zu unserem Vereinsleben.</p>'
+            '<h2>Fast Learning – Einstiegskurse</h2>'
+            '<p>Unsere Fast-Learning-Kurse richten sich an Tennis-Einsteiger. Im gemeinsamen Training lernst du die Grundlagen des Tennissports und kannst andere Spielerinnen und Spieler kennenlernen. Die Kurse sind ein eigenständiges, kostenpflichtiges Trainingsangebot. Termine und Teilnahme richten sich nach dem verfügbaren Kursangebot.</p>'
+            '<h2>Schnuppermitgliedschaft – einen Monat Tennis ausprobieren</h2>'
+            '<p>Für 50 Euro kannst du den Verein und den Tennissport einen Monat lang kennenlernen. Die Schnuppermitgliedschaft ermöglicht dir während der Freiluftsaison die Nutzung unserer Außenplätze nach Verfügbarkeit und den geltenden Buchungsregeln. Bei unmittelbar anschließendem Vereinseintritt wird der Betrag angerechnet.</p>'
+            '<p>Trainerstunden, Fast-Learning-Kurse und eine organisierte Spielpartnervermittlung sind nicht Bestandteil der Schnuppermitgliedschaft.</p>'
+            '<h3>Hinweis zur Wintersaison</h3>'
+            '<p>Während der Wintersaison sind die Außenplätze in der Regel geschlossen. Hallenplätze müssen separat und kostenpflichtig gebucht werden. Deshalb ist die Schnuppermitgliedschaft insbesondere während der Freiluftsaison sinnvoll. Im Winter sind die Möglichkeiten zum gemeinsamen Spielen und Kennenlernen eingeschränkt.</p>'
+            '<p>Jede Aufnahme bedarf der Genehmigung des Vereins. Bitte beachte den aktuellen Aufnahmestopp und kläre vorab mit uns, welche Möglichkeiten bestehen.</p>'
+            '<p>'+link_button('Zum Mitgliedsantrag','https://ntc93app.de/mem/registermembers')+'</p>'
+            '<h2>Tennis für Kinder und Jugendliche</h2>'
+            '<p>Für Kinder und Jugendliche gibt es ein alters- und leistungsgerechtes <a href="/trainingskonzept/">Trainingskonzept</a> sowie bei entsprechender Leistung unsere <a href="/foerderungskonzept/">NTC-Förderung</a>.</p>'
+            '<h2>Fragen zum Einstieg?</h2>'
+            '<p>Erwachsene wenden sich an Sportwart Michael Wiedeck (<a href="tel:+491723064328">0172 3064328</a>). Für Kinder und Jugendliche ist Jugendwartin Luise Tscharntke (<a href="tel:+491608029680">0160 8029680</a>) Ansprechpartnerin.</p>'
+        )
+        return crumb+top+notice+'<section class="detail-section"><h2>Mitgliederservice</h2>'+links+'</section><div class="subgrid'+('' if sidebar else ' solo')+'"><article class="content">'+membership_details+original+'</article>'+sidebar+'</div>'
     if path in ('/vorstand/','/trainer/'):
         is_board=path=='/vorstand/'
         top=masthead('Vorstand & Beirat' if is_board else 'Unser Trainerteam','Menschen im Verein','Die Ansprechpartner für den Vereinsalltag und die sportliche Entwicklung.' if is_board else 'Training für unterschiedliche Altersklassen und Spielstärken.')
