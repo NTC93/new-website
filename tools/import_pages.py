@@ -607,6 +607,8 @@ event_section=BeautifulSoup('<section class="club-events-home"><div class="club-
 intro_section=source.select_one('.home-layout .intro')
 if intro_section: intro_section.parent.insert_after(event_section)
 else: source.main.append(event_section)
+# Keep club dates independent of the news block when homepage sections move.
+assert source.select_one('.club-events-home').find_previous('section', class_='intro') is not None, 'Club dates must follow the club introduction'
 
 # Shared contact and arrival links.
 footlinks=source.select_one('.footlinks')
