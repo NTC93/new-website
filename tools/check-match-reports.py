@@ -16,7 +16,8 @@ HTML="""
 soup=BeautifulSoup(HTML,'html.parser')
 h=parse_report(soup,True);a=parse_report(soup,False)
 assert [s['kind'] for s in h]==['Einzel','Doppel']
-assert h[0]['games'][0]['ntc']=='Beispiel, Anna'
+assert h[0]['games'][0]['ntc']=='Beispiel, Anna (LK 12,3)'
+assert h[0]['games'][0]['opponent']=='Test, Eva (LK 13,0)'
 assert h[0]['games'][0]['sets']==['6:4','6:7','10:8']
 assert h[1]['games'][0]['ntc']=='Beispiel, Anna / Beispiel, Bea'
 assert a[0]['games'][0]['point']==[0,1]
@@ -34,6 +35,13 @@ assert groups[1]['games'][0]['ntc']=='Beispiel, Anna / Beispiel, Bea'
 assert groups[1]['games'][0]['opponent']=='Test, Eva / Test, Fiona'
 assert groups[1]['games'][0]['sets']==['6:4','4:6','10:8']
 assert sum(g['point'][0] for sec in groups for g in sec['games'])==6
+# Awarded matches may have no publicly displayed names or sets.
+unnamed='<tr><td>1</td><td></td><td>1</td><td></td><td></td><td></td><td></td><td>0:1</td><td></td><td></td></tr>'
+anonymous=parse_report(BeautifulSoup('<table><tr><th colspan="10">Einzel</th></tr>'+header+unnamed+'</table>','html.parser'),True)
+assert anonymous[0]['games'][0]=={'ntc':'–','opponent':'–','sets':[],'point':[0,1]}
+assert parse_report(BeautifulSoup('<table><tr><th colspan="10">Einzel</th></tr>'+header+unnamed.replace('0:1','0:0')+'</table>','html.parser'),True)==[]
+from match_reports import players
+assert players(BeautifulSoup('<td>Beispiel, Anna<br>LK 12,3<br>Test, Eva (2, LK13,0)</td>','html.parser').td)=='Beispiel, Anna (LK 12,3) / Test, Eva (LK 13,0)'
 # Source label observed in nuLiga club meeting lists: current date is the continuation.
 interrupted=schedule_status('unterbrochen am 14.05. 09:00','2026-09-12','09:00')
 assert interrupted=={'status':'interrupted','original_date':'2026-05-14','original_time':'09:00','rescheduled_date':'2026-09-12','rescheduled_time':'09:00'},interrupted

@@ -93,7 +93,8 @@ function showReport(m,trigger){
  const other=el('div','mc-report-team '+(groupReport&&ownSide==='away'?'ntc':'opponent'));other.append(el('small','',groupReport?'Gast'+(ownSide==='away'?' · NTC 93':''):m.home?'Auswärts':'Heim'),el('strong','',m.opponent));
  const scored=Array.isArray(m.score)&&m.score.some(n=>n>0)&&!['interrupted','postponed','in_progress','partial','cancelled'].includes(m.status),orient=values=>m.home?values:[...values].reverse(),result=scored?orient(m.score).join(':'):Array.isArray(m.interim_score)?orient(m.interim_score).join(':'):'–';
  const score=el('div','mc-report-total'+(scored?' '+colorFor(m.score):' interim'),result);
- scoreboard.append(m.home?our:other,score,m.home?other:our);content.append(meta,scoreboard);
+ const totalBlock=el('div','mc-report-total-block');totalBlock.append(el('small','mc-report-score-label',scored?'Gesamtergebnis':Array.isArray(m.interim_score)?'Zwischenstand':'Gesamtergebnis'),score);
+ scoreboard.append(m.home?our:other,totalBlock,m.home?other:our);content.append(meta,scoreboard);
  if(!scored){const label=m.status==='interrupted'?'Unterbrochen · '+continuation(m):m.status==='postponed'?'Verschoben · '+continuation(m):m.status==='cancelled'?'Abgesagt':Array.isArray(m.interim_score)?'Zwischenstand · noch kein Endergebnis':'Das Endergebnis wurde bei nuLiga noch nicht eingetragen.';content.append(el('p','mc-report-empty',label));if(m.interim_sets||m.interim_games)content.append(el('p','mc-report-meta',[m.interim_sets?'Sätze: '+(m.home?m.interim_sets:m.interim_sets.split(':').reverse().join(':')):'',m.interim_games?'Spiele: '+(m.home?m.interim_games:m.interim_games.split(':').reverse().join(':')):''].filter(Boolean).join(' · ')))}
  if(!m.details?.sections?.length)content.append(el('p','mc-report-empty','Die Einzelergebnisse sind noch nicht verfügbar oder konnten nicht übernommen werden.'));
  else{
@@ -101,11 +102,11 @@ function showReport(m,trigger){
    if(!Array.isArray(section.games)||!section.games.length)continue;
    const group=el('section','mc-report-section'),head=el('div','mc-report-section-head');
    head.append(el('h3','',section.kind==='Doppel'?'Doppelspiele':'Einzelspiele'));
-   const total=section.games.reduce((a,g)=>Array.isArray(g.point)?[a[0]+g.point[0],a[1]+g.point[1]]:a,[0,0]);head.append(el('strong','mc-report-subtotal '+(scored?colorFor(total):'interim'),orient(total).join(':')));group.append(head);
+   const total=section.games.reduce((a,g)=>Array.isArray(g.point)?[a[0]+g.point[0],a[1]+g.point[1]]:a,[0,0]);const subtotal=el('div','mc-report-subtotal-block');subtotal.append(el('small','mc-report-score-label',section.kind==='Doppel'?'Doppelergebnis':'Einzelergebnis'),el('strong','mc-report-subtotal '+(scored?colorFor(total):'interim'),orient(total).join(':')));head.append(subtotal);group.append(head);
    const labels=el('div','mc-game-labels');labels.append(el('span','',groupReport?'Heim':m.home?'NTC 93':'Heim'),el('span','','Satzstände'),el('span','',groupReport?'Gast':m.home?'Gast':'NTC 93'));group.append(labels);
    section.games.forEach((g,i)=>{
     const line=el('div','mc-game'),left=el('div','mc-game-side left '+(ownSide==='home'?'ntc':'opponent')),right=el('div','mc-game-side right '+(ownSide==='away'?'ntc':'opponent')),middle=el('div','mc-game-middle');
-    const names=(node,value)=>{const list=Array.isArray(value)?value:String(value||'–').split(' / ');for(const n of list)node.append(el('span','mc-player-name',String(n||'–')))};
+    const names=(node,value)=>{const list=Array.isArray(value)?value:String(value||'–').split(' / ');for(const n of list){const raw=String(n||'–'),lk=raw.match(/\s*\(LK\s+(\d{1,2}(?:[.,]\d{1,2})?)\)/i);const player=el('span','mc-player-entry');player.append(el('span','mc-player-name',lk?raw.replace(lk[0],'').trim():raw));if(lk)player.append(el('small','mc-player-lk','LK '+lk[1]));node.append(player)}};
     names(left,m.home?g.ntc:g.opponent);names(right,m.home?g.opponent:g.ntc);
     if(Array.isArray(g.point)){const p=orient(g.point),outcome=reportOutcome(g.point);if(p[0]>p[1])left.classList.add('winner');else if(p[0]<p[1])right.classList.add('winner');if(ownSide)(ownSide==='home'?left:right).classList.add('ntc-'+colorFor(g.point))}
     middle.append(el('small','',String(i+1)+'. '+section.kind));

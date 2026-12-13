@@ -64,22 +64,31 @@ def expanded(cells):
         except (ValueError,TypeError):n=1
         out.extend([c]*n)
     return out
+REPORT_VERSION=2
+LK_PATTERN=re.compile(r'\bLK\s*[:=]?\s*(\d{1,2}(?:[.,]\d{1,2})?)(?![\d.,])',re.I)
+def lk_value(value):
+    m=LK_PATTERN.search(value)
+    if not m:return ''
+    value=m[1].replace('.',',')
+    return value if 1<=float(value.replace(',','.'))<=25 else ''
 def players(cell):
-    # nuLiga publishes surname, given name and optional lineup/LK in a cell.
-    # Preserve the sporting name and w.o. indication, not player IDs or LK.
+    # Keep explicitly published LK with the corresponding sporting name.
+    # Do not publish player IDs, infer LK from lineup ranks or invent names.
     parts=[]
     for line in cell.get_text('\n',strip=True).splitlines():
         v=' '.join(line.split())
-        v=re.sub(r'\(\s*\d+(?:\s*,\s*LK\s*[\d.,]+)?\s*\)','',v,flags=re.I).strip()
-        if not v or re.fullmatch(r'[\d\s.,()/+-]+',v) or re.fullmatch(r'LK\s*[\d,.]+',v,re.I):continue
+        lk=lk_value(v)
+        v=re.sub(r'\(\s*\d+(?:\s*,\s*LK\s*[:=]?\s*[\d.,]+)?\s*\)','',v,flags=re.I).strip()
+        v=re.sub(r'\(?\s*\bLK\s*[:=]?\s*\d{1,2}(?:[.,]\d{1,2})?\s*\)?','',v,flags=re.I).strip()
+        if not v or re.fullmatch(r'[\d\s.,()/+-]+',v):
+            if lk and parts and '(LK ' not in parts[-1]:parts[-1]+=' (LK '+lk+')'
+            continue
         if re.fullmatch(r'\(?w\.?o\.?\)?',v,re.I):
             if parts:parts[-1]+=' (w.o.)'
             continue
         if re.search(r'[@]|https?://',v,re.I):continue
-        # A player cell may contain "surname, given name" or a full name
-        # without comma. Standalone rank and LK columns are excluded above.
         if (',' in v or len(v.split())>=2) and re.search(r'[^\W\d_]',v,re.UNICODE) and not re.search(r'\d|^(?:LK|Rang|Position|Summe|Matchpunkte|Heim|Gast)\b',v,re.I):
-            parts.append(v)
+            parts.append(v+(' (LK '+lk+')' if lk else ''))
         elif not parts and re.fullmatch(r'(?:nicht angetreten|n\.a\.|n\.n\.|N\. N\.|–|-)',v,re.I):parts.append(v)
     return ' / '.join(parts)[:300]
 def table_rows(table):
@@ -130,10 +139,17 @@ def parse_report(soup,home):
                     for c in cols:
                         v=players(c)
                         if v and v not in names:names.append(v)
+                        elif not v and names:
+                            lk=lk_value(norm(c))
+                            if lk and ' / ' not in names[-1] and '(LK ' not in names[-1]:
+                                names[-1]+=' (LK '+lk+')'
                     return ' / '.join(names)
                 split=len(prefix)//2
                 h=side(prefix[:split]);a=side(prefix[split:])
-                if not h and not a:continue
+                # A confirmed sporting row can be awarded without public player
+                # names or set scores. Retain the actual points, never guess names.
+                if not h and not a:
+                    if len(raw) not in (10,12) or points not in ([1,0],[0,1]):continue
                 if points is None:points=[0,0]
                 if not home:
                     points=points[::-1];sets=[reverse_score(v) for v in sets]
@@ -183,7 +199,7 @@ def fetch_one(task):
             headings=' '.join(norm(h) for h in soup.select('h1,h2,h3'))
             status=schedule_status(headings,'')
             if not groups and not status:raise ValueError('no recognizable sporting rows; structure='+report_diagnostic(soup))
-            return task,{'sections':groups,'updated':datetime.now(ZONE).isoformat(timespec='seconds'),**status},None
+            return task,{'sections':groups,'version':REPORT_VERSION,'updated':datetime.now(ZONE).isoformat(timespec='seconds'),**status},None
         except Exception as exc:error=type(exc).__name__+': '+str(exc)[:650]
     return task,None,error
 def expected_points(m,details=None):
@@ -223,6 +239,9 @@ def enrich(rows,previous=None):
         except (OSError,ValueError,AttributeError):previous=[]
     old={(parse_qs(urlsplit(report_url(m.get('report',''))).query).get('meeting',[''])[0],m.get('home')):m for m in previous if isinstance(m,dict) and isinstance(m.get('details'),dict) and m['details'].get('sections')}
     tasks={}
+    # Refresh legacy cached reports in bounded batches to recover published LK
+    # without exceeding the recurring job's runtime or hammering nuLiga.
+    legacy_refresh_budget=60
     today=datetime.now(ZONE).date()
     for m in rows:
         url=report_url(m.get('report',''))
@@ -240,8 +259,10 @@ def enrich(rows,previous=None):
         if prev and prev.get('score')==m.get('score') and not active:
             m['details']=prev['details']
             if not recent:
-                classify_score(m,m['details'])
-                continue
+                if prev['details'].get('version',0)>=REPORT_VERSION or legacy_refresh_budget<=0:
+                    classify_score(m,m['details'])
+                    continue
+                legacy_refresh_budget-=1
         tasks.setdefault(key,[]).append(m)
     with ThreadPoolExecutor(max_workers=2) as pool:
         for key,details,error in pool.map(fetch_one,tasks):
@@ -261,6 +282,7 @@ def enrich(rows,previous=None):
                         if m.get('status')=='interrupted' and isinstance(m.get('score'),list):m['interim_score']=m['score']
                     elif totals==m['score']:
                         m['details']=details
+                        m.pop('details_status',None)
                     else:
                         print('::warning::Meeting detail totals mismatch:',parse_qs(urlsplit(key[0]).query).get('meeting'),'imported',totals,'expected',m['score'],flush=True)
                         if not m.get('details'):m['details_status']='unavailable'

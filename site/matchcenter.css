@@ -166,3 +166,11 @@
 .matchcenter[data-matchcenter="home"] .match-title>div{min-width:0;overflow-wrap:anywhere}
 .matchcenter[data-matchcenter="home"] .match-link{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:720px){.matchcenter[data-matchcenter="home"] .match-top{flex-direction:column;align-items:flex-start;gap:8px}.matchcenter[data-matchcenter="home"] .match-link{align-self:flex-end;text-align:right}}
+
+/* Explicit meeting and section scores; published player LK stays secondary. */
+.mc-report-total-block,.mc-report-subtotal-block{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.mc-report-score-label{font-size:10px;font-weight:700;color:#526963;line-height:1.2;text-align:center}
+.mc-report-subtotal-block{align-items:flex-end}
+.mc-player-entry{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
+.mc-game-side.right .mc-player-entry{justify-content:flex-end}
+.mc-player-lk{font-size:11px;font-weight:500;color:#526963;white-space:nowrap}

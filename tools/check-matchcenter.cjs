@@ -50,6 +50,8 @@ async function main(){
   assert.equal(games[4].querySelector('.mc-game-point').textContent,'0:1');
   assert.equal(games[4].querySelector('.mc-game-sets').textContent,'4:66:48:10');
   assert.equal(report.querySelector('.mc-report-total').textContent,'2:4');
+  assert.equal(report.querySelector('.mc-report-total-block .mc-report-score-label').textContent,'Gesamtergebnis');
+  assert.deepEqual([...report.querySelectorAll('.mc-report-subtotal-block .mc-report-score-label')].map(e=>e.textContent),['Einzelergebnis','Doppelergebnis']);
   report.querySelector('.mc-report-close').click();
   console.log('Report overlay verified: all six matches, every name, match points, set scores and home-away order');
   now=Date.parse(date+'T15:01:00+01:00');
