@@ -45,6 +45,9 @@ async function main(){
     for(const m of r.matches){assert(rows.some(row=>row.textContent.includes(m.opponent)),'Missing placement opponent '+m.opponent)}
     for(const button of rounds[i].querySelectorAll('.tp-report-button')){button.click();assert(w.document.querySelector('.mc-report[open]'));w.document.querySelector('.mc-report-close').click()}
    });
+   const legend=[...root.querySelectorAll('.tp-arrow-legend-item')];
+   assert.deepEqual(legend.map(e=>e.textContent),['Aufstiegsplatz','Aufstieg','Abstiegsplatz','Abstieg']);
+   assert.deepEqual(legend.map(e=>e.querySelector('.tp-rank-arrow').className),['tp-rank-arrow up outlined','tp-rank-arrow up filled','tp-rank-arrow down outlined','tp-rank-arrow down filled']);
    const regular=root.querySelector(':scope > .tp-group-fixtures');
    assert(regular,'Regular group fixtures missing: '+team.name);
    assert.equal(regular.querySelectorAll('tbody tr').length,Array.isArray(team.group_matches)?team.group_matches.length:team.matches.filter(m=>!m.placement).length);

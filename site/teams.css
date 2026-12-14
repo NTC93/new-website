@@ -54,8 +54,11 @@
 .tp-rank{display:inline-grid;grid-template-columns:18px minmax(16px,auto);align-items:center;gap:6px;vertical-align:middle}
 .tp-rank-arrow{display:inline-flex;align-items:center;justify-content:center;width:18px;height:20px}
 .tp-rank-arrow svg{width:17px;height:17px;overflow:visible}
-.tp-rank-arrow.up svg{fill:#c89a25;stroke:#9b7116;stroke-width:.7;stroke-linejoin:round;filter:drop-shadow(0 1px 0 #f6e5ad)}
-.tp-rank-arrow.down svg{fill:#c43b3b;stroke:#a02727;stroke-width:.7;stroke-linejoin:round}
+.tp-rank-arrow.up svg{fill:#c89a25;stroke:#9b7116;stroke-width:1.6;stroke-linejoin:round}
+.tp-rank-arrow.down svg{fill:#c43b3b;stroke:#a02727;stroke-width:1.6;stroke-linejoin:round}
+.tp-rank-arrow.outlined svg{fill:none}
+.tp-arrow-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px}
+.tp-arrow-legend-item{display:inline-flex;align-items:center;gap:5px}
 .tp-rank-number{font-variant-numeric:tabular-nums;text-align:right}
 .tp-relegation{display:inline-flex;align-items:center;align-self:flex-start;border:1px solid #e6b3ae;background:#fbece9;color:#a42d2d;font-weight:800;font-size:12px;line-height:1.35;padding:3px 8px;border-radius:4px;white-space:nowrap}
 .tp-card-relegation{border-top:3px solid #c43b3b}
@@ -102,7 +105,5 @@
 .tp-group-report:hover .tp-score{text-decoration:underline;text-underline-offset:3px}
 .tp-group-result .tp-muted{font-size:12px}
 
-/* Secured promotion is distinct from a provisional promotion place. */
-.tp-promotion.secured,.tp-table .tp-own .tp-promotion.secured{border-color:#9fc8ad;background:#e1f2e6;color:#18583b}
-.tp-rank-arrow.up.secured svg{fill:#25834c;stroke:#18583b;filter:none}
-.tp-table th .tp-promotion.secured{display:inline-flex;margin:3px 0 3px 7px;font-size:10px;vertical-align:middle}
+/* Gold remains the promotion color, including mathematically secured promotion. */
+.tp-promotion.secured{border-color:#d5bb59;background:#fbf4d7;color:#73540f}

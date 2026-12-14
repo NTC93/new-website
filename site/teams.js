@@ -14,13 +14,14 @@
  function sourceLine(t){const a=el('div','tp-source');a.append(el('span','',data?.updated?'Datenstand: '+new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(data.updated))+' Uhr · nuLiga / TVBB':'Quelle: nuLiga / TVBB'),link('Original bei nuLiga ↗',t?.group_url||source));return a}
  function select(label,values,value,change){const wrap=el('label','tp-select');wrap.append(el('span','',label));const s=el('select');for(const v of values){const option=el('option','',v.label??v.value);option.value=v.value;s.append(option)}s.value=value;s.addEventListener('change',()=>change(s.value));wrap.append(s);return wrap}
  function metric(label,value){const d=el('div','tp-stat');d.append(el('strong','',value??'–'),el('span','',label));return d}
- function promotion(status){if(!['promoted','position','secured'].includes(status))return null;const mark=el('span','tp-promotion'+(status==='secured'?' secured':''),status==='promoted'?'↑ Aufsteiger':status==='secured'?'↑ Aufstieg sicher':'↑ Aufstiegsplatz');mark.title=status==='secured'?'Rechnerisch gesicherter Aufstiegsplatz bei unveränderter Aufstiegsregelung':'Kennzeichnung nach nuLiga';return mark}
- function relegation(status){if(!['relegated','position'].includes(status))return null;const mark=el('span','tp-relegation',status==='relegated'?'↓ Absteiger':'↓ Abstiegsplatz');mark.title='Kennzeichnung nach nuLiga';return mark}
+ function promotion(status){if(!['promoted','position','secured'].includes(status))return null;const mark=el('span','tp-promotion'+(status==='secured'?' secured':''),status==='position'?'↑ Aufstiegsplatz':'↑ Aufstieg');mark.title=status==='secured'?'Rechnerisch gesicherter Aufstiegsplatz bei unveränderter Aufstiegsregelung':'Kennzeichnung nach nuLiga';return mark}
+ function relegation(status){if(!['relegated','position'].includes(status))return null;const mark=el('span','tp-relegation',status==='relegated'?'↓ Abstieg':'↓ Abstiegsplatz');mark.title='Kennzeichnung nach nuLiga';return mark}
  function rankArrow(r){
   const up=['promoted','position','secured'].includes(r.promotion_status),down=['relegated','position'].includes(r.relegation_status);
-  const mark=el('span','tp-rank-arrow'+(up?' up'+(r.promotion_status==='secured'?' secured':''):down?' down':''));
+  const confirmed=up?r.promotion_status!=='position':down&&r.relegation_status!=='position';
+  const mark=el('span','tp-rank-arrow'+(up?' up':down?' down':'')+(up||down?(confirmed?' filled':' outlined'):''));
   if(!up&&!down){mark.setAttribute('aria-hidden','true');return mark}
-  const description=up?(r.promotion_status==='promoted'?'Aufsteiger':r.promotion_status==='secured'?'Aufstieg rechnerisch gesichert':'Aufstiegsplatz'):(r.relegation_status==='relegated'?'Absteiger':'Abstiegsplatz');
+  const description=up?(r.promotion_status==='promoted'?'Aufstieg':r.promotion_status==='secured'?'Aufstieg rechnerisch gesichert':'Aufstiegsplatz'):(r.relegation_status==='relegated'?'Abstieg':'Abstiegsplatz');
   mark.title=description;mark.setAttribute('role','img');mark.setAttribute('aria-label',description);
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
@@ -38,8 +39,13 @@
   const tab=el('table','tp-table'),head=el('thead'),hr=el('tr');
   for(const [,label] of cols){const th=el('th','',label);th.scope='col';hr.append(th)}
   head.append(hr);tab.append(head);const tbody=el('tbody');
-  for(const r of t.table){const tr=el('tr',r.own?'tp-own':r.club?'tp-other-club':'');for(const [k] of cols){const td=el(k==='name'?'th':'td','',r[k]??'–');if(k==='name'){td.scope='row';if(r.promotion_status==='secured')td.append(promotion('secured'))}if(k==='rank'){td.classList.add('tp-rank-cell');const wrap=el('span','tp-rank');wrap.append(rankArrow(r),el('span','tp-rank-number',r.rank??'–'));td.replaceChildren(wrap)}tr.append(td)}tbody.append(tr)}
-  tab.append(tbody);scroll.append(tab);section.append(scroll,el('p','tp-legend','B = Begegnungen · S = Siege · U = Unentschieden · N = Niederlagen. Goldener Pfeil: Aufstieg / Aufstiegsplatz. Grüner Pfeil: Aufstieg rechnerisch gesichert (bei unveränderter Aufstiegsregelung). Roter Pfeil: Abstieg / Abstiegsplatz. Die ausgewählte NTC-Mannschaft ist hervorgehoben.'));
+  for(const r of t.table){const tr=el('tr',r.own?'tp-own':r.club?'tp-other-club':'');for(const [k] of cols){const td=el(k==='name'?'th':'td','',r[k]??'–');if(k==='name')td.scope='row';if(k==='rank'){td.classList.add('tp-rank-cell');const wrap=el('span','tp-rank');wrap.append(rankArrow(r),el('span','tp-rank-number',r.rank??'–'));td.replaceChildren(wrap)}tr.append(td)}tbody.append(tr)}
+  tab.append(tbody);scroll.append(tab);
+  const legend=el('div','tp-legend tp-arrow-legend');
+  for(const [status,label] of [[{promotion_status:'position'},'Aufstiegsplatz'],[{promotion_status:'secured'},'Aufstieg'],[{relegation_status:'position'},'Abstiegsplatz'],[{relegation_status:'relegated'},'Abstieg']]){
+   const item=el('span','tp-arrow-legend-item'),arrow=rankArrow(status);arrow.removeAttribute('role');arrow.removeAttribute('aria-label');arrow.removeAttribute('title');arrow.setAttribute('aria-hidden','true');item.append(arrow,el('span','',label));legend.append(item);
+  }
+  section.append(scroll,legend,el('p','tp-legend','B = Begegnungen · S = Siege · U = Unentschieden · N = Niederlagen. Ausgefüllte Pfeile kennzeichnen feststehende Auf- oder Abstiege, einschließlich rechnerisch gesicherter Aufstiege. Die ausgewählte NTC-Mannschaft ist hervorgehoben.'));
   return section;
  }
  function reportButton(t,m,badge,league=t.group){
