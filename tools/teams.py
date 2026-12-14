@@ -230,7 +230,7 @@ def enrich_group_reports(teams,previous,own_results):
                 if own_interim is not None:a['interim_score']=own_interim
                 continue
         pending.append(a)
-    enrich(pending,previous=old)
+    enrich(pending,previous=old,contexts={id(a):{'scope':'group','home_team':row.get('home'),'away_team':row.get('away')} for row,a in pairs})
     for row,a in pairs:
         for k in ('score','interim_score','status','expected_points','details','details_status','original_date','original_time','rescheduled_date','rescheduled_time'):
             if k in a:row[k]=a[k]
@@ -331,6 +331,25 @@ def promotion_certainty(table, fixtures):
     return {r['name'] for r in table if r.get('promotion') and
             sum(limits[n][1]>=limits[r['name']][0] for n in names if n!=r['name'])<places}
 
+def ntc_report_contexts(teams):
+    return {id(m):{'scope':'NTC','season':t['season'],'team':t['name'],'league':group.get('group','')}
+            for t in teams for group in [t,*t.get('rounds',[])] for m in group.get('matches',[])}
+
+def missing_ntc_reports(teams):
+    """Only scored NTC fixtures without published sporting details."""
+    contexts=ntc_report_contexts(teams)
+    missing=[]
+    for t in teams:
+        for group in [t,*t.get('rounds',[])]:
+            for m in group.get('matches',[]):
+                score=m.get('score')
+                if not isinstance(score,list) or not any(score) or m.get('details',{}).get('sections'):continue
+                missing.append({**contexts[id(m)],'date':m.get('date'),'time':m.get('time'),
+                                'opponent':m.get('opponent'),'home':m.get('home'),'score':score,
+                                'report':report_url(m.get('report','')) or None,
+                                'reason':'details unavailable' if report_url(m.get('report','')) else 'no report link'})
+    return sorted(missing,key=lambda m:(m['season'],m['date'] or '',m['team'],m['opponent'] or ''))
+
 def main():
     previous=previous_data()
     teams=discover_teams(previous)
@@ -425,11 +444,15 @@ def main():
     def meetings(records):
         return [m for t in records for group in [t,*t.get('rounds',[])] for m in group.get('matches',[]) if isinstance(m.get('score'),list) and any(m['score'])]
     all_results=meetings(teams)
-    enrich(all_results,previous=meetings(previous.get('teams',[])))
+    enrich(all_results,previous=meetings(previous.get('teams',[])),contexts=ntc_report_contexts(teams))
     enrich_group_reports(teams,previous.get('teams',[]),all_results)
     for season in sorted({t['season'] for t in teams}):
         rows=meetings([t for t in teams if t['season']==season])
         print('Team report coverage:',season,sum(bool(m.get('details',{}).get('sections')) for m in rows),'of',len(rows),'results',flush=True)
+    missing=missing_ntc_reports(teams)
+    print('Missing NTC match reports:',len(missing),flush=True)
+    for m in missing:
+        print('::warning::Missing NTC match report: '+json.dumps(m,ensure_ascii=False),flush=True)
     # Audit the exact serialized placement data, not just the group import count.
     for team in teams:
         for extra in team.get('rounds',[]):

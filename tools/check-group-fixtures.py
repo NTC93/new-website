@@ -39,3 +39,15 @@ assert promotion_certainty(standings,fixtures2)=={'A'}
 fixtures2[2]['score']=None;standings[0].update(played='2',points='4:0');standings[3].update(played='0',points='0:0')
 assert promotion_certainty(standings,fixtures2)==set()
 print('Promotion certainty: strict point bounds, complete schedule and tie safeguards verified')
+
+# NTC-only missing-report audit includes regular and placement fixtures, not
+# foreign group fixtures, unplayed meetings or already imported reports.
+from teams import missing_ntc_reports
+link='https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/meetingReport?federation=TVBB&meeting=12345'
+base={'date':'2026-06-07','time':'10:00','home':True,'opponent':'Gast','score':[4,2],'report':link}
+sample=[{'name':'Herren 30','season':'Sommer 2026','group':'Gruppe A','matches':[base,dict(base,score=None),dict(base,details={'sections':[{'kind':'Einzel'}]})],'group_matches':[base],'rounds':[{'group':'Platzierung','matches':[dict(base,date='2026-08-01',report='')]}]}]
+missing=missing_ntc_reports(sample)
+assert len(missing)==2 and missing[0]['team']=='Herren 30' and missing[0]['opponent']=='Gast'
+assert missing[0]['report'].endswith('meeting=12345') and missing[0]['score']==[4,2]
+assert missing[1]['league']=='Platzierung' and missing[1]['reason']=='no report link'
+print('Missing NTC match report audit verified')

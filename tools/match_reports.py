@@ -233,7 +233,15 @@ def classify_score(m,details=None):
     elif m.get('status')!='cancelled' and total in (3,6,9):
         m['status']='completed'
 
-def enrich(rows,previous=None):
+def report_log_context(m,context=None):
+    """Public sporting metadata only; never log player or contact details."""
+    result={k:m[k] for k in ('team','opponent','date','time','league','home','score') if k in m}
+    result.update(context or {})
+    result['report']=report_url(m.get('report','')) or None
+    return json.dumps(result,ensure_ascii=False)
+
+def enrich(rows,previous=None,contexts=None):
+    contexts=contexts or {}
     if previous is None:
         try:previous=json.loads(Path('site/matches-previous.json').read_text(encoding='utf-8')).get('matches',[])
         except (OSError,ValueError,AttributeError):previous=[]
@@ -284,10 +292,10 @@ def enrich(rows,previous=None):
                         m['details']=details
                         m.pop('details_status',None)
                     else:
-                        print('::warning::Meeting detail totals mismatch:',parse_qs(urlsplit(key[0]).query).get('meeting'),'imported',totals,'expected',m['score'],flush=True)
+                        print('::warning::Meeting detail totals mismatch:',parse_qs(urlsplit(key[0]).query).get('meeting'),'imported',totals,'expected',m['score'],report_log_context(m,contexts.get(id(m))),flush=True)
                         if not m.get('details'):m['details_status']='unavailable'
                 else:
                     classify_score(m,m.get('details'))
                     if not m.get('details'):m['details_status']='unavailable'
-            if error:print('::warning::Meeting detail unavailable:',parse_qs(urlsplit(key[0]).query).get('meeting'),error,flush=True)
+                if error:print('::warning::Meeting detail unavailable:',parse_qs(urlsplit(key[0]).query).get('meeting'),report_log_context(m,contexts.get(id(m))),error,flush=True)
     print('Public meeting details:',sum(bool(m.get('details',{}).get('sections')) for m in rows),'of',sum(isinstance(m.get('score'),list) for m in rows),'scored matches',flush=True)
