@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from bs4 import BeautifulSoup
 import requests
 from match_reports import enrich,report_url,schedule_status, schedule_status_text
+from schedule_overrides import hall_work_postponement
 
 BASE='https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/'
 CLUB=BASE+'clubTeams?club=36381'
@@ -160,6 +161,7 @@ def parse_group(soup,placement=False):
                 if status.get('status')=='interrupted':
                     row['interim_score']=result
                     row['score']=None
+                hall_work_postponement(row,group=True)
                 matches.append(row)
     # A legitimate empty schedule can precede the season; never fabricate ranks.
     if not standings and not (placement and matches):raise ValueError('No ranking rows found in group' if not placement else 'No placement matches found')

@@ -22,3 +22,13 @@ with patch('matchcenter.requests.get',return_value=invalid) as get, patch('match
     else:
         raise AssertionError('Invalid schedule must not be published')
 print('Club schedule retry and fail-closed behavior verified.')
+
+# Only the confirmed home fixture is postponed; official replacement dates win.
+from schedule_overrides import hall_work_postponement
+fixture={'date':'2026-12-19','time':'10:00','team':'U12 II','home':True,'opponent':'NTC "Die Känguruhs"','score':None}
+assert hall_work_postponement(fixture) and fixture['status']=='postponed' and not fixture.get('rescheduled_date')
+for change in ({'time':'16:00'},{'date':'2027-01-09'},{'score':[4,2]},{'rescheduled_date':'2027-01-09'},{'home':False},{'team':'U15 männlich'}):
+    row={**fixture,**change}
+    assert not hall_work_postponement(row)
+group={'date':'2026-12-19','time':'10:00','home':'Neuenhagener Tennisclub 93 II','away':'NTC "Die Känguruhs"','score':None}
+assert hall_work_postponement(group,group=True)

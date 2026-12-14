@@ -7,6 +7,7 @@ from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
 import requests
 from match_reports import enrich, schedule_status, schedule_status_text
+from schedule_overrides import hall_work_postponement
 
 URL = 'https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/clubMeetings?club=36381'
 TEAM = re.compile(r'^Neuenhagener (?:Tennisclub|TC) 93(?:\s+(I{1,3}|IV|V|VI{0,3}|IX|X))?$', re.I)
@@ -198,6 +199,8 @@ def fetch_club_fixtures():
 def main():
     rows=fetch_club_fixtures()
     rows=merge_team_fixtures(rows)
+    for row in rows:
+        if hall_work_postponement(row):print('Club-confirmed postponement: U12 II vs NTC Die Känguruhs, 19.12.2026 10:00; replacement date open',flush=True)
     now=datetime.now(ZoneInfo('Europe/Berlin'))
     for row in rows:
         try:row['start_at']=datetime.fromisoformat(row['date']+'T'+row['time']).replace(tzinfo=ZoneInfo('Europe/Berlin')).isoformat()

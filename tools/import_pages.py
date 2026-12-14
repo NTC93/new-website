@@ -590,7 +590,7 @@ def club_event_list(compact=False):
             else:
                 dates=[first+' –',end[8:10]+'. '+months[int(end[5:7])-1]]
                 if end[:4]!=start[:4]:year=start[:4]+'–'+end[:4]
-        meta=' · '.join(v for v in [(d.get('time','')+' Uhr') if d.get('time') else '',d.get('venue','')] if v)
+        meta=' · '.join(v for v in [(d.get('time','')+('–'+d['end_time'] if d.get('end_time') else '')+' Uhr') if d.get('time') else '',d.get('venue','')] if v)
         status=d.get('status','')
         esc=lambda v:html.escape(str(v),quote=True)
         weekdays=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag']
