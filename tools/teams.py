@@ -287,6 +287,50 @@ def discover_teams(previous):
     print('Refreshing known nuLiga groups from previous index:', len(teams), flush=True)
     return teams
 
+def promotion_certainty(table, fixtures):
+    """Prove a direct promotion place by worst-case table-point differences.
+
+    Only use a complete balanced round-robin schedule and standings that
+    reconcile with played fixtures. Equality is deliberately not a proof:
+    match/set/game tiebreakers could still change the order.
+    """
+    from collections import Counter
+    from itertools import combinations
+    names=[r.get('name') for r in table]
+    places=sum(bool(r.get('promotion')) for r in table)
+    if len(names)<2 or len(set(names))!=len(names) or not places or places>=len(names):
+        return set()
+    if sorted(r['rank'] for r in table if r.get('promotion'))!=list(range(1,places+1)):
+        return set()
+    pairs=Counter(); played=Counter(); remaining=Counter(); won=Counter(); lost=Counter()
+    for f in fixtures:
+        h,a=f.get('home'),f.get('away')
+        if h not in names or a not in names or h==a:return set()
+        pairs[tuple(sorted((h,a)))]+=1
+        score=f.get('score')
+        if f.get('status') in ('cancelled','interrupted','postponed','partial','in_progress') or not isinstance(score,list) or len(score)!=2 or sum(score) not in (3,6,9):
+            remaining[h]+=1;remaining[a]+=1
+            continue
+        played[h]+=1;played[a]+=1
+        points=2 if score[0]>score[1] else 0 if score[0]<score[1] else 1
+        won[h]+=points;lost[h]+=2-points;won[a]+=2-points;lost[a]+=points
+    # Avoid false guarantees if a group schedule has missing or duplicate rows.
+    expected=[pairs[tuple(sorted(pair))] for pair in combinations(names,2)]
+    if not expected or min(expected)<1 or len(set(expected))!=1:return set()
+    limits={}
+    for row in table:
+        name=row['name']
+        points=re.fullmatch(r'\s*(\d+)\s*:\s*(\d+)\s*',str(row.get('points','')))
+        try: count=int(row.get('played',''))
+        except (TypeError,ValueError):return set()
+        if not points or count!=played[name]:return set()
+        positive,negative=map(int,points.groups())
+        if (positive,negative)!=(won[name],lost[name]):return set()
+        diff=positive-negative
+        limits[name]=(diff-2*remaining[name],diff+2*remaining[name])
+    return {r['name'] for r in table if r.get('promotion') and
+            sum(limits[n][1]>=limits[r['name']][0] for n in names if n!=r['name'])<places}
+
 def main():
     previous=previous_data()
     teams=discover_teams(previous)
@@ -337,9 +381,11 @@ def main():
         # A current promotion position is not yet a confirmed season result.
         # Only mark a completed competition as promoted when its entire schedule
         # has been played, not simply when the team occupies first place.
-        complete=bool(fixtures) and all(f['score'] is not None for f in fixtures)
+        complete=bool(fixtures) and all(isinstance(f.get('score'),list) and sum(f['score']) in (3,6,9) and f.get('status') not in ('cancelled','interrupted','postponed','partial','in_progress') for f in fixtures)
+        secured=promotion_certainty(table,fixtures) if not team.get('placement') and not complete else set()
         for row in table:
-            row['promotion_status']=('promoted' if complete else 'position') if row.get('promotion') else ''
+            row['promotion_status']=('promoted' if complete else 'secured' if row['name'] in secured else 'position') if row.get('promotion') else ''
+        if secured:print('Mathematically secured promotion:',team['group'],', '.join(sorted(secured)),flush=True)
         for row in table:
             row['relegation_status']=('relegated' if complete else 'position') if row.get('relegation') else ''
         team['promotion_status']=mine[0]['promotion_status'] if len(mine)==1 else ''

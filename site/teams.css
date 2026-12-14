@@ -101,3 +101,8 @@
 .tp-group-report{display:inline-block}
 .tp-group-report:hover .tp-score{text-decoration:underline;text-underline-offset:3px}
 .tp-group-result .tp-muted{font-size:12px}
+
+/* Secured promotion is distinct from a provisional promotion place. */
+.tp-promotion.secured,.tp-table .tp-own .tp-promotion.secured{border-color:#9fc8ad;background:#e1f2e6;color:#18583b}
+.tp-rank-arrow.up.secured svg{fill:#25834c;stroke:#18583b;filter:none}
+.tp-table th .tp-promotion.secured{display:inline-flex;margin:3px 0 3px 7px;font-size:10px;vertical-align:middle}

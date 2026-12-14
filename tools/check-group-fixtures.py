@@ -21,3 +21,21 @@ report={'sections':[{'kind':'Einzel','games':[{'ntc':'Gast','opponent':'Heim','p
 flipped=flip_report(report)
 assert flipped['sections'][0]['games'][0]=={'ntc':'Heim','opponent':'Gast','point':[1,0],'sets':['6:4','6:3']}
 assert flip_report(flipped)==report
+
+
+# Promotion proof: A cannot be caught in a four-team single round robin.
+from teams import promotion_certainty
+standings=[{'name':n,'rank':i+1,'promotion':i==0,'played':str(b),'points':p} for i,(n,b,p) in enumerate([('A',3,'6:0'),('B',2,'2:2'),('C',2,'2:2'),('D',1,'0:2')])]
+fixtures=[{'home':h,'away':a,'score':s} for h,a,s in [('A','B',[4,2]),('A','C',[4,2]),('A','D',[4,2]),('B','C',[3,3]),('B','D',None),('C','D',None)]]
+# B/C draw gives 1:3, not 2:2.
+standings[1]['points']=standings[2]['points']='1:3'
+assert promotion_certainty(standings,fixtures)=={'A'}
+assert promotion_certainty(standings,fixtures[:-1])==set()
+# Tied maximum points must not be declared safe.
+fixtures2=[dict(f) for f in fixtures];fixtures2[3]['score']=[4,2]
+standings[1]['points']='2:2';standings[2]['points']='0:4'
+assert promotion_certainty(standings,fixtures2)=={'A'}
+# A has one remaining match, B could still tie its minimum.
+fixtures2[2]['score']=None;standings[0].update(played='2',points='4:0');standings[3].update(played='0',points='0:0')
+assert promotion_certainty(standings,fixtures2)==set()
+print('Promotion certainty: strict point bounds, complete schedule and tie safeguards verified')
