@@ -1512,50 +1512,7 @@ def add_daily_photo_pool(root):
     def photo_identity(src):
         # Localized filenames start with a URL digest. Ignore WP resize suffixes.
         name=re.sub(r'^[0-9a-f]{16}-','',Path(src).stem)
-        return re.sub(r'-\d+x\d+
-# Navigation to the club restaurant goes through the new local landing page.
-for file in ROOT.rglob('*.html'):
-    soup=BeautifulSoup(file.read_text(encoding='utf-8'),'html.parser')
-    for a in soup.select('a[href]'):
-        try:
-            u=urlsplit(a['href'])
-            host=(u.hostname or '').lower()
-        except ValueError:continue
-        if host=='due-fratelli-neuenhagen.de' and u.path in ('','/') and not u.query and not u.fragment:
-            if file!=ROOT/'gastronomie/index.html' or a.find_parent('footer') or a.find_parent('header'):
-                a['href']='/gastronomie/'
-                a.attrs.pop('target',None)
-                continue
-        if 'foot-admin-link' in a.get('class',[]) and u.path=='/admin/':
-            a['target']='_blank'
-            a['rel']=['noopener','noreferrer']
-            continue
-        if host and u.scheme in ('','http','https') and host not in ('ntc93.de','www.ntc93.de','neu.ntc93.de'):
-            a['target']='_blank'
-            rel=a.get('rel',[])
-            if isinstance(rel,str):rel=rel.split()
-            a['rel']=list(dict.fromkeys([*rel,'noopener','noreferrer']))
-        elif not host or host in ('ntc93.de','www.ntc93.de','neu.ntc93.de'):
-            a.attrs.pop('target',None)
-    # Catch the old misspelling in every visible heading, menu label and body,
-    # including pages outside the youth group that link to the concept.
-    for node in list(soup.find_all(string=True)):
-        if node.parent.name in ('script','style'):continue
-        corrected=fix_funding_spelling(str(node))
-        if corrected!=str(node):node.replace_with(corrected)
-    file.write_text(str(soup),encoding='utf-8')
-
-archive_report['discovered']=len(NEWS)
-archive_report['imported']=sum(1 for p,_,_ in NEWS if p in local)
-archive_report['failed']=[p for p,_,_ in NEWS if p not in local]
-report={'drone_video':DRONE_REPORT,'sponsor_count':len(SPONSORS),'archive':archive_report,'media_and_links':migration,'imported':sorted(local),'skipped':{p:re.sub(r'https?://[^\s]+','[URL]',err) for p,(_,_,_,err) in loaded.items() if err}}
-if archive_report['expected'] and archive_report['imported']<archive_report['expected']:
-    raise RuntimeError('Archive incomplete: '+str(archive_report['imported'])+' imported, at least '+str(archive_report['expected'])+' indicated by source')
-print('Legacy asset/link migration:',migration['assets_downloaded'],'files;',len(migration['missing_assets']),'missing assets;',len(migration['unresolved_links']),'unresolved references')
-
-(ROOT/'migration-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
-print('Imported',len(local),'pages:',', '.join(sorted(local)))
-,'',name).casefold()
+        return re.sub(r'-\d+x\d+$','',name).casefold()
     def photo_info(src,existing=False):
         if not src.startswith('/media/') or Path(src).suffix.lower() not in ('.jpg','.jpeg','.png','.webp'):return None
         name=photo_identity(src)
