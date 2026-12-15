@@ -91,11 +91,12 @@ function showReport(m,trigger){
  const scoreboard=el('div','mc-report-scoreboard');
  const our=el('div','mc-report-team'+(!groupReport||ownSide==='home'?' ntc':''));our.append(el('small','',groupReport?'Heim'+(ownSide==='home'?' · NTC 93':''):m.home?'Heim · NTC 93':'Auswärts · NTC 93'),el('strong','',m.team));
  const other=el('div','mc-report-team '+(groupReport&&ownSide==='away'?'ntc':'opponent'));other.append(el('small','',groupReport?'Gast'+(ownSide==='away'?' · NTC 93':''):m.home?'Auswärts':'Heim'),el('strong','',m.opponent));
- const scored=Array.isArray(m.score)&&m.score.some(n=>n>0)&&!['interrupted','postponed','in_progress','partial','cancelled'].includes(m.status),orient=values=>m.home?values:[...values].reverse(),result=scored?orient(m.score).join(':'):Array.isArray(m.interim_score)?orient(m.interim_score).join(':'):'–';
+ const provisional=Array.isArray(m.provisional_score)&&!m.score;
+ const scored=Array.isArray(m.score)&&m.score.some(n=>n>0)&&!['interrupted','postponed','in_progress','partial','cancelled'].includes(m.status),orient=values=>m.home?values:[...values].reverse(),result=scored?orient(m.score).join(':'):Array.isArray(m.interim_score)?orient(m.interim_score).join(':'):provisional?orient(m.provisional_score).join(':'):'–';
  const score=el('div','mc-report-total'+(scored?' '+colorFor(m.score):' interim'),result);
- const totalBlock=el('div','mc-report-total-block');totalBlock.append(el('small','mc-report-score-label',scored?'Gesamtergebnis':Array.isArray(m.interim_score)?'Zwischenstand':'Gesamtergebnis'),score);
+ const totalBlock=el('div','mc-report-total-block');totalBlock.append(el('small','mc-report-score-label',provisional?'Vorläufiges Gesamtergebnis':scored?'Gesamtergebnis':Array.isArray(m.interim_score)?'Zwischenstand':'Gesamtergebnis'),score);
  scoreboard.append(m.home?our:other,totalBlock,m.home?other:our);content.append(meta,scoreboard);
- if(!scored){const label=m.status==='interrupted'?'Unterbrochen · '+continuation(m):m.status==='postponed'?'Verschoben · '+continuation(m):m.status==='cancelled'?'Abgesagt':Array.isArray(m.interim_score)?'Zwischenstand · noch kein Endergebnis':'Das Endergebnis wurde bei nuLiga noch nicht eingetragen.';content.append(el('p','mc-report-empty',label));if(m.interim_sets||m.interim_games)content.append(el('p','mc-report-meta',[m.interim_sets?'Sätze: '+(m.home?m.interim_sets:m.interim_sets.split(':').reverse().join(':')):'',m.interim_games?'Spiele: '+(m.home?m.interim_games:m.interim_games.split(':').reverse().join(':')):''].filter(Boolean).join(' · ')))}
+ if(!scored){const label=provisional?'Laut Spielbogen · in nuLiga noch nicht bestätigt':m.status==='interrupted'?'Unterbrochen · '+continuation(m):m.status==='postponed'?'Verschoben · '+continuation(m):m.status==='cancelled'?'Abgesagt':Array.isArray(m.interim_score)?'Zwischenstand · noch kein Endergebnis':'Das Endergebnis wurde bei nuLiga noch nicht eingetragen.';content.append(el('p','mc-report-empty',label));if(m.interim_sets||m.interim_games)content.append(el('p','mc-report-meta',[m.interim_sets?'Sätze: '+(m.home?m.interim_sets:m.interim_sets.split(':').reverse().join(':')):'',m.interim_games?'Spiele: '+(m.home?m.interim_games:m.interim_games.split(':').reverse().join(':')):''].filter(Boolean).join(' · ')))}
  if(!m.details?.sections?.length)content.append(el('p','mc-report-empty','Die Einzelergebnisse sind noch nicht verfügbar oder konnten nicht übernommen werden.'));
  else{
   for(const section of m.details.sections){
@@ -155,6 +156,9 @@ function row(m,status,now=Date.now()){
  }
  else if(status==='running'){
   const t=el('div','match-status live'+(Array.isArray(m.interim_score)?' has-interim':''));const label=el('strong','match-live-label','Laufend');label.prepend(el('span','match-live-dot'));t.append(label);if(Array.isArray(m.interim_score)){label.textContent='Zwischenstand';label.classList.add('match-interim-label');t.append(el('span','match-interim',m.interim_score.join(':')))}else if(scheduled.time)t.append(el('small','','seit '+scheduled.time+' Uhr'));t.title='Seit '+(scheduled.time||'angesetztem Beginn')+' Uhr · Status anhand der angesetzten Spielzeit (6 Stunden)';a.append(t);
+ }
+ else if(status==='ended'&&Array.isArray(m.provisional_score)){
+  const t=el('div','match-status awaiting has-interim');t.append(el('strong','match-interim-label','Vorläufig'),el('span','match-interim',m.provisional_score.join(':')));t.title='Gesamtergebnis laut Spielbogen; in nuLiga noch nicht bestätigt';a.append(t);
  }
  else if(status==='ended'){
   const t=el('div','match-status awaiting');t.append(el('strong','','Beendet'),el('small','','Ergebnis offen'));t.title='Spielzeit abgelaufen; Ergebnis bei nuLiga noch nicht eingetragen';a.append(t);

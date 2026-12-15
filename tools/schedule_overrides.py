@@ -20,3 +20,15 @@ def hall_work_postponement(row,group=False):
     row.update(status='postponed',original_date='2026-12-19',original_time='10:00',score=None)
     row.pop('start_at',None)
     return True
+
+
+def wespen_provisional_result(row):
+    """Matchcenter-only aggregate from the club's paper report; nuLiga wins."""
+    if (row.get('date'),row.get('time'),row.get('home'))!=('2026-12-12','18:00',False):
+        return False
+    if key(row.get('team')) not in ('u18weiblich','u18weiblichi') or key(row.get('opponent'))!='svzehlendorferwespenii':
+        return False
+    if row.get('score') is not None or row.get('interim_score') is not None or row.get('status') not in (None,'scheduled') or row.get('rescheduled_date') or row.get('details'):
+        return False
+    row['provisional_score']=[0,6]
+    return True

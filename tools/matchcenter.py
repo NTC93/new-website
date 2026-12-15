@@ -7,7 +7,7 @@ from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
 import requests
 from match_reports import enrich, schedule_status, schedule_status_text
-from schedule_overrides import hall_work_postponement
+from schedule_overrides import hall_work_postponement, wespen_provisional_result
 
 URL = 'https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/clubMeetings?club=36381'
 TEAM = re.compile(r'^Neuenhagener (?:Tennisclub|TC) 93(?:\s+(I{1,3}|IV|V|VI{0,3}|IX|X))?$', re.I)
@@ -210,6 +210,7 @@ def main():
         if row.get('status') in ('interrupted','postponed','in_progress','partial') and row.get('score') is not None:
             if row.get('status')!='postponed':row.setdefault('interim_score',row['score'])
             row['score']=None
+        wespen_provisional_result(row)
     stamp_results(rows,now)
     today=now.date().isoformat()
     print('Matchcenter today:',json.dumps([{'team':m['team'],'time':m['time'],'opponent':m['opponent'],'score':m['score']} for m in rows if m['date']==today],ensure_ascii=False),flush=True)
