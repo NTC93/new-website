@@ -18,8 +18,7 @@ const item=(slug,date,more={})=>({slug:slug.toLowerCase(),title:slug,data:{date,
   const v=dom.window,d=v.document,Native=v.Date;v.Date=class extends Native{constructor(...a){super(...(a.length?a:[now]))}};
   v.setInterval=()=>0;v.matchMedia=()=>({matches:true,addEventListener(){}});
   v.fetch=async url=>({ok:rows!==null,json:async()=>({items:String(url).includes('public=events')?(rows||[]):[]})});
-  const original=d.querySelectorAll('.hero .slide').length;
-  v.eval(slider);v.eval(script);await new Promise(r=>setTimeout(r,35));
+  v.eval(slider);const original=d.querySelectorAll('.hero .slide').length;v.eval(script);await new Promise(r=>setTimeout(r,35));
   assert(!d.querySelector('.hero-next-event'),'No separate card');
   const slide=d.querySelector('[data-event-slide]');
   assert.equal(!!slide,!!expected,now);assert.equal(d.querySelectorAll('.hero .slide').length,original+(expected?1:0));

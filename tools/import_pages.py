@@ -1497,6 +1497,135 @@ migration=localize(ROOT)
 if migration['missing_assets']:
     raise RuntimeError('Incomplete offline media / migration snapshot: '+str(migration['missing_assets'][:10]))
 
+
+def add_daily_photo_pool(root):
+    """Reuse actual, localized club photos; do not make new legacy requests."""
+    import hashlib
+    from PIL import Image, ImageOps
+    file=root/'index.html'
+    doc=BeautifulSoup(file.read_text(encoding='utf-8'),'html.parser')
+    slider=doc.select_one('.hero .slides')
+    if slider is None:return
+    original=slider.select('img.slide')
+    seen=set()
+    fingerprints=[]
+    def photo_identity(src):
+        # Localized filenames start with a URL digest. Ignore WP resize suffixes.
+        name=re.sub(r'^[0-9a-f]{16}-','',Path(src).stem)
+        return re.sub(r'-\d+x\d+
+# Navigation to the club restaurant goes through the new local landing page.
+for file in ROOT.rglob('*.html'):
+    soup=BeautifulSoup(file.read_text(encoding='utf-8'),'html.parser')
+    for a in soup.select('a[href]'):
+        try:
+            u=urlsplit(a['href'])
+            host=(u.hostname or '').lower()
+        except ValueError:continue
+        if host=='due-fratelli-neuenhagen.de' and u.path in ('','/') and not u.query and not u.fragment:
+            if file!=ROOT/'gastronomie/index.html' or a.find_parent('footer') or a.find_parent('header'):
+                a['href']='/gastronomie/'
+                a.attrs.pop('target',None)
+                continue
+        if 'foot-admin-link' in a.get('class',[]) and u.path=='/admin/':
+            a['target']='_blank'
+            a['rel']=['noopener','noreferrer']
+            continue
+        if host and u.scheme in ('','http','https') and host not in ('ntc93.de','www.ntc93.de','neu.ntc93.de'):
+            a['target']='_blank'
+            rel=a.get('rel',[])
+            if isinstance(rel,str):rel=rel.split()
+            a['rel']=list(dict.fromkeys([*rel,'noopener','noreferrer']))
+        elif not host or host in ('ntc93.de','www.ntc93.de','neu.ntc93.de'):
+            a.attrs.pop('target',None)
+    # Catch the old misspelling in every visible heading, menu label and body,
+    # including pages outside the youth group that link to the concept.
+    for node in list(soup.find_all(string=True)):
+        if node.parent.name in ('script','style'):continue
+        corrected=fix_funding_spelling(str(node))
+        if corrected!=str(node):node.replace_with(corrected)
+    file.write_text(str(soup),encoding='utf-8')
+
+archive_report['discovered']=len(NEWS)
+archive_report['imported']=sum(1 for p,_,_ in NEWS if p in local)
+archive_report['failed']=[p for p,_,_ in NEWS if p not in local]
+report={'drone_video':DRONE_REPORT,'sponsor_count':len(SPONSORS),'archive':archive_report,'media_and_links':migration,'imported':sorted(local),'skipped':{p:re.sub(r'https?://[^\s]+','[URL]',err) for p,(_,_,_,err) in loaded.items() if err}}
+if archive_report['expected'] and archive_report['imported']<archive_report['expected']:
+    raise RuntimeError('Archive incomplete: '+str(archive_report['imported'])+' imported, at least '+str(archive_report['expected'])+' indicated by source')
+print('Legacy asset/link migration:',migration['assets_downloaded'],'files;',len(migration['missing_assets']),'missing assets;',len(migration['unresolved_links']),'unresolved references')
+
+(ROOT/'migration-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+print('Imported',len(local),'pages:',', '.join(sorted(local)))
+,'',name).casefold()
+    def photo_info(src,existing=False):
+        if not src.startswith('/media/') or Path(src).suffix.lower() not in ('.jpg','.jpeg','.png','.webp'):return None
+        name=photo_identity(src)
+        if name in seen or re.search(r'logo|icon|favicon|banner|flyer|plakat|poster|sponsor|qr.?code|wappen|platzhalter|screenshot|ausschreibung|urkunde',name,re.I):return None
+        path=root/src.lstrip('/')
+        if not path.is_file():return None
+        try:
+            with Image.open(path) as im:
+                im=ImageOps.exif_transpose(im)
+                w,h=im.size
+                if not existing and (w<850 or h<420 or w/h<1.25 or w/h>2.65):return None
+                if not existing and im.mode in ('P','LA','RGBA'):return None
+                # Reject near-identical resizes/crops from the same original.
+                small=list(im.convert('L').resize((9,8)).getdata())
+                fp=sum((small[y*9+x]>small[y*9+x+1])<<(y*8+x) for y in range(8) for x in range(8))
+                if not existing and any((fp^other).bit_count()<=5 for other in fingerprints):return None
+        except (OSError,ValueError):return None
+        seen.add(name);fingerprints.append(fp)
+        return w,h
+    for im in original:
+        photo_info(im.get('src',''),True)
+    # One photo per editorial source on the first pass, then fill up from
+    # their galleries if necessary. Only reuse existing published club media.
+    categories=[
+      ('/ueber-uns/','Unsere Tennisanlage','Sport und Gemeinschaft beim NTC 93.','Den Verein entdecken'),
+      ('/jugend/','Unsere Tennisjugend','Nachwuchs und gemeinsames Training beim NTC 93.','Zur Jugend'),
+      ('/trainingskonzept/','Training beim NTC','Gemeinsam auf dem Platz.','Zum Trainingskonzept'),
+      ('/clubmeisterschaften-ntc-nachwuchs-im-wettkampffieber/','Unser Nachwuchs','Tennis mit Begeisterung und Teamgeist.','Zum Vereinsbericht'),
+      ('/damen-65-einladungsturnier-eine-tradition-die-verbindet/','Tennis und Gemeinschaft','Begegnungen auf und neben dem Platz.','Zum Vereinsbericht'),
+      ('/19-jahre-fuer-die-1-herren-danke-benny/','Unsere Mannschaften','Tennis verbindet Generationen.','Zum Vereinsbericht'),
+      ('/herren-50-bleiben-2026-ungeschlagen/','Mannschaftssport beim NTC','Gemeinsam auf dem Platz.','Zum Vereinsbericht'),
+      ('/u10-midcourt-matchpraxis-startet-in-die-wintersaison/','Unser Nachwuchs','Spielpraxis und Freude am Tennis.','Zum Vereinsbericht'),
+      ('/gastronomie/','Unser Clubleben','Auch neben dem Platz ein Ort der Begegnung.','Zur Gastronomie')]
+    known={item[0] for item in categories}
+    for path,title,date in sorted(NEWS,key=lambda x:x[0]):
+        if path not in known and re.search(r'turnier|schleifchen|clubmeister|saisoneröffnung|saisoneroeffnung|sommerfest|pfingst|vereinsfest|mannschaft|jugend|tennisfest',path,re.I):
+            categories.append((path,'Impressionen aus dem NTC','Sport, Gemeinschaft und Vereinsleben.','Zum Vereinsbericht'))
+    groups=[]
+    for path,caption,body,button in categories:
+        page=root/path.strip('/')/'index.html'
+        if not page.is_file():continue
+        parsed=BeautifulSoup(page.read_text(encoding='utf-8'),'html.parser')
+        photos=parsed.select('main .article-featured img, main .article-inline-photo, main .article-gallery img, main .detail-photo, main .youth-media-grid img, main .gastro-hero img, main .gastro-gallery img')
+        candidates=[]
+        for im in photos:
+            src=im.get('src','')
+            if src and src not in [x[0] for x in candidates]:candidates.append((src,caption,body,button,path))
+        if candidates:groups.append(candidates)
+    added=0
+    template=doc.new_tag('template',attrs={'data-hero-photo-pool':''})
+    # Limit the pool to twelve photos total. Round-robin across source pages.
+    for offset in range(max((len(g) for g in groups),default=0)):
+        for group in groups:
+            if len(original)+added>=12:break
+            if offset>=len(group):continue
+            src,caption,body,button,path=group[offset]
+            if not photo_info(src):continue
+            slug='hero-pool-'+hashlib.sha256(src.encode()).hexdigest()[:16]
+            im=doc.new_tag('img',attrs={'class':'slide','src':src,'alt':caption,'decoding':'async',
+                'data-cms-slug':slug,'data-title':'Tennis in Neuenhagen.','data-body':body,
+                'data-button':button,'data-link':path,'data-caption':caption})
+            template.append(im);added+=1
+        if len(original)+added>=12:break
+    if added:slider.append(template)
+    file.write_text(str(doc),encoding='utf-8')
+    print('Daily hero photo pool:',len(original)+added,'local photos; fixed drone and automatic event are separate',flush=True)
+    if len(original)+added<10:print('::warning::Hero photo pool below target: not enough verified landscape club photos',flush=True)
+
+add_daily_photo_pool(ROOT)
+
 # Static links receive the policy too, so it works even with JavaScript disabled.
 # Navigation to the club restaurant goes through the new local landing page.
 for file in ROOT.rglob('*.html'):
