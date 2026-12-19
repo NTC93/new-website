@@ -68,7 +68,7 @@ for p in ['/damen-ii-mit-starkem-remis-herren-30-souveraen/','/grosse-ehre-fuer-
     pages.setdefault(p,'')
 
 # Explicitly verified recent article URLs also serve as fallback.
-NEWS = [["/herren-50-bleiben-2026-ungeschlagen/","Herren 50 2026 ungeschlagen","07.12.2026"],["/happy-birthday-lieber-ntc-93/","Happy Birthday, lieber NTC 93","07.12.2026"],["/damen-ii-mit-starkem-remis-herren-30-souveraen/","Damen II mit starkem Remis, Herren 30 souverän","19.11.2026"],["/grosse-ehre-fuer-gabi-faika/","Große Ehre für Gabi Faika","15.11.2026"],["/erster-aufschlag-fuer-die-wintersaison/","Erster Aufschlag für die Wintersaison","09.11.2026"],["/gemeinsam-fuer-unseren-neuen-kinderspielplatz-jetzt-abstimmen/","Gemeinsam für unseren neuen Kinderspielplatz: Jetzt abstimmen!","04.11.2026"],["/das-fazit-faellt-positiv-aus/","„Das Fazit fällt positiv aus“","22.10.2026"],["/clubmeisterschaften-ntc-nachwuchs-im-wettkampffieber/","NTC-Nachwuchs im Wettkampffieber",""],["/33-jahre-ntc-und-ein-brunch-zum-anstossen/","33 Jahre NTC – und ein Brunch zum Anstoßen",""],["/19-jahre-fuer-die-1-herren-danke-benny/","19 Jahre für die 1. Herren: Danke, Benny!",""],["/u10-midcourt-matchpraxis-startet-in-die-wintersaison/","U10-Midcourt: Matchpraxis startet in die Wintersaison",""],["/damen-65-einladungsturnier-eine-tradition-die-verbindet/","Damen 65: Einladungsturnier mit Tradition",""]]
+NEWS = [["/wichtige-punkte-fuer-den-ntc-am-wochenende/","Heimsieg und ein wichtiger Punkt",""],["/u10-matchpraxis-mit-spass-und-lerneffekt/","Matchpraxis mit Spaß und Lerneffekt",""],["/herren-50-bleiben-2026-ungeschlagen/","Herren 50 2026 ungeschlagen","07.12.2026"],["/happy-birthday-lieber-ntc-93/","Happy Birthday, lieber NTC 93","07.12.2026"],["/damen-ii-mit-starkem-remis-herren-30-souveraen/","Damen II mit starkem Remis, Herren 30 souverän","19.11.2026"],["/grosse-ehre-fuer-gabi-faika/","Große Ehre für Gabi Faika","15.11.2026"],["/erster-aufschlag-fuer-die-wintersaison/","Erster Aufschlag für die Wintersaison","09.11.2026"],["/gemeinsam-fuer-unseren-neuen-kinderspielplatz-jetzt-abstimmen/","Gemeinsam für unseren neuen Kinderspielplatz: Jetzt abstimmen!","04.11.2026"],["/das-fazit-faellt-positiv-aus/","„Das Fazit fällt positiv aus“","22.10.2026"],["/clubmeisterschaften-ntc-nachwuchs-im-wettkampffieber/","NTC-Nachwuchs im Wettkampffieber",""],["/33-jahre-ntc-und-ein-brunch-zum-anstossen/","33 Jahre NTC – und ein Brunch zum Anstoßen",""],["/19-jahre-fuer-die-1-herren-danke-benny/","19 Jahre für die 1. Herren: Danke, Benny!",""],["/u10-midcourt-matchpraxis-startet-in-die-wintersaison/","U10-Midcourt: Matchpraxis startet in die Wintersaison",""],["/damen-65-einladungsturnier-eine-tradition-die-verbindet/","Damen 65: Einladungsturnier mit Tradition",""]]
 # Discover the full public archive, not just the first ten hardcoded headlines.
 discovered, archive_report=get_archive(home,route,menu_paths,discover)
 news_index={p:(t,d) for p,t,d in NEWS}
@@ -211,6 +211,9 @@ def load(item):
             if meta and meta.get('content'):
                 m=re.match(r'(\d{4})-(\d{2})-(\d{2})',meta['content'])
                 if m: date='.'.join(reversed(m.groups()))
+            # The supplement includes the authoritative WordPress publication date.
+            if path in ["/wichtige-punkte-fuer-den-ntc-am-wochenende/","/u10-matchpraxis-mit-spass-und-lerneffekt/"] and news_index[path][1]:
+                date=news_index[path][1]
             if not date:
                 for t in soup.select('time, .elementor-post-info__item--type-date, .entry-date, .posted-on'):
                     m=re.search(r'\b\d{1,2}\.\d{1,2}\.\d{4}\b',t.get_text(' ',strip=True))
@@ -358,6 +361,24 @@ def build_nav(source):
     script=source.new_tag('script');script.string=NAV_JS;source.body.append(script)
 build_nav(source)
 
+# Derive the three homepage rows from the same chronological index as the archive.
+def date_key(row):
+    d=postmeta.get(row[0],('','',''))[0] or row[2]
+    try:return datetime.strptime(d,'%d.%m.%Y')
+    except (ValueError,TypeError):return datetime.min
+home_news=source.select_one('.home-layout .news')
+if home_news:
+    rows=home_news.select('.newsrow')
+    if rows:
+        prototype=copy.deepcopy(rows[0])
+        for row in rows:row.decompose()
+        for path,_,fallback in [r for r in sorted(NEWS,key=date_key,reverse=True) if r[0] in local][:3]:
+            row=copy.deepcopy(prototype)
+            row['href']=path
+            row.find('strong').string=loaded[path][0]
+            row.find('time').string=postmeta.get(path,('','',''))[0] or fallback
+            row.find('time').attrs={}
+            home_news.append(row)
 # Build homepage news thumbnails from the same article metadata as the archive.
 for row in source.select('.newsrow'):
     p=route(row.get('href',''))
@@ -1197,10 +1218,6 @@ print('NTC member information page generated: 6 service categories, 10 FAQ entri
 # The old page renders desktop and mobile archives in parallel. Use one curated, deduplicated index.
 def esc(value): return html.escape(str(value),quote=True)
 items=[]
-def date_key(row):
-    d=postmeta.get(row[0],('','',''))[0] or row[2]
-    try:return datetime.strptime(d,'%d.%m.%Y')
-    except (ValueError,TypeError):return datetime.min
 for path,title,fallback_date in sorted(NEWS,key=date_key,reverse=True):
     if path not in local: continue
     title=loaded[path][0]
