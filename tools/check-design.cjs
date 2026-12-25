@@ -61,21 +61,20 @@ const server=http.createServer((req,res)=>{
               if(!slide)return null;
               const photo=slide.matches('img')?slide:slide.querySelector('.hero-event-photo');
               const bounds=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
-              return {tag:slide.tagName,safe:hero.classList.contains('hero-photo-safe'),hasPhoto:!!photo,
-                fit:getComputedStyle(photo||slide).objectFit,
+              return {tag:slide.tagName,hasPhoto:!!photo,
+                fit:getComputedStyle(photo||slide).objectFit,position:getComputedStyle(photo||slide).objectPosition,
                 frame:photo?bounds(photo):null,hero:bounds(hero)};
             });
             assert.ok(item,'Missing active hero slide at '+width);
             if(item.hasPhoto){
               photos++;
-              assert.ok(item.safe,'Photo-safe layout not enabled at '+width);
-              assert.equal(item.fit,'contain','Photo must never crop at '+width);
+              assert.equal(item.fit,'cover','Photo must remain full-bleed at '+width);
+              assert.notEqual(item.position,'50% 55%','Old lower crop still active at '+width);
               assert.ok(item.frame.width>0&&item.frame.height>0,'Missing photo area at '+width);
               assert.ok(item.frame.left>=item.hero.left-1&&item.frame.right<=item.hero.right+1&&item.frame.top>=item.hero.top-1&&item.frame.bottom<=item.hero.bottom+1,'Photo area outside hero at '+width);
               assert.ok(item.frame.width>=item.hero.width-1&&item.frame.height>=item.hero.height-1,'Existing full-size hero layout changed at '+width);
             }else{
-              assert.ok(!item.safe,'Photo-only layout applied to video/event graphic at '+width);
-              if(item.tag==='VIDEO')assert.equal(item.fit,'cover','Drone layout changed at '+width);
+              if(item.tag==='VIDEO'){assert.equal(item.fit,'cover','Drone layout changed at '+width);assert.equal(item.position,'50% 50%','Drone crop changed at '+width);}
             }
             await page.locator('#next').click();
           }

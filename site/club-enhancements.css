@@ -386,20 +386,17 @@ body:has(>header>.nav) .hero-controls button {min-width: 44px}
   body:has(>header>.nav) :is(.youth-link-card,.nav-trigger:after,.hero-controls button) {transition: none}
 }
 
-/* Keep the existing full-size hero and text overlay. Photographs retain their
-   entire original frame: a wide banner or tall mobile viewport must never crop
-   people. The branded background fills any unused space; the drone video and
-   graphic event slide keep their existing full-bleed treatment. */
+/* Keep the existing full-bleed carousel. Move the crop toward faces rather
+   than fitting the whole photograph into the frame. Reviewed group photos
+   receive a precise responsive crop from hero.js; other photos use a
+   head-friendly upper focus. The drone video is deliberately excluded. */
 .hero .slides > img.slide,
 .hero .hero-event-slide .hero-event-photo {
-  object-fit:contain; object-position:right center;
+  object-fit:cover; object-position:50% 25%;
 }
-.hero.hero-photo-safe .slides {
-  background:linear-gradient(125deg,#073e40 0%,#124c49 100%);
-}
-@media(max-width:700px) {
-  .hero .slides > img.slide,
-  .hero .hero-event-slide .hero-event-photo {
-    object-position:center top;
-  }
+/* The fixed facility panoramas have no close-up person focus. */
+.hero .slides > img.slide[src*="IMG_20240623_144051"],
+.hero .slides > img.slide[src*="1000062201"],
+.hero .slides > img.slide[src*="tennis-racket-g1ba375ae8"] {
+  object-position:50% 50%;
 }

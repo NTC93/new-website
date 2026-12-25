@@ -18,6 +18,55 @@
  const eyebrow=root.querySelector('.hero-inner .eyebrow'),defaultEyebrow=eyebrow?.textContent||'Neuenhagener TC 93 e.V.';
  let regular=[...defaults],eventSlide=null,eventKey='',rotationDay=dayNumber(),slides=dailySlides(defaults,rotationDay),index=0,paused=motion.matches||saveData,timer,playing=null,attempt=0,manualVideo=null;
  hero.replaceChildren(...slides.map(s=>s.element));
+ // Editorial crop data for the two reviewed team/group photos. Coordinates
+ // refer to the unchanged original photograph; no layout or image file changes.
+ // Each horizontal interval includes a little clearance around a visible head.
+ const reviewedGroupCrops=[
+  {file:'1000217277.jpg',vertical:[.30,.46],heads:[[.179,.233],[.265,.314],[.337,.387],[.393,.441],[.442,.493],[.523,.576],[.610,.662],[.682,.736]]},
+  {file:'IMG-20230909-WA0004.jpg',vertical:[.30,.51],heads:[[.133,.183],[.221,.268],[.267,.310],[.308,.355],[.350,.391],[.393,.435],[.436,.477],[.476,.520],[.519,.561],[.557,.601],[.598,.644],[.645,.689],[.688,.728],[.725,.770],[.770,.811],[.805,.854]]}
+ ];
+ const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+ // On a narrow screen it may be impossible to fit the whole group into a
+ // full-bleed crop. Favor a crop with complete visible heads over one that
+ // cuts a head at either edge, and show as many complete heads as possible.
+ function completeHeadStart(span,heads,preferred){
+  const max=1-span,ideal=clamp(max*preferred,0,max);
+  const candidates=[0,max,ideal];
+  for(const [lo,hi] of heads)candidates.push(clamp(lo,0,max),clamp(hi,0,max),clamp(lo-span,0,max),clamp(hi-span,0,max));
+  let best=ideal,bestScore=-Infinity;
+  for(const start of candidates){
+   const end=start+span;let full=0,partial=0;
+   for(const [lo,hi] of heads){
+    if(start<=lo+1e-6&&end>=hi-1e-6)full++;
+    else if(end>lo+1e-6&&start<hi-1e-6)partial++;
+   }
+   const score=full-100*partial-Math.abs(start-ideal)*.01;
+   if(score>bestScore){bestScore=score;best=start}
+  }
+  return best;
+ }
+ function positionReviewedPhoto(photo){
+  if(!photo||photo.tagName!=='IMG')return;
+  const src=photo.getAttribute('src')||photo.dataset.src||'';
+  const review=reviewedGroupCrops.find(x=>src.split(/[?#]/)[0].endsWith(x.file));
+  if(!review)return;
+  const w=photo.naturalWidth,h=photo.naturalHeight,bw=photo.clientWidth,bh=photo.clientHeight;
+  if(!w||!h||!bw||!bh)return;
+  const ratio=bw/bh,original=w/h;
+  let x=50,y=25;
+  if(ratio>original){
+   const span=original/ratio,max=1-span;
+   const lower=Math.max(0,review.vertical[1]-span),upper=Math.min(max,review.vertical[0]);
+   const start=lower<=upper?clamp(max*.28,lower,upper):clamp((review.vertical[0]+review.vertical[1]-span)/2,0,max);
+   y=max>1e-6?100*start/max:50;
+  }else if(ratio<original){
+   const span=ratio/original,max=1-span;
+   x=max>1e-6?100*completeHeadStart(span,review.heads,.5)/max:50;
+  }
+  photo.style.objectPosition=x.toFixed(2)+'% '+y.toFixed(2)+'%';
+ }
+ hero.addEventListener('load',e=>positionReviewedPhoto(e.target),true);
+ window.addEventListener('resize',()=>{const el=slides[index]?.element;positionReviewedPhoto(el?.tagName==='IMG'?el:el?.querySelector('.hero-event-photo'))});
  const safe=v=>{try{if(!v)return '';const u=new URL(v,location.origin);return ['http:','https:'].includes(u.protocol)&&!['ntc93.com','www.ntc93.com'].includes(u.hostname.toLowerCase())?u.href:''}catch{return ''}};
  function media(force=false){
   const active=slides[index]?.element;
@@ -44,8 +93,7 @@
   const item=slides[index];
   for(const candidate of [item,slides[(index+1)%slides.length]])if(candidate?.element.tagName==='IMG'&&!candidate.element.getAttribute('src')&&candidate.element.dataset.src)candidate.element.src=candidate.element.dataset.src;
   root.classList.toggle('hero-event-active',!!item.event);
-  // Photos must keep their entire original frame. Do not apply this layout to the fixed drone or the calendar illustration.
-  root.classList.toggle('hero-photo-safe',item.element.tagName==='IMG'||!!item.element.querySelector('.hero-event-photo'));
+  positionReviewedPhoto(item.element.tagName==='IMG'?item.element:item.element.querySelector('.hero-event-photo'));
   if(eyebrow)eyebrow.textContent=item.event?item.kicker:defaultEyebrow;root.querySelector('#count').textContent=String(index+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
   root.querySelector('#photoCaption').textContent=item.caption;
   root.querySelector('#slideTitle').textContent=item.title;root.querySelector('#slideText').textContent=item.body;
