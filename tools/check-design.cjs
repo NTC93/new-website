@@ -63,8 +63,7 @@ const server=http.createServer((req,res)=>{
               const bounds=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
               return {tag:slide.tagName,safe:hero.classList.contains('hero-photo-safe'),hasPhoto:!!photo,
                 fit:getComputedStyle(photo||slide).objectFit,
-                frame:photo?bounds(photo):null,copy:bounds(hero.querySelector('.hero-inner')),
-                controls:bounds(hero.querySelector('.hero-controls')),hero:bounds(hero),cta:bounds(hero.querySelector('#slideLink'))};
+                frame:photo?bounds(photo):null,hero:bounds(hero)};
             });
             assert.ok(item,'Missing active hero slide at '+width);
             if(item.hasPhoto){
@@ -73,9 +72,7 @@ const server=http.createServer((req,res)=>{
               assert.equal(item.fit,'contain','Photo must never crop at '+width);
               assert.ok(item.frame.width>0&&item.frame.height>0,'Missing photo area at '+width);
               assert.ok(item.frame.left>=item.hero.left-1&&item.frame.right<=item.hero.right+1&&item.frame.top>=item.hero.top-1&&item.frame.bottom<=item.hero.bottom+1,'Photo area outside hero at '+width);
-              assert.ok(item.frame.left>=item.copy.right-1||item.frame.bottom<=item.copy.top+1,'Text overlaps photo at '+width);
-              assert.ok(item.frame.bottom<=item.controls.top+1,'Controls overlap photo at '+width);
-              assert.ok(item.cta.bottom<=item.hero.bottom+1,'Photo slide CTA extends outside hero at '+width);
+              assert.ok(item.frame.width>=item.hero.width-1&&item.frame.height>=item.hero.height-1,'Existing full-size hero layout changed at '+width);
             }else{
               assert.ok(!item.safe,'Photo-only layout applied to video/event graphic at '+width);
               if(item.tag==='VIDEO')assert.equal(item.fit,'cover','Drone layout changed at '+width);

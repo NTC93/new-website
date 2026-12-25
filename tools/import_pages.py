@@ -1534,9 +1534,8 @@ def add_daily_photo_pool(root):
         if not src.startswith('/media/') or Path(src).suffix.lower() not in ('.jpg','.jpeg','.png','.webp'):return None
         name=photo_identity(src)
         if name in seen or re.search(r'logo|icon|favicon|banner|flyer|plakat|poster|sponsor|qr.?code|wappen|platzhalter|screenshot|ausschreibung|urkunde',name,re.I):return None
-        # Reviewed: the party photo already cuts a face at the source edge;
-        # the generic rackets stock motif is not an identifiable NTC impression.
-        if name in {'1000146121','tennis-racket-g1ba375ae8_1280'}:return None
+        # Reviewed: the party photo already cuts a face at the source edge.
+        if name=='1000146121':return None
         path=root/src.lstrip('/')
         if not path.is_file():return None
         try:
