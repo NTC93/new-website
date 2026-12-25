@@ -385,3 +385,61 @@ body:has(>header>.nav) .hero-controls button {min-width: 44px}
 @media(prefers-reduced-motion: reduce) {
   body:has(>header>.nav) :is(.youth-link-card,.nav-trigger:after,.hero-controls button) {transition: none}
 }
+
+/* Photo-safe hero: retain the complete original, with copy and controls outside
+   the picture. The full-bleed drone film and graphic event slide are unchanged.
+   One layout for all photos, including CMS replacements and event photography. */
+.hero .slides > img.slide,
+.hero .hero-event-slide .hero-event-photo {
+  position:absolute; inset:12px var(--ntc-home-gutter,24px) 72px 39%;
+  width:calc(61% - var(--ntc-home-gutter,24px)); height:calc(100% - 84px);
+  object-fit:contain; object-position:center; background:transparent;
+}
+.hero.hero-photo-safe .slides {
+  background:linear-gradient(125deg,#073e40 0%,#124c49 100%);
+}
+.hero.hero-photo-safe .shade {display:none}
+main:has(> .hero)>.hero.hero-photo-safe .hero-inner {
+  inset:0 61% 0 var(--ntc-home-gutter,24px); width:auto; max-width:none;
+  margin:0; padding:24px clamp(16px,2.4vw,36px) 24px 0;
+  justify-content:center;
+}
+.hero.hero-photo-safe .hero-copy {max-width:100%}
+.hero.hero-photo-safe h1 {font-size:clamp(32px,4.05vw,68px);overflow-wrap:anywhere}
+.hero.hero-photo-safe p {max-width:100%}
+main:has(> .hero)>.hero.hero-photo-safe .caption {
+  left:39%; right:auto; bottom:32px; padding:4px 0;
+  max-width:calc(61% - var(--ntc-home-gutter,24px) - 224px);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:none;
+}
+@media(max-width:700px) {
+  /* Put the photograph above the text rather than zooming a landscape into
+     the tall phone viewport. Reserve a separate strip for slider controls. */
+  .hero {--ntc-hero-photo-band:54%}
+  .hero .slides > img.slide,
+  .hero .hero-event-slide .hero-event-photo {
+    inset:8px var(--ntc-home-gutter,16px) auto;
+    width:calc(100% - var(--ntc-home-gutter,16px) - var(--ntc-home-gutter,16px));
+    height:calc(var(--ntc-hero-photo-band) - 60px);
+  }
+  main:has(> .hero)>.hero.hero-photo-safe .hero-inner {
+    inset:var(--ntc-hero-photo-band) var(--ntc-home-gutter,16px) 0;
+    padding:8px 0 12px;justify-content:center;align-items:flex-start;
+  }
+  .hero.hero-photo-safe .hero-copy {padding:0}
+  .hero.hero-photo-safe .eyebrow {font-size:10px;margin-bottom:6px;letter-spacing:.11em}
+  .hero.hero-photo-safe h1 {font-size:clamp(27px,6.1vw,36px);line-height:1.04;margin:0 0 7px;max-width:none}
+  .hero.hero-photo-safe p {font-size:13px;line-height:1.35;margin:0 0 10px}
+  .hero.hero-photo-safe .hero-link {font-size:13px;padding:8px 12px;min-height:44px}
+  main:has(> .hero)>.hero.hero-photo-safe .hero-controls {
+    top:calc(var(--ntc-hero-photo-band) - 48px); bottom:auto;
+  }
+  main:has(> .hero)>.hero.hero-photo-safe .caption {
+    left:var(--ntc-home-gutter,16px); top:calc(var(--ntc-hero-photo-band) - 34px);
+    bottom:auto; max-width:calc(100% - var(--ntc-home-gutter,16px) - var(--ntc-home-gutter,16px) - 218px);
+  }
+  /* Long event titles and descriptions need extra breathing room, only if
+     the event explicitly has a photo. Other slides retain the usual height. */
+  .hero.hero-photo-safe.hero-event-active {height:max(560px,62svh);--ntc-hero-photo-band:48%}
+  .hero.hero-photo-safe.hero-event-active h1 {font-size:clamp(25px,5.8vw,34px)}
+}

@@ -52,6 +52,37 @@ const server=http.createServer((req,res)=>{
         if(route==='/'){
           const layout=await page.evaluate(()=>{const card=document.querySelector('[data-matchcenter="home"] .match-shell'),link=card.querySelector('.match-link'),a=card.getBoundingClientRect(),b=link.getBoundingClientRect();return {inside:b.left>=a.left-1&&b.right<=a.right+1&&b.top>=a.top&&b.bottom<=a.bottom,buttons:document.querySelectorAll('.hero-controls button').length}});
           assert.ok(layout.inside,'Matchcenter link outside card at '+width);assert.equal(layout.buttons,3,'Duplicate hero animation controls');
+          // Verify the live slider at every responsive width, not just its first (drone) frame.
+          const slides=await page.locator('.hero .slides > .slide').count();
+          let photos=0;
+          for(let i=0;i<slides;i++){
+            const item=await page.evaluate(()=>{
+              const hero=document.querySelector('.hero'),slide=hero.querySelector('.slides > .slide.active');
+              if(!slide)return null;
+              const photo=slide.matches('img')?slide:slide.querySelector('.hero-event-photo');
+              const bounds=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+              return {tag:slide.tagName,safe:hero.classList.contains('hero-photo-safe'),hasPhoto:!!photo,
+                fit:getComputedStyle(photo||slide).objectFit,
+                frame:photo?bounds(photo):null,copy:bounds(hero.querySelector('.hero-inner')),
+                controls:bounds(hero.querySelector('.hero-controls')),hero:bounds(hero),cta:bounds(hero.querySelector('#slideLink'))};
+            });
+            assert.ok(item,'Missing active hero slide at '+width);
+            if(item.hasPhoto){
+              photos++;
+              assert.ok(item.safe,'Photo-safe layout not enabled at '+width);
+              assert.equal(item.fit,'contain','Photo must never crop at '+width);
+              assert.ok(item.frame.width>0&&item.frame.height>0,'Missing photo area at '+width);
+              assert.ok(item.frame.left>=item.hero.left-1&&item.frame.right<=item.hero.right+1&&item.frame.top>=item.hero.top-1&&item.frame.bottom<=item.hero.bottom+1,'Photo area outside hero at '+width);
+              assert.ok(item.frame.left>=item.copy.right-1||item.frame.bottom<=item.copy.top+1,'Text overlaps photo at '+width);
+              assert.ok(item.frame.bottom<=item.controls.top+1,'Controls overlap photo at '+width);
+              assert.ok(item.cta.bottom<=item.hero.bottom+1,'Photo slide CTA extends outside hero at '+width);
+            }else{
+              assert.ok(!item.safe,'Photo-only layout applied to video/event graphic at '+width);
+              if(item.tag==='VIDEO')assert.equal(item.fit,'cover','Drone layout changed at '+width);
+            }
+            await page.locator('#next').click();
+          }
+          assert.ok(photos>=1,'No still photos verified at '+width);
         }
         if(route==='/jugend/'){
           const actions=await page.evaluate(()=>{

@@ -43,7 +43,10 @@
   slides.forEach((s,i)=>{s.element.classList.toggle('active',i===index);s.element.setAttribute('aria-hidden',String(i!==index))});
   const item=slides[index];
   for(const candidate of [item,slides[(index+1)%slides.length]])if(candidate?.element.tagName==='IMG'&&!candidate.element.getAttribute('src')&&candidate.element.dataset.src)candidate.element.src=candidate.element.dataset.src;
-  root.classList.toggle('hero-event-active',!!item.event);if(eyebrow)eyebrow.textContent=item.event?item.kicker:defaultEyebrow;root.querySelector('#count').textContent=String(index+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
+  root.classList.toggle('hero-event-active',!!item.event);
+  // Photos must keep their entire original frame. Do not apply this layout to the fixed drone or the calendar illustration.
+  root.classList.toggle('hero-photo-safe',item.element.tagName==='IMG'||!!item.element.querySelector('.hero-event-photo'));
+  if(eyebrow)eyebrow.textContent=item.event?item.kicker:defaultEyebrow;root.querySelector('#count').textContent=String(index+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
   root.querySelector('#photoCaption').textContent=item.caption;
   root.querySelector('#slideTitle').textContent=item.title;root.querySelector('#slideText').textContent=item.body;
   const a=root.querySelector('#slideLink'),link=safe(item.link);a.hidden=!link;if(link){a.href=link;a.textContent=item.button+' ↗'}

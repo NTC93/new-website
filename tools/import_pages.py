@@ -1534,6 +1534,9 @@ def add_daily_photo_pool(root):
         if not src.startswith('/media/') or Path(src).suffix.lower() not in ('.jpg','.jpeg','.png','.webp'):return None
         name=photo_identity(src)
         if name in seen or re.search(r'logo|icon|favicon|banner|flyer|plakat|poster|sponsor|qr.?code|wappen|platzhalter|screenshot|ausschreibung|urkunde',name,re.I):return None
+        # Reviewed: the party photo already cuts a face at the source edge;
+        # the generic rackets stock motif is not an identifiable NTC impression.
+        if name in {'1000146121','tennis-racket-g1ba375ae8_1280'}:return None
         path=root/src.lstrip('/')
         if not path.is_file():return None
         try:
@@ -1596,6 +1599,8 @@ def add_daily_photo_pool(root):
     if added:slider.append(template)
     file.write_text(str(doc),encoding='utf-8')
     print('Daily hero photo pool:',len(original)+added,'local photos; fixed drone and automatic event are separate',flush=True)
+    # Record the exact daily rotation source images for editorial visual audits.
+    print('Hero photo audit:',json.dumps([{'src':im.get('src',''),'caption':im.get('data-caption','')} for im in [*original,*template.select('img.slide')]],ensure_ascii=False),flush=True)
     if len(original)+added<10:print('::warning::Hero photo pool below target: not enough verified landscape club photos',flush=True)
 
 add_daily_photo_pool(ROOT)
