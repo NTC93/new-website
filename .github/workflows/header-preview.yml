@@ -1,0 +1,79 @@
+name: Publish header only (design preview)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/header-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # Use the same lock as the normal preview and nuLiga to avoid concurrent FTPS writes.
+  group: ntc93-preview
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate, publish, and verify only header assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "$FTP_SERVER" && -n "$FTP_USERNAME" && -n "$FTP_PASSWORD" ]]
+          [[ "$FTP_SERVER" =~ ^[a-zA-Z0-9.-]+(:[0-9]+)?$ ]]
+          node --check site/hero.js
+          grep -q 'object-fit:cover; object-position:50% 25%' site/club-enhancements.css
+          upload() {
+            curl --fail --silent --show-error --ssl-reqd --ftp-create-dirs \
+              --connect-timeout 20 --max-time 120 --user "$FTP_USERNAME:$FTP_PASSWORD" \
+              --upload-file "$1" "ftp://$FTP_SERVER/$2"
+          }
+          get() {
+            curl --fail --silent --show-error --connect-timeout 15 --max-time 40 \
+              "https://neu.ntc93.de/$1" -o "$2"
+          }
+          # The deployed test domain must be proven before touching any existing files.
+          probe="ntc93-preview-check-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.txt"
+          printf '%s' "$(openssl rand -hex 32)" > "$RUNNER_TEMP/probe.txt"
+          upload "$RUNNER_TEMP/probe.txt" "$probe"
+          get "$probe" "$RUNNER_TEMP/received.txt"
+          cmp -s "$RUNNER_TEMP/probe.txt" "$RUNNER_TEMP/received.txt"
+          # Preserve the generated homepage; only refresh its two cache-busting asset URLs.
+          get "index.html?run=$GITHUB_RUN_ID" "$RUNNER_TEMP/home-old.html"
+          get "ntc-deploy-manifest.json?run=$GITHUB_RUN_ID" "$RUNNER_TEMP/old-manifest.json"
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re
+          tmp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          root=pathlib.Path('site')
+          manifest=json.loads((tmp/'old-manifest.json').read_text())
+          home=(tmp/'home-old.html').read_text(encoding='utf-8')
+          assert isinstance(manifest,dict) and len(manifest)>100, 'Existing preview manifest expected'
+          assert 'class="hero"' in home and 'ntc-drohnenflug-hero.mp4' in home, 'Generated NTC homepage expected'
+          for asset,attr in [('club-enhancements.css','href'),('hero.js','src')]:
+              assert asset in manifest, 'Missing existing header asset: '+asset
+              digest=hashlib.sha256((root/asset).read_bytes()).hexdigest()
+              pattern=r'('+attr+r'=["\x27]/'+re.escape(asset)+r')(?:\?v=[0-9a-f]{12})?(["\x27])'
+              home,n=re.subn(pattern,lambda m:m.group(1)+'?v='+digest[:12]+m.group(2),home)
+              assert n==1, 'Expected one '+asset+' reference, got '+str(n)
+              manifest[asset]=digest
+          (tmp/'home-new.html').write_text(home,encoding='utf-8')
+          (tmp/'new-manifest.json').write_text(json.dumps(manifest,separators=(',',':')),encoding='utf-8')
+          PY
+          # CSS first: the interim split layout is removed even during the JS transfer.
+          for asset in club-enhancements.css hero.js; do
+            upload "site/$asset" "$asset"
+            get "$asset?run=$GITHUB_RUN_ID" "$RUNNER_TEMP/verified-$asset"
+            cmp -s "site/$asset" "$RUNNER_TEMP/verified-$asset"
+          done
+          upload "$RUNNER_TEMP/home-new.html" index.html
+          get "index.html?run=$GITHUB_RUN_ID" "$RUNNER_TEMP/home-verified.html"
+          cmp -s "$RUNNER_TEMP/home-new.html" "$RUNNER_TEMP/home-verified.html"
+          upload "$RUNNER_TEMP/new-manifest.json" ntc-deploy-manifest.json
+          get "ntc-deploy-manifest.json?run=$GITHUB_RUN_ID" "$RUNNER_TEMP/manifest-verified.json"
+          cmp -s "$RUNNER_TEMP/new-manifest.json" "$RUNNER_TEMP/manifest-verified.json"
+          echo 'Header assets and homepage cache references verified on neu.ntc93.de. Rest of website untouched.'
