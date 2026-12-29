@@ -1533,6 +1533,8 @@ def add_daily_photo_pool(root):
         # Localized filenames start with a URL digest. Ignore WP resize suffixes.
         name=re.sub(r'^[0-9a-f]{16}-','',Path(src).stem)
         return re.sub(r'-\d+x\d+$','',name).casefold()
+    # Reviewed portrait: the head-aware hero crop preserves the whole row.
+    nk4_group='/media/news/nk4-2026-12-29/gruppe.jpg'
     def photo_info(src,existing=False):
         if not src.startswith('/media/') or Path(src).suffix.lower() not in ('.jpg','.jpeg','.png','.webp'):return None
         name=photo_identity(src)
@@ -1545,7 +1547,7 @@ def add_daily_photo_pool(root):
             with Image.open(path) as im:
                 im=ImageOps.exif_transpose(im)
                 w,h=im.size
-                if not existing and (w<850 or h<420 or w/h<1.25 or w/h>2.65):return None
+                if not existing and (w<850 or h<420 or (src!=nk4_group and not 1.25<=w/h<=2.65)):return None
                 if not existing and im.mode in ('P','LA','RGBA'):return None
                 # Reject near-identical resizes/crops from the same original.
                 small=list(im.convert('L').resize((9,8)).getdata())
@@ -1559,6 +1561,7 @@ def add_daily_photo_pool(root):
     # One photo per editorial source on the first pass, then fill up from
     # their galleries if necessary. Only reuse existing published club media.
     categories=[
+      ('/nk4-tour-special-2026/','NK4 Tour Special mit Nicolas Kiefer','Tennis-Jahresabschluss mit unserem Nachwuchs.','Zum Turnierbericht'),
       ('/ueber-uns/','Unsere Tennisanlage','Sport und Gemeinschaft beim NTC 93.','Den Verein entdecken'),
       ('/jugend/','Unsere Tennisjugend','Nachwuchs und gemeinsames Training beim NTC 93.','Zur Jugend'),
       ('/trainingskonzept/','Training beim NTC','Gemeinsam auf dem Platz.','Zum Trainingskonzept'),
@@ -1581,6 +1584,7 @@ def add_daily_photo_pool(root):
         candidates=[]
         for im in photos:
             src=im.get('src','')
+            if path=='/nk4-tour-special-2026/' and src!=nk4_group:continue
             if src and src not in [x[0] for x in candidates]:candidates.append((src,caption,body,button,path))
         if candidates:groups.append(candidates)
     added=0

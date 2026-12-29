@@ -18,10 +18,11 @@
  const eyebrow=root.querySelector('.hero-inner .eyebrow'),defaultEyebrow=eyebrow?.textContent||'Neuenhagener TC 93 e.V.';
  let regular=[...defaults],eventSlide=null,eventKey='',rotationDay=dayNumber(),slides=dailySlides(defaults,rotationDay),index=0,paused=motion.matches||saveData,timer,playing=null,attempt=0,manualVideo=null;
  hero.replaceChildren(...slides.map(s=>s.element));
- // Editorial crop data for the two reviewed team/group photos. Coordinates
+ // Editorial crop data for reviewed team/group photos. Coordinates
  // refer to the unchanged original photograph; no layout or image file changes.
  // Each horizontal interval includes a little clearance around a visible head.
  const reviewedGroupCrops=[
+  {file:'news/nk4-2026-12-29/gruppe.jpg',vertical:[.412,.62],preferredY:.58,heads:[[.04,.12],[.165,.235],[.285,.36],[.367,.43],[.42,.489],[.46,.53],[.56,.63],[.68,.754],[.806,.875],[.906,.975]]},
   {file:'1000217277.jpg',vertical:[.30,.46],heads:[[.179,.233],[.265,.314],[.337,.387],[.393,.441],[.442,.493],[.523,.576],[.610,.662],[.682,.736]]},
   {file:'IMG-20230909-WA0004.jpg',vertical:[.30,.51],heads:[[.133,.183],[.221,.268],[.267,.310],[.308,.355],[.350,.391],[.393,.435],[.436,.477],[.476,.520],[.519,.561],[.557,.601],[.598,.644],[.645,.689],[.688,.728],[.725,.770],[.770,.811],[.805,.854]]}
  ];
@@ -57,7 +58,7 @@
   if(ratio>original){
    const span=original/ratio,max=1-span;
    const lower=Math.max(0,review.vertical[1]-span),upper=Math.min(max,review.vertical[0]);
-   const start=lower<=upper?clamp(max*.28,lower,upper):clamp((review.vertical[0]+review.vertical[1]-span)/2,0,max);
+   const start=lower<=upper?clamp(max*(review.preferredY??.28),lower,upper):clamp((review.vertical[0]+review.vertical[1]-span)/2,0,max);
    y=max>1e-6?100*start/max:50;
   }else if(ratio<original){
    const span=ratio/original,max=1-span;
