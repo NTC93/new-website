@@ -136,7 +136,7 @@ jobs:
           node --check site/teams.js
           python3 -m py_compile tools/teams.py tools/matchcenter.py tools/match_reports.py
           python3 tools/check-group-fixtures.py
-          python3 -m py_compile tools/import_pages.py tools/archive_import.py tools/localize.py tools/youth_editorial.py
+          python3 -m py_compile tools/import_pages.py tools/archive_import.py tools/localize.py tools/youth_editorial.py tools/native_news.py
           python3 tools/check-youth-layout.py
       - name: Restore downloaded public media
         if: github.event_name != 'schedule'
@@ -309,6 +309,10 @@ jobs:
           if [[ "${NTC_HERREN50_NEWS_SUPPLEMENT:-0}" == 1 ]]; then
             gh release create legacy-news-20261207-herren50 news-20261207-herren50.tar.gz news-20261207-herren50.sha256 --target "$GITHUB_SHA" --title 'Public news supplement 2026-12-07' --notes 'Approved Herren 50 article and local media, independent of immutable base archive.' --latest=false
           fi
+      - name: Verify new NTC tournament report and original photography
+        if: github.event_name != 'schedule'
+        run: |
+          python3 tools/check-native-news.py
       - name: Verify December 19 news and freeze supplemental sources
         if: github.event_name != 'schedule'
         env:
@@ -323,11 +327,11 @@ jobs:
           slugs=["/wichtige-punkte-fuer-den-ntc-am-wochenende/","/u10-matchpraxis-mit-spass-und-lerneffekt/"]
           report=json.loads((root/'migration-report.json').read_text())
           assert all(slug in report['imported'] for slug in slugs),report['archive']
-          for file,selector in [('index.html','.newsrow'),('news/index.html','.archive-item')]:
-              soup=BeautifulSoup((root/file).read_text(),'html.parser')
-              links=[a['href'] for a in soup.select(selector)]
-              assert set(links[:2])==set(slugs),links[:5]
-              assert all(links.count(slug)==1 for slug in slugs)
+          archive=BeautifulSoup((root/'news/index.html').read_text(),'html.parser')
+          links=[a['href'] for a in archive.select('.archive-item')]
+          assert all(links.count(slug)==1 for slug in slugs)
+          home=BeautifulSoup((root/'index.html').read_text(),'html.parser')
+          assert [a['href'] for a in home.select('.newsrow')]==links[:3], links[:5]
           for slug in slugs:
               article=BeautifulSoup((root/slug.strip('/')/'index.html').read_text(),'html.parser')
               assert article.select_one('.article-featured img'),slug

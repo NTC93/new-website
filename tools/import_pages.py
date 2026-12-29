@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import copy, re, requests, html, json
 from datetime import datetime
 from archive_import import discover
+from native_news import add_native_news
 from localize import localize
 from youth_editorial import YOUTH_TITLES, proofread_youth, fix_funding_spelling, flatten_youth_wrappers, repair_training_sequence, verify_training_sections
 from legacy_snapshot import get_page, get_archive, block_legacy_network, MODE
@@ -245,6 +246,8 @@ def load(item):
 # Cap concurrency to avoid unnecessary load on the current website.
 with ThreadPoolExecutor(max_workers=4) as pool:
     loaded=dict(pool.map(load,pages.items()))
+# First-party club news is not fetched from the retired WordPress site.
+native_news_paths=add_native_news(loaded,NEWS,postmeta,postphotos)
 hall = BeautifulSoup('<div><img src="https://ntc93.com/wp-content/uploads/2024/02/1000062201-1024x461.jpg" alt="Tennishalle des NTC"><h2>Ganzjährig Tennis spielen</h2><p>Unsere im Dezember 2023 eröffnete Zweifeld-Tennishalle bietet mit dem Advantage RedCourt Belag ein sandplatzähnliches Spielgefühl – auch im Winter.</p><p><a href="https://ntc93v8.ebusy.de/court-module/3076">Hallenplatz buchen →</a></p><h2>Informationen zur Halle</h2><p><a href="https://ntc93app.de/halle">Halleninformationen, Förderer und Sponsoring</a></p></div>','html.parser').div
 loaded['/tennishalle/']=('Tennishalle',hall,'https://ntc93app.de/halle',None)
 local={p for p,(_,node,_,err) in loaded.items() if node is not None}
@@ -1140,7 +1143,7 @@ for path,(title,node,url,err) in loaded.items():
     if path in ('/beitraege/','/ntc-informationen/'):continue
     if node is None: print('SKIPPED',path,err); continue
     if path in ('/news/','/termine/','/mannschaften/','/damen/','/herren/','/seniorinnen/','/senioren/','/jugendteams/','/mixed-doppel/'): continue
-    body=sanitize(node,url,local)
+    body=''.join(str(child) for child in node.contents) if path in native_news_paths else sanitize(node,url,local)
     sidebar=related(path)
     if path in postmeta:
         sidebar=''
@@ -1637,9 +1640,10 @@ for file in ROOT.rglob('*.html'):
         if corrected!=str(node):node.replace_with(corrected)
     file.write_text(str(soup),encoding='utf-8')
 
-archive_report['discovered']=len(NEWS)
-archive_report['imported']=sum(1 for p,_,_ in NEWS if p in local)
-archive_report['failed']=[p for p,_,_ in NEWS if p not in local]
+archive_report['discovered']=sum(1 for p,_,_ in NEWS if p not in native_news_paths)
+archive_report['imported']=sum(1 for p,_,_ in NEWS if p in local and p not in native_news_paths)
+archive_report['failed']=[p for p,_,_ in NEWS if p not in local and p not in native_news_paths]
+archive_report['native_news']=sorted(native_news_paths)
 report={'drone_video':DRONE_REPORT,'sponsor_count':len(SPONSORS),'archive':archive_report,'media_and_links':migration,'imported':sorted(local),'skipped':{p:re.sub(r'https?://[^\s]+','[URL]',err) for p,(_,_,_,err) in loaded.items() if err}}
 if archive_report['expected'] and archive_report['imported']<archive_report['expected']:
     raise RuntimeError('Archive incomplete: '+str(archive_report['imported'])+' imported, at least '+str(archive_report['expected'])+' indicated by source')
