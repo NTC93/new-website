@@ -19,6 +19,7 @@ for item in ARTICLES:
     article = BeautifulSoup((root / slug.strip('/') / 'index.html').read_text(), 'html.parser')
     assert article.select_one('main h1').get_text(strip=True) == item['title']
     assert article.select_one('.article-date').get_text(strip=True) == item['date']
+    assert not article.select('main .post-date, main .post-back'), 'Duplicate date or news back link'
     imgs = article.select('main .article-featured img, main .article-gallery img')
     assert [i['src'] for i in imgs] == [item['image'], *[p[0] for p in item['gallery']]]
     assert all(im.get('alt') for im in imgs)

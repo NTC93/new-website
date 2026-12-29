@@ -1148,7 +1148,9 @@ for path,(title,node,url,err) in loaded.items():
     if path in postmeta:
         sidebar=''
         date=postmeta[path][0] or next((d for p,t,d in NEWS if p==path),'')
-        body='<a class="post-back" href="/news/">← Zur Nachrichtenübersicht</a>' + ('<p class="post-date">'+html.escape(date)+'</p>' if date else '') + body
+        # First-party articles already get the date and back link in article-heading.
+        if path not in native_news_paths:
+            body='<a class="post-back" href="/news/">← Zur Nachrichtenübersicht</a>' + ('<p class="post-date">'+html.escape(date)+'</p>' if date else '') + body
     original=''
     h=copy.deepcopy(head);h.title.string=title+' | NTC 93'
     page_content=layout_detail(path,title,node,url,body,sidebar,original)
