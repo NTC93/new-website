@@ -280,6 +280,14 @@ def nav_target(label, fallback=''):
     p=route(fallback)
     return p if p in local else urljoin(BASE,fallback)
 
+INSTAGRAM_URL='https://www.instagram.com/neuenhagenertc93/'
+INSTAGRAM_ICON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>'
+def instagram_link(source, class_name, label):
+    a=source.new_tag('a',href=INSTAGRAM_URL,attrs={'class':class_name,'target':'_blank','rel':'noopener noreferrer','aria-label':label+' (öffnet in neuem Tab)'})
+    a.append(BeautifulSoup(INSTAGRAM_ICON,'html.parser').svg)
+    span=source.new_tag('span');span.string=label;a.append(span)
+    return a
+
 NAV_JS="""(()=>{const n=document.querySelector('#nav'),menu=document.querySelector('header .menu');if(!n||n.dataset.navigationReady==='true')return;n.dataset.navigationReady='true';if(menu){menu.setAttribute('aria-controls','nav');menu.setAttribute('aria-expanded',String(n.classList.contains('open')));menu.onclick=()=>{const open=n.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));if(!open)close()}}const gs=[...n.querySelectorAll('.nav-group')];const desktop=()=>matchMedia('(min-width:1101px) and (hover:hover) and (pointer:fine)').matches;function set(g,v){g.querySelector('.nav-trigger').setAttribute('aria-expanded',String(v));g.querySelector('.nav-dropdown').hidden=!v;g.classList.toggle('is-open',v)}function close(except){gs.forEach(g=>{if(g!==except)set(g,false)})}gs.forEach(g=>{const b=g.querySelector('.nav-trigger');b.addEventListener('click',e=>{const open=b.getAttribute('aria-expanded')==='true';close(g);set(g,desktop()&&e.detail>0?true:!open)});g.addEventListener('pointerenter',()=>{if(desktop()){close(g);set(g,true)}});g.addEventListener('pointerleave',()=>{if(desktop()&&!g.matches(':focus-within'))set(g,false)});g.addEventListener('focusout',e=>{if(desktop()&&!g.contains(e.relatedTarget))set(g,false)});g.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();set(g,false);b.focus()}})});document.addEventListener('click',e=>{if(!n.contains(e.target)&&!menu?.contains(e.target)){close();n.classList.remove('open');menu?.setAttribute('aria-expanded','false')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'){const wasOpen=n.classList.contains('open');close();n.classList.remove('open');menu?.setAttribute('aria-expanded','false');if(wasOpen)menu?.focus()}});window.addEventListener('resize',()=>{if(desktop()){close();n.classList.remove('open');menu?.setAttribute('aria-expanded','false')}});})();"""
 NAV_CSS="""
 header{position:relative;z-index:50}
@@ -305,6 +313,14 @@ header .nav-dropdown a:hover,header .nav-dropdown a:focus-visible{background:#ed
 .nav-dropdown.wide{min-width:465px;max-width:min(630px,85vw);grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:13px}
 .nav-dropdown.wide .nav-section+.nav-section{border-top:0;padding-top:0;margin-top:0}
 header .navlinks .nav-mobile-booking{display:none}
+header .navlinks>a.nav-instagram{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;gap:8px;color:var(--green,#006668);min-width:32px;min-height:44px;padding:8px 4px;box-sizing:border-box}
+header .navlinks>a.nav-instagram svg{flex:none}
+header .navlinks>a.nav-instagram:focus-visible,footer .foot-instagram:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+footer .footlinks .foot-instagram{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+footer .foot-instagram svg{flex:none;width:17px;height:17px}
+@media(min-width:1101px){header .navlinks>a.nav-instagram span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+@media(min-width:1101px) and (max-width:1250px){header .navlinks{column-gap:8px!important}header .navlinks>a.nav-instagram{min-width:28px;padding-inline:2px}}
+@media(max-width:1100px){header .navlinks>a.nav-instagram{justify-content:flex-start;padding:13px 4px}}
 @media(min-width:1101px){header .navlinks{display:flex!important;position:static;background:none;padding:0;box-shadow:none}header .menu{display:none!important}}
 /* Keep the complete desktop navigation on typical MacBook/laptop viewports. */
 @media(min-width:1101px) and (max-width:1450px){
@@ -358,6 +374,7 @@ def build_nav(source):
     booking=source.select_one('.booking[href]')
     if booking:
         a=source.new_tag('a',href=booking['href'],attrs={'class':'nav-mobile-booking'});a.string='Platz buchen';nav.append(a)
+    nav.append(instagram_link(source,'nav-instagram','Instagram'))
     small=source.select_one('.brand small')
     if small: small.string='Neuenhagener Tennisclub 93 e. V.'
     source.head.style.append(NAV_CSS)
@@ -644,6 +661,8 @@ if footlinks and not footlinks.find('a',href='/anfahrt/'):
 if footlinks:
     for a in list(footlinks.select('a[href^="mailto:"]')):a.decompose()
     for a in list(footlinks.select('a[href="/anfahrt/#kontaktformular"]')):a.decompose()
+    if not footlinks.find('a',href=INSTAGRAM_URL):
+        footlinks.append(instagram_link(source,'foot-instagram','Folge uns auf Instagram'))
     admin_link=footlinks.find('a',href='/admin/')
     if not admin_link:
         admin_link=source.new_tag('a',href='/admin/',attrs={'class':'foot-admin-link'})

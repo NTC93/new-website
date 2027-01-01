@@ -43,6 +43,23 @@ const server=http.createServer((req,res)=>{
         const response=await page.goto(origin+route,{waitUntil:'domcontentloaded'});
         assert.equal(response.status(),200,route);
         await page.locator('link[href="/club-enhancements.css?v='+hash+'"]').waitFor({state:'attached'});
+        const instagram='https://www.instagram.com/neuenhagenertc93/';
+        const socialNav=page.locator('header #nav > a.nav-instagram');
+        const socialFooter=page.locator('footer .footlinks > a.foot-instagram');
+        for(const link of [socialNav,socialFooter]){
+          assert.equal(await link.count(),1,route+' Instagram link');
+          assert.equal(await link.getAttribute('href'),instagram);
+          assert.equal(await link.getAttribute('target'),'_blank');
+          assert.match(await link.getAttribute('rel'),/\bnoopener\b/);
+          assert.equal(await link.locator('svg[aria-hidden="true"]').count(),1);
+        }
+        if(width>=1101) assert.ok(await socialNav.isVisible(),route+' desktop Instagram link');
+        else {
+          await page.locator('header .menu').click();
+          assert.ok(await socialNav.isVisible(),route+' mobile Instagram link');
+          await page.locator('header .menu').click();
+        }
+        assert.ok(await socialFooter.isVisible(),route+' footer Instagram link');
         const s=await page.evaluate(()=>{
           const style=getComputedStyle(document.body);
           return {nav:!!document.querySelector('body>header>.nav'),font:style.fontFamily,size:style.fontSize,
